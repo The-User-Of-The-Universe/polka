@@ -113,15 +113,12 @@ const { chromium } = require("playwright"),
       );
       assert.equal(
         await p.locator("#pageURL").isVisible(),
-        ["chrome", "edge"].includes(browser),
+        false,
       );
       assert.equal(await p.inputValue("#pageURL"), p.url());
     }
     await p.selectOption("#guideBrowser", "chrome");
-    await p.click("#copyURL");
-    await p.waitForFunction(() =>
-      document.querySelector("#copyURL").textContent !== "Copy URL"
-    );
+    assert((await p.innerText("#steps")).includes("manifest.json"));
     await p.getByRole("button", { name: "Back" }).click();
     await p.click("#close");
     await p.fill("#query", "   ");

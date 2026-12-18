@@ -65,7 +65,12 @@ async function test(engine) {
       (await p.request.get(conf.url + "/api/v1/status")).status(),
       401,
     );
+    const hintRequest = () => p.request.post(conf.url + "/api/v1/suggest", {
+      headers: {"X-Polka":"1"}, data: {engine:"unknown",text:"weather"}
+    });
+    assert.equal((await hintRequest()).status(),401);
     await login(conf.admin);
+    assert.equal((await hintRequest()).status(),400);
     await click("Access tokens");
     await p.fill("#name", "Office");
     await save();

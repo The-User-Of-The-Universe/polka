@@ -19,7 +19,7 @@ The custom greeting, clock preference and daylight settings, including the selec
 ## Network activity
 
 - Rendering links may fetch icons from bookmarked hosts, including private hosts. Some public services use their own asset domains such as gstatic.com. A custom icon URL also makes an image request. Image requests use a no-referrer policy. The receiving server still sees the request and network address.
-- Local filtering does not submit typed text. Enter or the search arrow sends the query to the selected search engine.
+- Search suggestions are disabled by default. In the new tab extension each engine requires its own opt-in and browser host permission. The selected service (suggestqueries.google.com, api.bing.com or suggest.yandex.ru) receives partial queries after 300 ms of inactivity from two characters onwards. The extension omits cookies and referrers. The hosted dashboard sends enabled requests through its signed-in Hub session. Hub forwards them without storing the query. Avoid typing private data with this feature enabled. The choice stays local and is excluded from exports. Enter without a selection or the search arrow submits a full web search.
 - Opening a link, extension store or help page visits the chosen destination. Hosting Polka on a web server also exposes normal page requests to that host.
 
 ## Sharing and deletion

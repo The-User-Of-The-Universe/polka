@@ -70,6 +70,7 @@ jobs:
           python3 polka/package.py
           unzip -q release/polka.zip -d "$RUNNER_TEMP/polka"
           diff -q polka/covers/office.webp "$RUNNER_TEMP/polka/covers/office.webp"
+          node polka/tests/newtab.test.cjs "$RUNNER_TEMP/polka"
           test -f "$RUNNER_TEMP/polka/start.txt"
           test -f "$RUNNER_TEMP/polka/covers/gallery.html"
           test -z "$(find "$RUNNER_TEMP/polka" -name '*[A-Z]*' -print -quit)"

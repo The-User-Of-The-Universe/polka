@@ -472,13 +472,21 @@ function download(name, type, content) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 30000);
 }
-function portable() {
+async function portable() {
   closeMenus();
   const page = document.documentElement.cloneNode(true);
   page.querySelectorAll("[data-hub]").forEach((el) => el.remove());
   const policy = page.querySelector("meta[http-equiv]");
   policy.content = policy.content.replace("connect-src 'self' https:", "connect-src https:")
     .replace("script-src 'self' 'unsafe-inline'", "script-src 'unsafe-inline'");
+  if (onlineHints.extension) {
+    const script = page.querySelector("script[src]");
+    const source = await fetch(chrome.runtime.getURL("newtab/app.js"));
+    if (!source.ok) throw new Error("Missing local scripts");
+    script.removeAttribute("src");
+    script.textContent = await source.text();
+    policy.content = policy.content.replace("script-src 'self';", "script-src 'unsafe-inline';");
+  }
   page.querySelector("body").style.removeProperty("--dusk");
   page.querySelector("body").classList.remove("twilight");
   page.querySelector("#clock").hidden = true;
@@ -630,7 +638,7 @@ function newTabGuide() {
     const edge = browser.value === "edge",
       safari = browser.value === "safari",
       firefox = browser.value === "firefox";
-    $("#guideAddress").hidden = safari || (firefox && file);
+    $("#guideAddress").hidden = safari || file || onlineHints.extension;
     const shortcut = safari || mac ? "⌘T" : "Ctrl+T";
     const steps = [];
     if (safari) {
@@ -655,6 +663,8 @@ function newTabGuide() {
         ),
         tr("ff3"),
       );
+    } else if (file || onlineHints.extension) {
+      steps.push(tr("loadTab","<code>"+(edge ? "edge" : "chrome")+"://extensions</code>"),tr("moveTab"));
     } else {
       steps.push(
         tr(
@@ -681,7 +691,7 @@ function newTabGuide() {
     );
     $("#steps").innerHTML = "<ol>" +
       steps.map((s) => "<li>" + s + "</li>").join("") + "</ol>" +
-      (file && !firefox ? "<p>" + tr("moveFile") + "</p>" : "") +
+      (file && safari ? "<p>" + tr("moveFile") + "</p>" : "") +
       (safari
         ? link(
           "https://support.apple.com/ru-ru/guide/safari/ibrw1020/mac",
@@ -724,7 +734,7 @@ function settings() {
   select.value = themeMode();
   select.onchange = () => setTheme(select.value);
   label.append(select);
-  fields.prepend(languageSelector(), label);
+  fields.prepend(languageSelector(), label, onlineHints.settingsControl());
 }
 $("#file").onchange = async (e) => {
   const f = e.target.files[0];

@@ -20,18 +20,33 @@ class NoRedirect(HTTPRedirectHandler):
         return None
 
 
-def read(url, headers=None):
+def read(url, headers=None, *, timeout=8, limit=MAX_BYTES):
     parts = urlsplit(url)
     if parts.scheme != "https" or not parts.hostname or parts.username or parts.password:
         raise ValueError("Expected HTTPS")
     req = Request(url, headers={"User-Agent": "PolkaHub/1.0", **(headers or {})})
-    with build_opener(NoRedirect()).open(req, timeout=8) as response:
+    with build_opener(NoRedirect()).open(req, timeout=timeout) as response:
         if response.status != 200:
             raise ValueError("Unexpected response")
-        payload = response.read(MAX_BYTES + 1)
-        if len(payload) > MAX_BYTES:
+        payload = response.read(limit + 1)
+        if len(payload) > limit:
             raise ValueError("Oversize feed")
         return payload.decode("utf-8-sig")
+
+
+SUGGESTIONS = {
+    "google": ("https://suggestqueries.google.com/complete/search?client=firefox&oe=utf-8&", "q"),
+    "bing": ("https://api.bing.com/osjson.aspx?", "query"),
+    "yandex": ("https://suggest.yandex.ru/suggest-ff.cgi?", "part"),
+}
+
+
+def suggestions(engine, text):
+    base, param = SUGGESTIONS[engine]
+    payload = json.loads(read(base + urlencode({param: text}), timeout=2, limit=65536))
+    if not isinstance(payload, list) or len(payload) < 2 or not isinstance(payload[1], list):
+        return []
+    return [s for s in payload[1][:20] if isinstance(s, str) and 0 < len(s) <= 200]
 
 
 def quotes(symbols):

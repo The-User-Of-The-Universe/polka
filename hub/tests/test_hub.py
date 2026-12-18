@@ -30,6 +30,15 @@ import feeds
 
 
 class Plugins(unittest.TestCase):
+    def test_suggestions(self):
+        with patch.object(feeds, "read", return_value=json.dumps(["q", ["one", None, "two"]])) as read:
+            for engine, (base, param) in feeds.SUGGESTIONS.items():
+                self.assertEqual(feeds.suggestions(engine, "C++ & CSS"), ["one", "two"])
+                self.assertEqual(read.call_args.args[0], base + param + "=C%2B%2B+%26+CSS")
+            with self.assertRaises(KeyError):
+                feeds.suggestions("unconfigured", "q")
+            self.assertEqual(read.call_count, 3)
+
     def test_sources(self):
         async def run(folder):
             cache = feeds.FeedCache()

@@ -18,7 +18,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, Response
 
 from deploy import installer
-from feeds import FeedCache
+from feeds import FeedCache, SUGGESTIONS, suggestions
 
 ROOT = Path(__file__).resolve().parent
 STATIC = ROOT / "static" if (ROOT / "static").is_dir() else ROOT
@@ -362,6 +362,24 @@ async def plugin(request: Request):
         raise HTTPException(503, "Source not configured")
     except Exception:
         raise HTTPException(502, "Source unavailable")
+
+
+@app.post("/api/v1/suggest")
+async def suggest(request: Request):
+    access(request)
+    try:
+        data = await request.json()
+        engine, text = data["engine"], data["text"]
+        if (not isinstance(engine, str) or engine not in SUGGESTIONS or
+                not isinstance(text, str) or not 2 <= len(text.strip()) <= 160 or
+                not text.isprintable()):
+            raise ValueError
+    except (TypeError, ValueError, KeyError):
+        raise HTTPException(400)
+    try:
+        return await asyncio.to_thread(suggestions, engine, text)
+    except (OSError, ValueError):
+        return []
 
 
 @app.get("/api/v1/collector.py")

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.7
+
+- Optional Chrome and Edge new tab extension and per-engine search suggestions on extension and signed-in Hub pages.
+
 ## 0.1.6
 
 - Added an offline cover picker, full-resolution WebP covers, profile crossfades and keyboard-accessible bookmark suggestions.

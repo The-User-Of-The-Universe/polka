@@ -6,7 +6,7 @@
 
 Чтобы сменить обложку, нажмите значок картинки на баннере и выберите миниатюру или «Загрузить свою картинку». Оставьте папку covers рядом с polka.html.
 
-Чтобы Полка открывалась в новой вкладке, нажмите шестерёнку → «Как открывать Полку в новой вкладке».
+Chrome и Edge. Откройте chrome://extensions или edge://extensions, включите режим разработчика, нажмите «Загрузить распакованное расширение» и выберите папку с manifest.json. Нажмите Ctrl+T (на Mac ⌘T). У расширения отдельное хранилище, перенесите закладки через резервную копию JSON. В настройках новой вкладки можно включить подсказки выбранного поисковика. Тогда он получает текст во время набора.
 
 Закладки сохраняются в этом браузере. Перед переносом или обновлением сохраните резервную копию JSON через настройки.
 
@@ -18,6 +18,6 @@ POLKA - QUICK START
 
 Click the picture icon on the banner and choose a thumbnail or Upload your own image. Keep the covers folder next to polka.html.
 
-For new tabs, open Settings → Open Polka in new tabs.
+Chrome and Edge. Open chrome://extensions or edge://extensions, enable Developer mode, click Load unpacked and select the folder containing manifest.json. Press Ctrl+T (⌘T on Mac). Transfer bookmarks via JSON backup because the extension has separate storage. Optional search suggestions send text to the selected provider as you type.
 
 Bookmarks stay in this browser. Export a JSON backup in Settings before moving or updating the page.

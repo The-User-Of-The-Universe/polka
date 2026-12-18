@@ -63,7 +63,8 @@ function updateCover() {
       image.src = fallback;
     } else show("");
   };
-  image.src = picture;
+  image.src = location.protocol === "chrome-extension:" && artwork.has(picture)
+    ? chrome.runtime.getURL(picture) : picture;
 }
 
 function coverGallery() {

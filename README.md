@@ -12,7 +12,16 @@ A bookmark start page that works offline in your browser. No installation, accou
 
 **Search** your current profile or the web. Use ↑ and ↓ to pick a bookmark, Enter to open it and Esc to dismiss suggestions. Enter without a selection searches the web with your selected engine. Suggestions are local.
 
-**For new tabs**, go to Settings → Open Polka in new tabs.
+## Open Polka in every Chrome or Edge tab
+
+1. If you already have bookmarks, use **Settings → Save JSON backup** on the previous page. Extension storage is separate.
+2. Visit `chrome://extensions` or `edge://extensions`. Disable any other new tab override.
+3. Turn on **Developer mode**, click **Load unpacked** and select the folder containing both `manifest.json` and `polka.html`. Keep that folder in place.
+4. Press **Ctrl+T** (**⌘T** on Mac). Confirm the new tab change if prompted. Use **Settings → Restore from JSON** if needed. Restoring replaces existing data after confirmation.
+
+**Search suggestions** are off by default. On the new tab, select Google, Bing or Yandex in Polka’s search box, open Settings and enable suggestions for that engine. Approve the browser permission. Starting at two characters, text is sent to that provider before you press Enter. Each engine has its own opt-in.
+
+A local HTML file offers bookmark suggestions. Signed-in users on the hosted Hub page can enable suggestions through the Hub. Local matches remain available when the provider is offline.
 
 ![Example start page](docs/preview.png)
 
