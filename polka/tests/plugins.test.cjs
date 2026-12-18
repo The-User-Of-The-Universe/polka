@@ -142,6 +142,10 @@ async function run(engine) {
     });
     assert(!exported.includes("polka_example_token"));
     assert(!exported.includes("From Hub"));
+    assert(await p.evaluate(() =>
+      document.querySelector("#hub").getBoundingClientRect().top >=
+      document.querySelector("#hero").getBoundingClientRect().bottom
+    ));
     await p.getByRole("button", { name: "Sign out" }).click();
     assert.equal(await p.getByText("From Hub").count(), 0);
     unavailable = true;

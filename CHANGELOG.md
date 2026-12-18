@@ -1,8 +1,8 @@
 # Changelog
 
-## 0.1.13
+## 0.1.14
 
-- Keep search and its engine selector visible when scrolling past the cover.
+- Keep search and its engine selector visible when scrolling past the cover, including when Hub is connected.
 - Show the insertion position when reordering profile tabs.
 - Optionally use Ctrl+Enter for a unique bookmark and keep Enter for web search. Show the active shortcut next to the match.
 

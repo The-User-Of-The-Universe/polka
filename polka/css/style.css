@@ -26,7 +26,7 @@ body.night {
   --green: #96d8bc;
   --wash: #28483f;
 }
-nav button, #groups :is(a, button) { scroll-margin-top: 78px; }
+nav button, #hub button, #groups :is(a, button) { scroll-margin-top: 78px; }
 main {
   --search-height: 51px;
   --hero-bottom: 37px;
@@ -294,7 +294,7 @@ kbd {
   background: var(--bg);
 }
 nav {
-  margin: calc(17px + var(--hero-bottom)) 0 21px;
+  margin: 27px 0 21px;
   gap: 6px;
 }
 nav button {
@@ -307,6 +307,9 @@ nav button {
 .drop {
   position: relative;
   min-width: 0;
+}
+main:not(:has(#hub:not([hidden]))) > nav {
+  margin-top: calc(17px + var(--hero-bottom));
 }
 #favorites {
   padding: 10px;

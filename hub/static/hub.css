@@ -1,5 +1,6 @@
 #hub {
-  margin-top: 20px;
+  margin-top: calc(10px + var(--hero-bottom, 10px));
+  scroll-margin-top: 78px;
   color: var(--muted);
   font-size: 14px;
 }

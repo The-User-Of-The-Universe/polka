@@ -78,7 +78,7 @@ window.polkaHub = (() => {
   panel.dataset.hub = "";
   panel.id = "hub";
   panel.hidden = !hosted;
-  $("#hero").after(panel);
+  ($(".searchDock") || $("#hero")).after(panel);
   let data = null, failed = false, version = 0, received = 0, pendingTimer;
   const host = (id) => data?.hosts.find((item) => item.id === id);
   const pretty = (n) =>
