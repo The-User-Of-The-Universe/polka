@@ -22,11 +22,7 @@ Choose **Add ▾ → Plugin block** or drop a news URL on the page. Import one o
 
 ## Optional Polka Hub
 
-Download [bootstrap-hub.sh](https://github.com/The-User-Of-The-Universe/polka/releases/latest/download/bootstrap-hub.sh) from the [latest release](https://github.com/The-User-Of-The-Universe/polka/releases/latest). On Debian with systemd run `sudo sh bootstrap-hub.sh` for the service in `/opt/polka-hub`. For an existing account without sudo run `sh bootstrap-hub.sh --user`. See the [first login and host guide](hub/INSTALL.md).
-
-Install as an existing Linux user with `sh hub/install-user.sh` from the built release. The administrator can download a self-contained collector installer or use `deploy.py` with an existing trusted SSH login. See [installation and updates](hub/INSTALL.md).
-
-The [Debian LXC installation guide](hub/INSTALL.md) covers the optional self-hosted dashboard. It polls selected Linux machines over SSH every five minutes. After building Polka, test the Hub with Python 3.11+ and OpenSSH. Install fastapi, uvicorn and paramiko in a virtual environment, then run `python3 hub/tests/test_hub.py` and `node hub/tests/browser.test.cjs`. Paramiko is only needed for the loopback test fixture.
+To monitor Linux hosts over SSH, follow the [Hub installation and first host guide](hub/INSTALL.md). One bootstrap script installs and updates the service in /opt/polka-hub or in your home directory without sudo.
 
 ## Banner
 
@@ -50,36 +46,13 @@ Browser storage belongs to the current browser and location. Moving the file or 
 
 For automatic JSON saves, use a browser with file picker support and choose a new filename. On another computer you can connect an existing JSON via a locally synced folder. Concurrent changes can conflict. Keep a backup and review both versions before reconnecting. Safari users can use manual JSON export and import.
 
-## Build from source
-
-Use Node.js 22 or later. Version 24 is recommended. Building the HTML alone requires no installed npm dependencies.
-
-```sh
-npm run build
-```
-
-| Output | Purpose |
-| --- | --- |
-| `dist/Polka.html` | Distributable, empty on first use |
-| `dist/index.html` | Same clean page for static hosting |
-| `build/Polka.html` | Development build with sample links |
-
-For a development checkout, run `npm run bootstrap` to install locked test dependencies and build both versions. This uses `npm ci`, which replaces the checkout’s node_modules. Then run the browser tests.
-
-```sh
-npm run setup:browsers
-npm test
-```
-
-Alternatively, run `./bootstrap.ps1 -Test` in Windows PowerShell or `sh bootstrap.sh --test` on macOS/Linux. On Linux you may need `npx playwright install --with-deps chromium webkit` for system libraries.
-
-See [Contributing](CONTRIBUTING.md) for the code layout, localization and testing details. GitHub Actions builds and tests a clean artifact. Pushing a version tag publishes the tested release.
-
 ## Project layout
 
 - [polka/](polka/) contains the dashboard, with plain JavaScript, CSS, HTML, translations, examples and tests. No browser libraries or Node.js installation are needed to open the finished page.
 - [hub/](hub/) contains the optional Python service, collector, installers and monitoring assets.
 - Node.js builds the HTML using built-in modules. Playwright is a development dependency for browser tests. Run `npm run build` to produce `dist/Polka.html` and `build/Polka.html` with examples.
+
+See [Contributing](CONTRIBUTING.md) for builds and tests and [Releases](docs/RELEASE.md) for publishing.
 
 ## License
 

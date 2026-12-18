@@ -7,7 +7,7 @@ case "${1:-}" in
   ""|--no-service) ;;
   *) echo "Usage: sh install-user.sh [--no-service]"; exit 1 ;;
 esac
-test -s ../dist/index.html || { echo "Use the release ZIP or build Polka first"; exit 1; }
+test -s ../dist/index.html || { echo "Download bootstrap-hub.sh again"; exit 1; }
 for cmd in python3 ssh ssh-keygen; do
   command -v "$cmd" >/dev/null || { echo "Missing $cmd"; exit 1; }
 done

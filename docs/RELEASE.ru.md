@@ -1,33 +1,22 @@
-# Подготовка репозитория и выпуска
+# Выпуск Polka
 
-[English](RELEASE.md) · Английский установлен по умолчанию. В меню с шестерёнкой выберите Language → Русский для переключения.
+[English](RELEASE.md) · [Установка Hub](../hub/INSTALL.ru.md)
 
-## Первичная публикация
-
-1. Распакуйте **Polka-GitHub.zip** в отдельную папку за пределами других Git-репозиториев. В корне должны находиться package.json и скрытая папка .github.
-2. Проверьте название, видимость репозитория и права на публикацию. Открытая лицензия пока не выбрана. Значение UNLICENSED в package.json отражает это решение. Если будет выбрана лицензия, добавьте её текст и обновите README, package.json и lock-файл.
-3. Выполните `npm run bootstrap`, `npm run setup:browsers` и `npm test`.
-4. Для нового репозитория выполните команды ниже. Перед коммитом проверьте список и содержимое файлов. В нём не должно быть личных выгрузок, архивов, node_modules или содержимого dist.
+1. Обновите версию в package.json и package-lock.json и внесите изменения в CHANGELOG.md.
+2. Выполните [проверки проекта](../CONTRIBUTING.md). Команда `python3 hub/packaging/build-bootstrap.py` после `npm run build` создаёт `hub-release/bootstrap-hub.sh`. Проверьте установщик командой `sh hub-release/bootstrap-hub.sh --check`.
+3. Проверьте изменения перед отправкой. Не включайте личные выгрузки, ключи, локальные настройки, базы данных и собранные файлы.
+4. Дождитесь прохождения проверок в main. Для нового релиза выполните на проверенном коммите следующие команды.
 
 ```sh
-git init -b main
-git add .
-git diff --cached --stat
-git diff --cached
+tag="v$(node -p 'require("./package.json").version')"
+git tag "$tag"
+git push origin "$tag"
 ```
 
-После проверки создайте коммит и пустой репозиторий на GitHub. Вместо OWNER и REPO подставьте свои значения.
+GitHub Actions повторяет тесты и публикует [релиз](https://github.com/The-User-Of-The-Universe/polka/releases/latest) только при их успешном завершении. Проверьте ссылки из README и контрольные суммы из SHA256SUMS.txt.
 
-```sh
-git commit -m "Prepare Polka start page"
-git remote add origin https://github.com/The-User-Of-The-Universe/polka.git
-git push -u origin main
-```
+- Polka.html открывается в браузере. Polka.zip также содержит инструкции и примеры плагинов.
+- Polka-Covers.zip содержит галерею и обложки.
+- bootstrap-hub.sh содержит Hub и сборщики. Установка на сервер выполняется отдельно.
 
-## Сборка для пользователей
-
-Создайте тег версии и отправьте его в GitHub, например `git tag v0.1.0` и `git push origin v0.1.0`. После успешных проверок GitHub Actions опубликует релиз с bootstrap-hub.sh, архивами и SHA256SUMS.txt. Обычный push в main только собирает артефакты. Для ручной сборки используйте только Polka.html, README-en.txt и README-ru.txt из чистой сборки. Проверьте пустой профиль в отдельном браузере. Архив исходников GitHub требует отдельной сборки.
-
-## Статический хостинг
-
-Команда `npm run build` создаёт dist/index.html. Для GitHub Pages публикуйте только содержимое dist через отдельный процесс развёртывания. Текущая проверка CI ничего не развёртывает. При смене адреса перенесите свои данные через приватную резервную копию JSON. Не размещайте её вместе с сайтом.
+Для статического хостинга используйте только dist/index.html. Файл build/Polka.html предназначен для демонстрации.

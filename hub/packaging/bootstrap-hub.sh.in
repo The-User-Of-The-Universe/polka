@@ -1,44 +1,70 @@
 #!/bin/sh
-# Polka Hub release installer. The ZIP is embedded below.
+# Self-contained Polka Hub release installer.
 set -eu
 mode=${1:---system}
 usage() {
-  echo "Usage: sh bootstrap-hub.sh [--system | --user | --check | --help]"
-  echo "  --system   Debian with systemd, root required, installs to /opt/polka-hub"
-  echo "  --user     Existing user, installs to ~/.local/share/polka-hub"
-  echo "  --check    Verify the embedded ZIP without installing"
+  echo "Usage: sh bootstrap-hub.sh [mode]"
+  echo "  --system             Debian system service in /opt/polka-hub (default, root)"
+  echo "  --user               Current user, with automatic foreground fallback"
+  echo "  --foreground         Current user, run in this terminal without systemd"
+  echo "  --collector KEY.pub  Dedicated polka account on a monitored host (root)"
+  echo "  --check              Verify the embedded payload without installing"
 }
-if [ "$#" -gt 1 ]; then usage >&2; exit 2; fi
+case "$mode" in
+  --collector) test "$#" = 2 || { usage >&2; exit 2; } ;;
+  *) test "$#" -le 1 || { usage >&2; exit 2; } ;;
+esac
 case "$mode" in
   --help|-h) usage; exit 0 ;;
   --check) ;;
   --system)
-    test "$(id -u)" = 0 || { echo "Run with sudo or as root, or choose --user." >&2; exit 1; }
+    test "$(id -u)" = 0 || { echo "Use sudo or choose --user." >&2; exit 1; }
     test -d /run/systemd/system && command -v apt-get >/dev/null ||
       { echo "System installation requires Debian with systemd and apt-get." >&2; exit 1; }
     ;;
-  --user)
-    test "$(id -u)" != 0 || { echo "Use a non-root account for --user." >&2; exit 1; }
+  --user|--foreground)
+    test "$(id -u)" != 0 || { echo "Use a non-root account." >&2; exit 1; }
     command -v python3 >/dev/null || { echo "Python 3.10+ required." >&2; exit 1; }
+    ;;
+  --collector)
+    test "$(id -u)" = 0 && test -s "$2" && test -x /usr/bin/python3 ||
+      { echo "Run as root with the Hub public key and /usr/bin/python3." >&2; exit 1; }
     ;;
   *) usage >&2; exit 2 ;;
 esac
 tmp=$(mktemp -d)
-trap 'rm -rf -- "$tmp"' EXIT
+cleanup() { rm -rf -- "$tmp"; }
+trap cleanup EXIT
 trap 'exit 1' HUP INT TERM
-base64 -d > "$tmp/Polka-Hub.zip" <<'POLKA_PAYLOAD'
+base64 -d > "$tmp/payload.zip" <<'POLKA_PAYLOAD'
 @PAYLOAD@
 POLKA_PAYLOAD
-(cd "$tmp" && echo '@SHA256@  Polka-Hub.zip' | sha256sum -c -)
+(cd "$tmp" && echo '@SHA256@  payload.zip' | sha256sum -c -)
+if [ "$mode" = --check ]; then exit 0; fi
+if [ "$mode" = --system ] && ! command -v python3 >/dev/null; then
+  apt-get update
+  apt-get install -y python3
+fi
+python3 -I -m zipfile -e "$tmp/payload.zip" "$tmp/release"
+hub="$tmp/release/hub"
 case "$mode" in
-  --check) exit 0 ;;
-  --user) python3 "$tmp/Polka-Hub.zip" ;;
-  --system)
-    if ! command -v python3 >/dev/null; then
-      apt-get update
-      apt-get install -y python3
+  --system) sh "$hub/install.sh" ;;
+  --collector) sh "$hub/install-target.sh" "$2" ;;
+  --user|--foreground)
+    set --
+    if [ "$mode" = --foreground ]; then set -- --no-service; fi
+    status=0
+    sh "$hub/install-user.sh" "$@" || status=$?
+    case "$status" in
+      0) ;;
+      42) mode=--foreground ;;
+      *) exit "$status" ;;
+    esac
+    echo "Default URL via SSH tunnel: http://127.0.0.1:8787/"
+    if [ "$mode" = --foreground ]; then
+      cleanup
+      trap - EXIT HUP INT TERM
+      exec sh "$HOME/.local/share/polka-hub/hub/run-user.sh"
     fi
-    python3 -I -m zipfile -e "$tmp/Polka-Hub.zip" "$tmp/release"
-    sh "$tmp/release/hub/install.sh"
     ;;
 esac

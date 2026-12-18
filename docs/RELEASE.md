@@ -1,49 +1,22 @@
-# Publishing Polka
+# Releasing Polka
 
-[Русская инструкция](RELEASE.ru.md)
+[Русский](RELEASE.ru.md) · [Hub setup](../hub/INSTALL.md)
 
-## Prepare the repository
-
-Extract Polka-GitHub.zip into its own directory outside any existing repository. The root should contain package.json, .gitignore and the hidden .github directory. Use Node.js 22 or newer. Node.js 24 is recommended.
-
-```sh
-npm run bootstrap
-npm run setup:browsers
-npm test
-```
-
-For the Linux Hub checks, see [Contributing](../CONTRIBUTING.md) and the [CI workflow](../.github/workflows/check.yml). The workflow uses a temporary local SSH server and test keys.
-
-Review the repository visibility and licensing before publishing. No open-source license has been chosen. If you grant one, add the license text and update the README and npm metadata.
-
-## First push to an empty repository
+1. Update the version in package.json and package-lock.json and record changes in CHANGELOG.md.
+2. Follow the [project checks](../CONTRIBUTING.md). After `npm run build`, run `python3 hub/packaging/build-bootstrap.py` and verify the installer with `sh hub-release/bootstrap-hub.sh --check`.
+3. Review changes before pushing. Keep personal exports, keys, settings, databases and generated files out of Git.
+4. Wait for checks on main to pass. To publish a new version, run these commands on the tested commit.
 
 ```sh
-git init -b main
-git add .
-git diff --cached --stat
-git diff --cached
+tag="v$(node -p 'require("./package.json").version')"
+git tag "$tag"
+git push origin "$tag"
 ```
 
-Check that only the intended sources, documentation, artwork and test fixtures are staged. Never commit personal exports, deployment settings, database files, SSH keys, service credentials or generated distribution files. Replace OWNER and REPO with your GitHub account and repository name.
+GitHub Actions repeats the tests before publishing the [release](https://github.com/The-User-Of-The-Universe/polka/releases/latest). Verify the README links and the hashes in SHA256SUMS.txt.
 
-```sh
-git commit -m "Prepare Polka and Polka Hub"
-git remote add origin https://github.com/The-User-Of-The-Universe/polka.git
-git push -u origin main
-```
+- Polka.html opens directly in the browser. Polka.zip adds guides and plugin examples.
+- Polka-Covers.zip contains the gallery and covers.
+- bootstrap-hub.sh contains the Hub and collectors. Server installation is separate.
 
-## Release assets
-
-Push a new version tag such as `git push origin v0.1.0` after creating it locally. Only version tag pushes trigger automatic publication after successful tests. The Polka-Hub-Release artifact also contains bootstrap-hub.sh and its embedded Hub ZIP. Smoke-test the clean HTML in a fresh browser profile. Keep the source ZIP separate from the end-user downloads.
-
-| File | Contents |
-| --- | --- |
-| Polka.zip | Empty offline start page and quick-start guides |
-| Polka-Covers.zip | Offline English gallery and 13 optional covers |
-| Polka-Hub.zip | Clean page, Hub, deployment tool, service files and bilingual setup guides |
-| Polka-Target.zip | System and user collector installers, probe and bilingual guides |
-
-## Static hosting
-
-Use only the generated dist directory for static hosting. GitHub Pages can serve the standalone page. The optional Python Hub needs its own Linux host. The workflow does not deploy any servers.
+For static hosting use only dist/index.html. The development build at build/Polka.html includes sample data.

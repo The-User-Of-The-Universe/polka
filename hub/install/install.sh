@@ -3,7 +3,7 @@ set -eu
 cd "$(dirname "$0")"
 test "$(id -u)" = 0 || { echo "Run as root"; exit 1; }
 test -d /run/systemd/system || { echo "System installation requires systemd"; exit 1; }
-test -s ../dist/index.html || { echo "Missing dist/index.html. Use release ZIP or run npm run build."; exit 1; }
+test -s ../dist/index.html || { echo "Missing dist/index.html. Download bootstrap-hub.sh again."; exit 1; }
 apt-get update
 apt-get install -y python3-fastapi python3-uvicorn openssh-client
 if ! id polka-hub >/dev/null 2>&1; then

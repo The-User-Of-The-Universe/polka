@@ -6,7 +6,7 @@ Use Node.js 24 and run `npm run bootstrap`, `npm run setup:browsers`, then `npm 
 
 Dashboard sources live in `polka/`. JavaScript is in `js/`, styles in `css/`, translations in `locales/` and browser tests in `tests/`. Generated demo files go to `build/` and clean pages to `dist/`.
 
-The Python service lives in `hub/`. Its subfolders separate the collector, static assets, installers, systemd units, packaging and tests. Run `python3 hub/packaging/build-bootstrap.py` after the dashboard build to prepare `hub-release/` and the extracted `bundle/` for deployment.
+The Python service lives in `hub/`. Its subfolders separate the collector, static assets, installers, systemd units, packaging and tests. Run `python3 hub/packaging/build-bootstrap.py` after the dashboard build to build the single release installer in `hub-release/`.
 
 | Files | Responsibility |
 | --- | --- |

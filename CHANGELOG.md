@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.3
+
+- Single Hub bootstrap for installation and upgrades, foreground operation and dedicated collectors. Consolidated English and Russian setup guides.
+
 ## 0.1.2
 
 - Use plain hyphens in the dashboard, Hub and documentation. Check tracked text and release files before publishing.

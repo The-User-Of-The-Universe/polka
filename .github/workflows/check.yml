@@ -24,10 +24,9 @@ jobs:
       - name: Build release installer
         run: |
           python3 hub/packaging/build-bootstrap.py
-          python3 hub-release/Polka-Hub.zip --check
           sh -n hub-release/bootstrap-hub.sh
           sh hub-release/bootstrap-hub.sh --check
-          (cd hub-release && sha256sum bootstrap-hub.sh Polka-Hub.zip > SHA256SUMS.txt)
+          (cd hub-release && sha256sum bootstrap-hub.sh > SHA256SUMS.txt)
       - name: Test dashboard
         shell: bash
         run: npm test 2>&1 | tee "$RUNNER_TEMP/dashboard.log"
@@ -39,21 +38,22 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/hub"
           export PYTHON="$RUNNER_TEMP/hub/bin/python"
           "$PYTHON" -m pip install fastapi uvicorn paramiko
-          sh -n bundle/hub/install.sh
-          sh -n bundle/hub/install-target.sh
-          sh -n bundle/hub/install-user.sh
-          sh -n bundle/hub/run-user.sh
+          for script in hub/install/*.sh hub/collector/*.sh; do sh -n "$script"; done
           "$PYTHON" hub/tests/test_hub.py
           "$PYTHON" hub/collector/probe.py
           (
             export HOME="$(mktemp -d)"
-            sh bundle/hub/install-user.sh --no-service
-            test -s "$HOME/.local/share/polka-hub/data/id_ed25519.pub"
-            test -s "$HOME/.config/polka-hub/hub.env"
-            sh "$HOME/.local/share/polka-hub/hub/run-user.sh" &
-            pid=$!
-            trap 'kill "$pid"' EXIT
-            curl -sS --fail --retry 5 --retry-connrefused http://127.0.0.1:8787/ -o /dev/null
+            for pass in 1 2; do
+              sh hub-release/bootstrap-hub.sh --foreground &
+              pid=$!
+              trap 'kill "$pid"' EXIT
+              curl -sS --fail --retry 15 --retry-connrefused --retry-delay 2 http://127.0.0.1:8787/ -o /dev/null
+              kill "$pid"
+              wait "$pid" || test "$?" = 143
+              trap - EXIT
+              sha256sum "$HOME/.config/polka-hub/hub.env" "$HOME/.local/share/polka-hub/data/id_ed25519.pub" > "$HOME/state-$pass"
+            done
+            cmp "$HOME/state-1" "$HOME/state-2"
           )
           node hub/tests/browser.test.cjs
       - name: Report test diagnostics
@@ -65,35 +65,16 @@ jobs:
               tail -22 "$log" | python3 -c 'import sys; print("::error::" + sys.stdin.read()[-2500:].replace("\r","").replace("%","%25").replace("\n","%0A"))'
             fi
           done
-      - name: Check installed Hub and prepare downloads
+      - name: Prepare gallery
         run: |
-          (
-            export HOME="$(mktemp -d)"
-            python3 hub-release/Polka-Hub.zip --foreground &
-            pid=$!
-            trap 'kill "$pid"' EXIT
-            curl -sS --fail --retry 8 --retry-connrefused --retry-delay 3 http://127.0.0.1:8787/ -o /dev/null
-            test -s "$HOME/.config/polka-hub/hub.env"
-          )
           mkdir -p gallery/covers
           cp polka/Polka-Covers.html gallery/
           cp polka/covers/*.png gallery/covers/
-          mkdir -p collector/hub
-          cp bundle/hub/{INSTALL.md,INSTALL.ru.md,probe.py,install-target.sh,install-target-user.py} collector/hub/
       - uses: actions/upload-artifact@v7
         with:
           name: Polka-Hub-Release
           path: hub-release/
           if-no-files-found: error
-      - uses: actions/upload-artifact@v7
-        with:
-          name: Polka-Hub
-          path: bundle/
-          if-no-files-found: error
-      - uses: actions/upload-artifact@v7
-        with:
-          name: Polka-Target
-          path: collector/
       - uses: actions/upload-artifact@v7
         with:
           name: Polka-Covers
@@ -116,7 +97,6 @@ jobs:
           cp dist/Polka.html hub-release/
           (cd release && zip -qr ../hub-release/Polka.zip .)
           (cd gallery && zip -qr ../hub-release/Polka-Covers.zip .)
-          (cd collector && zip -qr ../hub-release/Polka-Target.zip .)
           python3 .github/check-text.py hub-release
           (cd hub-release && sha256sum bootstrap-hub.sh Polka.html *.zip > SHA256SUMS.txt)
       - uses: actions/upload-artifact@v7
