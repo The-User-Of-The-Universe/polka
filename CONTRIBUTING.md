@@ -26,6 +26,8 @@ Translations are keyed by message ID. Each array is ordered **ru, en, de, fr, it
 
 ## Checks
 
+Use a regular hyphen (-) in place of U+2014 throughout the project. Run `python3 .github/check-text.py` to check tracked files.
+
 - `plugins.test.cjs` checks feed permissions, drop handling, offline fallback, local imports, watchlists and responsiveness while the Hub is delayed.
 
 - `test.cjs` covers the interface, search routing, groups, reordering, themes, covers, export and import.

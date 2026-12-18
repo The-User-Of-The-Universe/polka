@@ -13,6 +13,8 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+      - name: Check source punctuation
+        run: python3 .github/check-text.py
       - uses: actions/setup-node@v6
         with:
           node-version: 24
@@ -115,6 +117,7 @@ jobs:
           (cd release && zip -qr ../hub-release/Polka.zip .)
           (cd gallery && zip -qr ../hub-release/Polka-Covers.zip .)
           (cd collector && zip -qr ../hub-release/Polka-Target.zip .)
+          python3 .github/check-text.py hub-release
           (cd hub-release && sha256sum bootstrap-hub.sh Polka.html *.zip > SHA256SUMS.txt)
       - uses: actions/upload-artifact@v7
         if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')

@@ -116,7 +116,7 @@ async function run(engine) {
     await p.getByText("Allow requests").click();
     await p.getByText("193,000").waitFor();
     assert.match(await p.innerText(".priceGrid >> nth=0"), /15\.35/);
-    assert.match(await p.innerText(".priceGrid >> nth=1"), /—/);
+    assert.match(await p.innerText(".priceGrid >> nth=1"), /-/);
     await add("finance");
     await p.selectOption("#pluginMode", "hub");
     await save();

@@ -494,7 +494,7 @@ const plugins = (() => {
               maximumFractionDigits: key === "volume" ? 0 : 4,
               minimumFractionDigits: key === "volume" ? 0 : 2,
             })
-            : "—",
+            : "-",
         );
         cell.title = stamp(
           key === "volume"

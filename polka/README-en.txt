@@ -1,4 +1,4 @@
-Polka — personal bookmark start page
+Polka - personal bookmark start page
 
 Choose Add ▾ → Plugin block or drag a news URL onto Polka. See PLUGINS.md for local examples, stocks, custom sources and optional remote Hub tokens.
 

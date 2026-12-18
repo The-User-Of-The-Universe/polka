@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2
+
+- Use plain hyphens in the dashboard, Hub and documentation. Check tracked text and release files before publishing.
+
 ## 0.1.1
 
 - Separated dashboard and Hub sources, tests and packaging. The release installer retains the same on-disk layout.

@@ -98,7 +98,7 @@ window.polkaHub = (() => {
   function metricLine(el, h) {
     const m = h?.metrics;
     if (!h || !m || stateOf(h) !== "online") {
-      el.textContent = h ? t(stateOf(h)) : "—";
+      el.textContent = h ? t(stateOf(h)) : "-";
       return;
     }
     el.textContent = `CPU ${Math.round(m.cpu)}% · RAM ${
@@ -119,9 +119,9 @@ window.polkaHub = (() => {
     label.textContent = "Polka Hub · " + t("title");
     const select = document.createElement("select");
     select.id = "hubHost";
-    select.add(new Option("—", ""));
+    select.add(new Option("-", ""));
     for (const h of data.hosts) select.add(new Option(h.name, h.id));
-    if (id && !host(id)) select.add(new Option("— · " + id, id));
+    if (id && !host(id)) select.add(new Option("- · " + id, id));
     select.value = id || "";
     label.append(select);
     parent.append(label);
