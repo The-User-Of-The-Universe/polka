@@ -14,8 +14,8 @@ const personal = JSON.stringify({
     links: [{ name: "Personal", url: "https://owner.example/" }],
   }],
 });
-async function test(browser, hosted) {
-  const p = await browser.newPage();
+async function test(engine, context, hosted) {
+  const p = await context.newPage();
   p.setDefaultTimeout(4000);
   const network = [];
   let source = hosted ? path.join(__dirname, "../../build/polka.html") : clean;
@@ -114,23 +114,24 @@ async function test(browser, hosted) {
     assert.equal(await disk(), previous);
   }
   console.log(
-    browser.browserType().name(),
+    engine.name(),
     hosted ? "same URL + connected JSON" : "local file",
     "PASS",
   );
 }
 (async () => {
   for (const engine of [chromium, webkit]) {
-    const b = await engine.launch(
-      engine === chromium
-        ? { channel: process.env.POLKA_CHROME ? "chrome" : undefined }
-        : {},
-    );
-    try {
-      await test(b, false);
-      if (engine === chromium) await test(b, true);
-    } finally {
-      await b.close();
+    // Exercise localStorage in a regular disk-backed profile. Each fixture
+    // gets a fresh temporary directory, never the operator's browser profile.
+    for (const hosted of engine === chromium ? [false, true] : [false]) {
+      const context = await engine.launchPersistentContext("",
+        engine === chromium && process.env.POLKA_CHROME ? { channel: "chrome" } : {},
+      );
+      try {
+        await test(engine, context, hosted);
+      } finally {
+        await context.close();
+      }
     }
   }
 })();
