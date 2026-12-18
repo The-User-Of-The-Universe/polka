@@ -19,8 +19,21 @@ jobs:
           cache: npm
       - run: npm run bootstrap
       - run: npx playwright install --with-deps chromium webkit
-      - run: npm test
+      - name: Test dashboard
+        shell: bash
+        run: |
+          npm test 2>&1 | tee "$RUNNER_TEMP/dashboard.log"
+      - name: Report dashboard test failure
+        if: failure()
+        run: |
+          if test -s "$RUNNER_TEMP/dashboard.log"; then
+            tail -35 "$RUNNER_TEMP/dashboard.log" | while IFS= read -r line; do
+              test -z "$line" || echo "::error::$line"
+            done
+          fi
       - name: Test optional Hub locally
+        if: success() || failure()
+        shell: bash
         run: |
           python3 -m venv "$RUNNER_TEMP/hub"
           export PYTHON="$RUNNER_TEMP/hub/bin/python"
