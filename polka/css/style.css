@@ -431,6 +431,7 @@ nav > button {
   padding: 11px;
 }
 #groups {
+  --row-height: 4.2rem;
   display: grid;
   grid-template-columns: repeat(min(var(--columns, 3), var(--capacity, 6)), minmax(0, 1fr));
   gap: 20px;
@@ -567,16 +568,12 @@ small {
   font-size: 13px;
 }
 .scrollLinks {
-  --row-height: 4.2rem;
   max-height: calc(var(--rows) * var(--row-height));
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--muted) transparent;
 }
-.scrollLinks .row {
-  height: var(--row-height);
-}
-.scrollLinks .row a {
+.row > a {
   height: 100%;
   padding-block: 0;
 }
@@ -585,6 +582,7 @@ small {
   border-radius: 8px;
 }
 .row {
+  height: var(--row-height);
   border-radius: 10px;
   padding: 0 2px 0 9px;
 }
@@ -604,7 +602,6 @@ b {
 }
 .row .removeLink:hover { color: #d64c42; }
 .sourcePath { overflow-wrap: anywhere; }
-.scrollLinks:has(.bookmarkPath) { --row-height: 5.5rem; }
 #updateInfo a, #fields output a {
   color: var(--green);
   font-size: 13px;
@@ -656,7 +653,7 @@ b {
 }
 #updateInfo a:hover { text-decoration: underline; }
 #updateInfo button { color: var(--muted); font-size: 13px; }
-em, .bookmarkPath {
+em {
   font-style: normal;
   color: var(--muted);
   font-size: 12.5px;

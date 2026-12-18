@@ -91,9 +91,6 @@
   color: var(--green);
   margin: 0;
 }
-.row:has(.hubMetric) a {
-  padding-block: 6px;
-}
 @media (max-width: 560px) {
   .hubBar {
     gap: 4px;

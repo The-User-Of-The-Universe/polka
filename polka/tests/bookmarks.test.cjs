@@ -118,10 +118,45 @@ async function test(engine) {
     );
     await p.check("#nested");
     await submit();
-    assert.deepEqual(await p.locator(".bookmarkPath").allTextContents(), [
-      "Bar / Work",
-      "Bar / Work / Dev",
-    ]);
+    assert.equal(await p.locator(".bookmarkPath").count(), 0);
+    assert(
+      !await p.locator("#groups").innerText().then((text) =>
+        text.includes("Bar / Work")
+      ),
+    );
+    assert.deepEqual(
+      await p.locator(".row a").evaluateAll((rows) => rows.map((a) => a.title)),
+      [
+        "https://one.example/\nBar / Work",
+        "https://two.example/\nBar / Work / Dev",
+      ],
+    );
+    await p.click(".edit");
+    await p.check("#hideUrl");
+    await submit();
+    await p.reload();
+    assert.equal(await p.getAttribute(".row a", "title"), "One\nBar / Work");
+    assert.equal(await p.locator(".row a").first().locator("em").count(), 0);
+    await p.evaluate(() => {
+      current().groups[0].visibleRows = 1;
+      current().groups.push({
+        name: "Manual",
+        type: "folder",
+        color: 0,
+        links: [{ name: "Normal", url: "https://manual.example/", color: 0 }],
+      });
+      render();
+    });
+    const heights = await p.locator(".row").evaluateAll((rows) =>
+      rows.map((row) => row.offsetHeight)
+    );
+    assert.equal(heights.length, 3);
+    assert.equal(new Set(heights).size, 1);
+    assert.equal(
+      await p.locator(".scrollLinks").evaluate((el) => el.clientHeight),
+      heights[0],
+    );
+    await p.reload();
     await choose();
     assert(await p.isDisabled("#actions .primary"));
     await p.selectOption("#sourceFolder", { label: "Bar" });
@@ -203,7 +238,10 @@ async function test(engine) {
       await p.getAttribute(".row a", "href"),
       "https://docs.example/path?a=1&b=2&fbclid=ab",
     );
-    assert.equal(await p.textContent(".bookmarkPath"), "Folder / Nested");
+    assert.equal(
+      (await p.getAttribute(".row a", "title")).split("\n")[1],
+      "Folder / Nested",
+    );
     assert.deepEqual(errors, []);
     console.log(
       engine.name(),

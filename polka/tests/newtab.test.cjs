@@ -241,7 +241,10 @@ async function run() {
     await page.selectOption("#reviewPick", "90");
     assert.equal(await page.locator("#reviewRows input:checked").count(), 1);
     await page.click("#actions .primary");
-    assert.equal(await page.textContent(".bookmarkPath"), "Bar");
+    assert.equal(
+      await page.getAttribute(".row a", "title"),
+      "https://docs.example/\nBar",
+    );
     assert.deepEqual(await page.evaluate(() => accessLog), [
       "request bookmarks",
       "release bookmarks",
@@ -318,7 +321,10 @@ async function testBookmarkTree() {
       }).textContent();
       await p.selectOption("#sourceFolder", { label: folder });
       await p.click("#actions .primary");
-      assert.equal(await p.textContent(".bookmarkPath"), folder);
+      assert.equal(
+        await p.getAttribute(".row a", "title"),
+        "https://sample.example/\n" + folder,
+      );
       assert.equal(
         await p.getAttribute(".row a", "href"),
         "https://sample.example/",

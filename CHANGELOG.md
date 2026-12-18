@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.18
+
+- Move the original folder of imported bookmarks to the second line of the tooltip and give all bookmark rows the same height, including links with hidden URLs and Hub metrics.
+
 ## 0.1.17
 
 - Show a compact orange update badge on the settings icon. Find the release link and opt-out in settings.

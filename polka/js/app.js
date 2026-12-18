@@ -420,10 +420,9 @@ function render() {
         a.lastElementChild.append(host);
       }
       if (l.sourcePath) {
-        const path = document.createElement("span");
-        path.className = "bookmarkPath";
-        path.title = path.textContent = l.sourcePath;
-        a.lastElementChild.append(path);
+        const firstLine = l.hideUrl === true ? displayName(l) : l.url;
+        a.title = firstLine.replace(/[\r\n]+/g, " ") + "\n" + l.sourcePath;
+        a.setAttribute("aria-description", l.sourcePath);
       }
       countOpen(a, g);
       tint(a.firstChild, l.color);
