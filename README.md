@@ -4,6 +4,8 @@ A bookmark start page that works offline in your browser. No installation, accou
 
 **[Download Polka with 13 covers](https://github.com/The-User-Of-The-Universe/polka/releases/latest/download/polka.zip)** · [Инструкция на русском](README.ru.md)
 
+Permanent links to the latest release · [bootstrap-hub.sh](https://github.com/The-User-Of-The-Universe/polka/releases/latest/download/bootstrap-hub.sh) · [SHA-256](https://github.com/The-User-Of-The-Universe/polka/releases/latest/download/sha256sums.txt)
+
 1. **Extract the entire ZIP** to a permanent folder such as Documents/polka. On Windows, right-click and choose **Extract All**. On Mac, double-click the ZIP.
 2. **Double-click polka.html** in the extracted folder to open it in your browser.
 3. **Click Add**, name your first group and save your first bookmark.

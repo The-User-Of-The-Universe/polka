@@ -6,16 +6,17 @@ The optional Hub polls selected Linux hosts over SSH every five minutes. No Prox
 
 ## 1. Install the Hub
 
+This command always downloads the latest release. If the download fails, the installer will not run.
+
 On the Hub machine, use an unprivileged Debian 13 LXC with systemd, 1 vCPU, 512 MiB RAM, access to Debian packages and SSH connectivity to the hosts you want to monitor.
 
 ```sh
-curl -fL https://github.com/The-User-Of-The-Universe/polka/releases/latest/download/bootstrap-hub.sh -o bootstrap-hub.sh
-sudo sh bootstrap-hub.sh
+curl -fsSL https://github.com/The-User-Of-The-Universe/polka/releases/latest/download/bootstrap-hub.sh -o bootstrap-hub.sh && sudo sh bootstrap-hub.sh
 ```
 
 Omit sudo when logged in as root. The script verifies its embedded payload, installs dependencies and starts a systemd service as polka-hub. To check the payload without installing, run `sh bootstrap-hub.sh --check`.
 
-**Without sudo**, replace the second command with `sh bootstrap-hub.sh --user`. Use a regular Linux account with Python 3.10+, venv with pip or uv, coreutils and the OpenSSH client including ssh-keygen. Without a user systemd session the Hub stays in the terminal. Choose `sh bootstrap-hub.sh --foreground` to request this explicitly. Keep that terminal open. To keep a user service running after logout, check `loginctl show-user "$(id -un)" -p Linger` and use `loginctl enable-linger` if needed and permitted.
+**Without sudo**, replace the part after && with `sh bootstrap-hub.sh --user`. Use a regular Linux account with Python 3.10+, venv with pip or uv, coreutils and the OpenSSH client including ssh-keygen. Without a user systemd session the Hub stays in the terminal. Choose `sh bootstrap-hub.sh --foreground` to request this explicitly. Keep that terminal open. To keep a user service running after logout, check `loginctl show-user "$(id -un)" -p Linger` and use `loginctl enable-linger` if needed and permitted.
 
 ## 2. Sign in
 

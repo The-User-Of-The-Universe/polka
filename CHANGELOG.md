@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.21
+
+- Publish permanent download links for Polka and Hub and verify all three latest release assets against the tested files.
+
 ## 0.1.20
 
 - Add optional Open Graph link previews on hover with an adjustable delay, local fallback and a temporary cache.

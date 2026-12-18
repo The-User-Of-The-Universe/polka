@@ -6,16 +6,17 @@ Hub опрашивает выбранные Linux-хосты по SSH кажды
 
 ## 1. Установите Hub
 
+Эта команда всегда скачивает установщик последнего релиза. При ошибке скачивания установка не запустится.
+
 Выполните на машине Hub. Подойдёт непривилегированный Debian 13 LXC с 1 vCPU, 512 МиБ памяти, доступом к пакетам Debian и SSH-доступом к выбранным хостам.
 
 ```sh
-curl -fL https://github.com/The-User-Of-The-Universe/polka/releases/latest/download/bootstrap-hub.sh -o bootstrap-hub.sh
-sudo sh bootstrap-hub.sh
+curl -fsSL https://github.com/The-User-Of-The-Universe/polka/releases/latest/download/bootstrap-hub.sh -o bootstrap-hub.sh && sudo sh bootstrap-hub.sh
 ```
 
 Если вы уже вошли как root, опустите sudo. Скрипт проверит встроенный архив, установит зависимости и запустит службу systemd от имени polka-hub. Для проверки архива без установки выполните `sh bootstrap-hub.sh --check`.
 
-**Без sudo** замените вторую команду на `sh bootstrap-hub.sh --user`. Нужны обычная учётная запись Linux, Python 3.10+, venv с pip или uv, coreutils и клиент OpenSSH с ssh-keygen. Если пользовательский systemd недоступен, Hub останется в терминале. Явный запуск в таком режиме - `sh bootstrap-hub.sh --foreground`. Оставьте терминал открытым. Для работы службы после выхода проверьте `loginctl show-user "$(id -un)" -p Linger`. Если Linger выключен, включите его командой `loginctl enable-linger`, если у вас есть права.
+**Без sudo** замените часть после && на `sh bootstrap-hub.sh --user`. Нужны обычная учётная запись Linux, Python 3.10+, venv с pip или uv, coreutils и клиент OpenSSH с ssh-keygen. Если пользовательский systemd недоступен, Hub останется в терминале. Явный запуск в таком режиме - `sh bootstrap-hub.sh --foreground`. Оставьте терминал открытым. Для работы службы после выхода проверьте `loginctl show-user "$(id -un)" -p Linger`. Если Linger выключен, включите его командой `loginctl enable-linger`, если у вас есть права.
 
 ## 2. Откройте панель
 

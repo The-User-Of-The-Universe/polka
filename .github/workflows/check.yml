@@ -100,7 +100,20 @@ jobs:
         run: |
           cd assets
           sha256sum -c sha256sums.txt
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --latest \
             --title "Polka $GITHUB_REF_NAME" \
-            --notes 'Download [polka.zip](https://github.com/The-User-Of-The-Universe/polka/releases/latest/download/polka.zip), extract it and open polka.html. Includes 13 covers. / Скачайте polka.zip, распакуйте архив и откройте polka.html. Внутри 13 обложек.' \
+            --notes "Latest downloads / Последняя версия · [polka.zip](https://github.com/The-User-Of-The-Universe/polka/releases/latest/download/polka.zip) · [bootstrap-hub.sh](https://github.com/The-User-Of-The-Universe/polka/releases/latest/download/bootstrap-hub.sh) · [SHA-256](https://github.com/The-User-Of-The-Universe/polka/releases/latest/download/sha256sums.txt)" \
             bootstrap-hub.sh sha256sums.txt polka.zip
+      - name: Verify permanent download links
+        run: |
+          base="https://github.com/$GITHUB_REPOSITORY/releases/latest/download"
+          for name in polka.zip bootstrap-hub.sh sha256sums.txt; do
+            for delay in 0 5 10 20 30; do
+              sleep "$delay"
+              if curl -fsSL --max-time 60 "$base/$name" -o "$name" && cmp -s "assets/$name" "$name"; then
+                break
+              fi
+            done
+            cmp "assets/$name" "$name"
+          done
+          sha256sum -c sha256sums.txt

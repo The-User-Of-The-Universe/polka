@@ -4,6 +4,8 @@
 
 **[Скачать Полку с 13 обложками](https://github.com/The-User-Of-The-Universe/polka/releases/latest/download/polka.zip)**
 
+Постоянные ссылки на последний релиз · [bootstrap-hub.sh](https://github.com/The-User-Of-The-Universe/polka/releases/latest/download/bootstrap-hub.sh) · [SHA-256](https://github.com/The-User-Of-The-Universe/polka/releases/latest/download/sha256sums.txt)
+
 1. **Распакуйте весь архив** в постоянную папку, например «Документы/polka». В Windows нажмите правой кнопкой на архив и выберите «Извлечь всё». На Mac дважды щёлкните по архиву.
 2. **Откройте polka.html** из распакованной папки двойным щелчком. Нажмите шестерёнку и выберите **Language → Русский**.
 3. **Нажмите «Добавить»**, назовите группу и сохраните первую ссылку.
