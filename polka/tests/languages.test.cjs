@@ -23,6 +23,7 @@ async function run(engine) {
     await p.click("#add");
     await p.fill("#name", "Личная группа");
     await p.click("#actions .primary");
+    await p.waitForSelector("#url");
     await p.fill("#name", "Работа");
     await p.fill("#url", "https://example.org/");
     await p.click("#actions .primary");

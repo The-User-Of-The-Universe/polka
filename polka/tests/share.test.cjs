@@ -70,9 +70,12 @@ async function test(browser, hosted) {
   await p.click("#add");
   await p.fill("#name", "Local");
   await p.click("#actions .primary");
+  await p.waitForSelector("#url");
   await p.fill("#name", "Saved");
   await p.fill("#url", "https://local.example/");
-  await p.click("#actions .primary");
+  await p.press("#url", "Enter");
+  await p.locator("article a").waitFor();
+  assert(await p.evaluate(() => localStorage.getItem("polka.v1.clean-1")?.includes("local.example")));
   await p.reload();
   assert.equal(
     await p.locator("article a").getAttribute("href"),
