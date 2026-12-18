@@ -15,7 +15,7 @@ The Python service lives in `hub/`. Its subfolders separate the collector, stati
 | autosave.js | Optional file binding, queued writes and external changes |
 | translations.json, i18n.js | Strings, locale selection and formatting |
 | banner.js | Greeting, clock and solar theme |
-| covers/, polka-covers.html | Optional offline gallery |
+| artwork/, covers/, previews.json | Original PNGs, optimized WebP covers and embedded thumbnails |
 | hub/ | Optional Linux monitoring service and collectors |
 | plugins.js, plugins.css, plugin-examples.js | Block definitions, background requests, rendering and trusted adapters |
 | demos.js, build.js | Sample data and standalone builds |
@@ -23,6 +23,8 @@ The Python service lives in `hub/`. Its subfolders separate the collector, stati
 The builder packages a fixed set of source files. Never use a browser export as a build input. Use reserved test domains and sample data. Keep database migrations compatible with existing backups.
 
 Translations are keyed by message ID. Each array is ordered **ru, en, de, fr, it, es, zh-CN**. Preserve numbered placeholders such as `{0}`. Do not insert HTML in translations. The build verifies the number of values and matching placeholders. Keep user-entered names unchanged.
+
+Run `node polka/pack-covers.cjs` with Playwright Chromium after changing source artwork. Run `npm run build` to refresh both pages and the cover files.
 
 ## Checks
 

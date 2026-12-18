@@ -1,0 +1,91 @@
+// Bundled covers are relative, validated paths. Uploaded photos stay in the profile.
+const artwork = new Map(
+  Object.keys(messages)
+    .filter((key) => key.startsWith("art_"))
+    .map((key) => ["covers/" + key.slice(4) + ".webp", key]),
+);
+
+let displayedPicture;
+let requestedPicture;
+let coverVersion = 0;
+function updateCover() {
+  const picture = activeCover() || "";
+  if (picture === requestedPicture) return;
+  requestedPicture = picture;
+  const version = ++coverVersion;
+  const scene = $("#scene");
+  const image = new Image();
+  function show(src) {
+    if (version !== coverVersion || displayedPicture === src) return;
+    const animate = displayedPicture !== undefined && scene.animate &&
+      !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    $(".oldScene")?.remove();
+    if (animate) {
+      const old = scene.cloneNode(true);
+      old.removeAttribute("id");
+      old.classList.add("oldScene");
+      old.querySelectorAll("[id]").forEach((node) =>
+        node.removeAttribute("id")
+      );
+      const layers = scene.querySelectorAll("canvas");
+      old.querySelectorAll("canvas").forEach((layer, i) => {
+        if (!layer.hidden) layer.getContext("2d").drawImage(layers[i], 0, 0);
+      });
+      old.style.background = getComputedStyle($("#hero")).backgroundColor;
+      scene.after(old);
+      const fade = old.animate([{ opacity: 1 }, { opacity: 0 }], {
+        duration: 540,
+        easing: "ease-in-out",
+        fill: "forwards",
+      });
+      fade.onfinish = fade.oncancel = () => old.remove();
+    }
+    displayedPicture = src;
+    const photo = $("#cover");
+    if (src) {
+      image.alt = "";
+      image.className = "coverPhoto";
+      image.id = "cover";
+      photo.replaceWith(image);
+    } else {
+      photo.hidden = true;
+      photo.removeAttribute("src");
+    }
+    $("#scene canvas").hidden = !!src;
+    applyTheme();
+  }
+  if (!picture) return show("");
+  image.onload = () => show(picture);
+  image.onerror = () => {
+    if (version !== coverVersion) return;
+    const fallback = coverPreviews[picture];
+    if (fallback && image.getAttribute("src") !== fallback) {
+      image.src = fallback;
+    } else show("");
+  };
+  image.src = picture;
+}
+
+function coverGallery() {
+  const gallery = document.createElement("div");
+  gallery.className = "coverGallery";
+  for (const [src, key] of artwork) {
+    const tile = button(tr(key), () => {
+      current().cover = src;
+      commit();
+    });
+    tile.setAttribute("aria-pressed", String(activeCover() === src));
+    const preview = new Image();
+    preview.alt = "";
+    preview.loading = "lazy";
+    preview.decoding = "sync";
+    preview.onerror = () => {
+      tile.remove();
+      if (!gallery.childElementCount) gallery.remove();
+    };
+    preview.src = coverPreviews[src];
+    tile.prepend(preview);
+    gallery.append(tile);
+  }
+  fields.append(gallery);
+}

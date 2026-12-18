@@ -18,4 +18,4 @@ GitHub Actions repeats the tests before publishing the [release](https://github.
 - `python3 polka/package.py` creates release/polka.zip with the page, quick start and 13 covers.
 - bootstrap-hub.sh contains the Hub and collectors. Server installation is separate.
 
-For static hosting use only dist/index.html. The development build at build/polka.html includes sample data.
+For static hosting deploy dist/index.html and dist/covers/ together. The development build at build/polka.html includes sample data.

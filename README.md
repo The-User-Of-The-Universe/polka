@@ -8,7 +8,9 @@ A bookmark start page that works offline in your browser. No installation, accou
 2. **Double-click polka.html** in the extracted folder to open it in your browser.
 3. **Click Add**, name your first group and save your first bookmark.
 
-**Change the cover** using the picture icon on the banner. Click **Choose image** and select a PNG in `covers`. Preview all 13 options in `covers/gallery.html`.
+**Change the cover** using the picture icon on the banner. Click a preview or **Upload your own image**. Keep `covers` beside `polka.html` for full resolution. Each profile remembers its cover. Switching profiles blends the backgrounds unless reduced motion is enabled.
+
+**Search** your current profile or the web. Use ↑ and ↓ to pick a bookmark, Enter to open it and Esc to dismiss suggestions. Enter without a selection searches the web with your selected engine. Suggestions are local.
 
 **For new tabs**, go to Settings → Open Polka in new tabs.
 

@@ -1,0 +1,125 @@
+const { chromium, webkit } = require("playwright");
+const assert = require("node:assert/strict");
+const path = require("node:path");
+const { pathToFileURL } = require("node:url");
+async function run(engine) {
+  const browser = await engine.launch(
+    engine === chromium && process.env.POLKA_CHROME
+      ? { channel: "chrome" }
+      : {},
+  );
+  try {
+    const p = await browser.newPage({ viewport: { width: 1200, height: 820 } });
+    const errors = [];
+    p.on("pageerror", (e) => {
+      console.log(e.message);
+      errors.push(e.message);
+    });
+    p.on("console", (m) => {
+      if (m.text().includes("Content Security")) {
+        console.log(m.text().slice(0, 145));
+      }
+    });
+    p.setDefaultTimeout(5000);
+    const navigations = [];
+    await p.route(/^https?:/, (r) => {
+      if (r.request().isNavigationRequest()) {
+        navigations.push(r.request().url());
+        return r.fulfill({ body: "OK", contentType: "text/html" });
+      }
+      return r.abort();
+    });
+    const file =
+      pathToFileURL(path.resolve(__dirname, "../../build/polka.html")).href;
+    await p.goto(file);
+    await p.click("#changeCover");
+    await p.waitForFunction(() =>
+      document.querySelectorAll(".coverGallery img").length === 13 &&
+      [...document.querySelectorAll(".coverGallery img")].every((im) =>
+        im.naturalWidth > 0
+      )
+    );
+    await p.evaluate(() =>
+      Promise.all(
+        [...document.querySelectorAll(".coverGallery img")].map((i) =>
+          i.decode()
+        ),
+      )
+    );
+    if (process.env.SCREEN_DIR) {
+      await p.screenshot({
+        path: path.join(
+          process.env.SCREEN_DIR,
+          "gallery-" + engine.name() + ".png",
+        ),
+      });
+    }
+    const choose = async (name) => {
+      await p.locator(".coverGallery button[title='" + name + "']").click();
+      await p.waitForSelector("#cover:visible");
+    };
+    await choose("Office");
+    await p.waitForFunction(() =>
+      document.querySelector("#cover").getAttribute("src") ===
+        "covers/office.webp"
+    );
+    await p.click("#expand");
+    await p.click("#newprofile");
+    await p.fill("#name", "Trips");
+    await p.click("#actions .primary");
+    await p.click("#changeCover");
+    await choose("Travel");
+    await p.waitForFunction(() =>
+      document.querySelector("#cover").getAttribute("src") ===
+        "covers/travel.webp"
+    );
+    await p.getByRole("tab", { name: "Main", exact: true }).click();
+    await p.waitForFunction(() =>
+      document.querySelector("#cover").getAttribute("src") ===
+        "covers/office.webp"
+    );
+    assert(await p.locator(".oldScene").count());
+    await p.waitForSelector(".oldScene", { state: "detached" });
+    await p.emulateMedia({ reducedMotion: "reduce" });
+    await p.getByRole("tab", { name: "Trips", exact: true }).click();
+    await p.waitForFunction(() =>
+      document.querySelector("#cover").getAttribute("src") ===
+        "covers/travel.webp"
+    );
+    assert.equal(await p.locator(".oldScene").count(), 0);
+    await p.reload();
+    await p.waitForSelector("#cover:visible");
+    await p.getByRole("tab", { name: "Main", exact: true }).click();
+    await p.fill("#query", "Proxmox");
+    await p.waitForSelector("#suggestions [role=option]");
+    assert.equal(await p.locator("#suggestions [role=option]").count(), 2);
+    await p.press("#query", "ArrowDown");
+    assert.equal(
+      await p.getAttribute("#query", "aria-activedescendant"),
+      "match-0",
+    );
+    if (process.env.SCREEN_DIR) {
+      await p.screenshot({
+        path: path.join(
+          process.env.SCREEN_DIR,
+          "search-" + engine.name() + ".png",
+        ),
+      });
+    }
+    await p.press("#query", "Escape");
+    assert.equal(await p.inputValue("#query"), "Proxmox");
+    assert.equal(await p.getAttribute("#query", "aria-expanded"), "false");
+    assert.deepEqual(navigations, []);
+    await p.press("#query", "ArrowDown");
+    await p.press("#query", "Enter");
+    await p.waitForURL("https://192.168.1.10:8006/");
+    assert.deepEqual(errors, []);
+    console.log(engine.name(), "gallery, crossfade and suggestions PASS");
+  } finally {
+    await browser.close();
+  }
+}
+run(chromium).then(() => run(webkit)).catch((e) => {
+  console.error(e);
+  process.exitCode = 1;
+});

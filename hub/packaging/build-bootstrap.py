@@ -4,6 +4,7 @@ import hashlib
 from pathlib import Path
 from io import BytesIO
 import zipfile
+import json
 
 
 def build(data, output):
@@ -39,6 +40,11 @@ def package():
     }
     with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as bundle:
         bundle.write(page, "dist/index.html")
+        messages = json.loads((root / "polka/locales/translations.json").read_text(encoding="utf8"))
+        for key in messages:
+            if key.startswith("art_"):
+                name = key[4:] + ".webp"
+                bundle.write(root / "polka/covers" / name, "dist/covers/" + name)
         for folder, names in files.items():
             for name in names.split():
                 bundle.write(hub / folder / name, "hub/" + name)

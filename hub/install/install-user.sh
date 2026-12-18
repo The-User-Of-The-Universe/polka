@@ -42,6 +42,8 @@ if ! "$py" -c "import fastapi, uvicorn" 2>/dev/null; then
 fi
 install -m 600 server.py feeds.py hub.css hub.js deploy.py install-target-user.py probe.py run-user.sh "$base/hub/"
 install -m 600 ../dist/index.html "$base/dist/"
+mkdir -p "$base/dist/covers"
+install -m 600 ../dist/covers/*.webp "$base/dist/covers/"
 if [ ! -e "$conf/hub.env" ]; then
   "$py" - "$conf/hub.env" <<'PY'
 import secrets, sys

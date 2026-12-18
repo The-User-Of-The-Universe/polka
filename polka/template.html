@@ -31,14 +31,15 @@
 </div>
 </header>
 <section id="hero">
-<canvas aria-hidden="true"></canvas><canvas id="dusk" aria-hidden="true" hidden></canvas>
-<img hidden id="cover" alt="">
+<div class="scene" id="scene" aria-hidden="true"><canvas aria-hidden="true"></canvas><canvas class="dusk" id="dusk" aria-hidden="true" hidden></canvas>
+<img hidden id="cover" class="coverPhoto" alt=""></div>
 <button id="changeCover" data-title="cover" title="Change cover" data-aria-label="cover" aria-label="Change cover" data-icon="photo"></button>
 <div class="dateline"><span id="date"></span><time id="clock" hidden></time></div>
 <h1></h1>
 <div class="search" role="search">
 <label for="query" data-icon="search"></label>
-<input type="search" id="query" data-placeholder="placeholder" placeholder="Links and web" data-aria-label="searchHint" aria-label="Search links and groups. Press Enter to search the web" enterkeyhint="search" autocomplete="off" spellcheck="false">
+<input type="search" id="query" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="suggestions" data-placeholder="placeholder" placeholder="Links and web" data-aria-label="searchHint" aria-label="Search links and groups. Press Enter to search the web" enterkeyhint="search" autocomplete="off" spellcheck="false">
+<div hidden id="suggestions" role="listbox" data-aria-label="searchHint"></div>
 <kbd aria-hidden="true">/</kbd>
 <div class="enginePicker"><select id="engine" data-aria-label="engine" aria-label="Search engine" data-title="chooseEngine" title="Choose search engine">
 <option value="google">Google</option>

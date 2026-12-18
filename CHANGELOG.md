@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.6
+
+- Added an offline cover picker, full-resolution WebP covers, profile crossfades and keyboard-accessible bookmark suggestions.
+
 ## 0.1.5
 
 - Lowercase filenames in downloads, gallery links and exports for case-sensitive filesystems.

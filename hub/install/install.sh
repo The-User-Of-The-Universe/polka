@@ -12,6 +12,8 @@ fi
 install -d -m 0755 /opt/polka-hub /opt/polka-hub/hub /opt/polka-hub/dist
 install -m 0644 server.py feeds.py hub.css hub.js deploy.py install-target-user.py probe.py /opt/polka-hub/hub/
 install -m 0644 ../dist/index.html /opt/polka-hub/dist/
+install -d -m 0755 /opt/polka-hub/dist/covers
+install -m 0644 ../dist/covers/*.webp /opt/polka-hub/dist/covers/
 install -m 0644 polka-hub.service /etc/systemd/system/
 if [ -f INSTALL.md ] && [ -f INSTALL.ru.md ]; then
   install -m 0644 INSTALL.md INSTALL.ru.md /opt/polka-hub/hub/

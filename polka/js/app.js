@@ -106,7 +106,7 @@ function checkCover(cover) {
   if (
     cover !== undefined &&
     (typeof cover !== "string" ||
-      !/^data:image\/(jpeg|webp|png);base64,[A-Za-z0-9+/]+=*$/.test(cover))
+      !artwork.has(cover) && !/^data:image\/(jpeg|webp|png);base64,[A-Za-z0-9+/]+=*$/.test(cover))
   ) throw Error(tr("badCover"));
 }
 function checkProfile(data) {
@@ -294,8 +294,8 @@ function applyTheme() {
   document.documentElement.style.colorScheme = night ? "dark" : "light";
   // Blend the two cached landscapes without regenerating the grain each minute.
   const dusk = $("#dusk");
-  dusk.hidden = !twilight || !!activeCover();
-  if (!activeCover() && paintedNight !== (mix === 1)) {
+  dusk.hidden = !twilight || !!displayedPicture;
+  if (!displayedPicture && paintedNight !== (mix === 1)) {
     paint($("canvas"), mix === 1);
     paintedNight = mix === 1;
   }
@@ -322,14 +322,7 @@ systemTheme.addEventListener("change", () => {
 function render() {
   setLanguage(state.language);
   applyTheme();
-  const cover = $("#cover");
-  const picture = activeCover();
-  cover.hidden = !picture;
-  $("canvas").hidden = !!picture;
-  if (picture && cover.getAttribute("src") !== picture) {
-    cover.src = picture;
-  }
-  if (!picture) cover.removeAttribute("src");
+  updateCover();
   $("#favorites").classList.toggle("selected", onlyFav);
   $("#favorites").setAttribute("aria-pressed", onlyFav);
   $("#favorites").title = onlyFav ? tr("all") : tr("favOnly");
@@ -453,4 +446,5 @@ function render() {
   }
   foot.append(button(tr("html"), portable));
   jsonSync.footer(foot);
+  suggest.open();
 }

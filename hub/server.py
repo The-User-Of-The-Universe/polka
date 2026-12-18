@@ -417,6 +417,16 @@ async def remove(uid: str, request: Request):
     return {"ok": True}
 
 
+@app.get("/covers/{name}")
+async def cover(name: str):
+    if not re.fullmatch(r"[a-z0-9-]+[.]webp", name):
+        raise HTTPException(404)
+    image = ROOT.parent / "dist/covers" / name
+    if not image.is_file():
+        raise HTTPException(404)
+    return FileResponse(image, media_type="image/webp")
+
+
 @app.get("/hub.js")
 async def script():
     return FileResponse(STATIC / "hub.js", media_type="text/javascript")

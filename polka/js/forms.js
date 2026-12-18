@@ -482,7 +482,12 @@ function portable() {
   page.querySelector("body").style.removeProperty("--dusk");
   page.querySelector("body").classList.remove("twilight");
   page.querySelector("#clock").hidden = true;
+  page.querySelector(".oldScene")?.remove();
   page.querySelector("#cover").removeAttribute("src");
+  page.querySelector("#suggestions").replaceChildren();
+  page.querySelector("#suggestions").hidden = true;
+  page.querySelector("#query").setAttribute("aria-expanded","false");
+  page.querySelector("#query").removeAttribute("aria-activedescendant");
   for (
     const s of [
       "#groups",
@@ -516,6 +521,7 @@ function coverSettings() {
     tr("panorama", esc(displayName(current()))),
   );
   fields.append(button(tr("chooseImage"), () => $("#picture").click()));
+  coverGallery();
   if (activeCover()) {
     fields.append(button(tr("mountains"), () => {
       current().cover = null;
@@ -784,12 +790,6 @@ function searchWeb() {
   location.assign(url.href);
 }
 $("#webSearch").onclick = searchWeb;
-$("#query").onkeydown = (event) => {
-  if (event.key === "Enter" && !event.isComposing) {
-    event.preventDefault();
-    searchWeb();
-  }
-};
 document.addEventListener("keydown", (e) => {
   if (e.key === "/" && !dialog.open && e.target !== $("#query")) {
     e.preventDefault();
