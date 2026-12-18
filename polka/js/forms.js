@@ -502,6 +502,10 @@ async function portable() {
     policy.content = policy.content.replace("script-src 'self';", "script-src 'unsafe-inline';");
   }
   page.querySelector("#updateNotice")?.remove();
+  const gear = page.querySelector("#settings");
+  delete gear.dataset.update;
+  gear.removeAttribute("aria-label");
+  gear.title = tr("settings");
   page.querySelector(".searchDock").classList.remove("pinned");
   page.querySelector("body").style.removeProperty("--dusk");
   page.querySelector("body").classList.remove("twilight");
@@ -778,6 +782,7 @@ function settings() {
   };
   columnsLabel.append(columns);
   fields.prepend(languageSelector(), label, columnsLabel, shortcutSetting(), onlineHints.settingsControl());
+  updates.notice();
 }
 $("#file").onchange = async (e) => {
   const f = e.target.files[0];

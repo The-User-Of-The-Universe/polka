@@ -16,7 +16,7 @@ Review the list before copying. Quick selection can keep bookmarks opened in the
 
 Settings → JSON groups autosave, backup and restore. If Chrome does not ask for bookmark access after updating, reload Polka at chrome://extensions and open a fresh tab.
 
-**Updates** are checked on GitHub daily when online. Use **Turn off checks** in the notice or disable checks in settings. Installation is manual. Save a JSON backup, extract the new ZIP to the same folder and reload the extension without uninstalling it if you use it.
+**Updates** are checked on GitHub daily when online. An orange ! on the settings icon signals a new release. Open settings to view the release or turn off checks. Installation is manual. Save a JSON backup, extract the new ZIP to the same folder and reload the extension without uninstalling it if you use it.
 
 **Change the cover** using the picture icon on the banner. Click a preview or **Upload your own image**. Keep `covers` beside `polka.html` for full resolution. Each profile remembers its cover. Switching profiles blends the backgrounds unless reduced motion is enabled.
 

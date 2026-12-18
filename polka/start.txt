@@ -12,7 +12,7 @@
 
 В разделе «Настройки → JSON» доступны автосохранение, резервная копия и восстановление. Если после обновления Chrome не запрашивает доступ к закладкам, перезагрузите Полку на chrome://extensions и откройте новую вкладку.
 
-**Обновления** проверяются на GitHub раз в сутки при наличии сети. Нажмите «Отключить проверки» в уведомлении или снимите галочку в настройках. Установка вручную. Сначала сохраните резервную копию JSON, затем распакуйте архив в ту же папку. Если используете расширение, перезагрузите его на странице расширений без удаления.
+**Обновления** проверяются на GitHub раз в сутки при наличии сети. Оранжевый «!» на шестерёнке означает, что вышла новая версия. Откройте настройки, чтобы перейти к релизу или отключить проверки. Установка вручную. Сначала сохраните резервную копию JSON, затем распакуйте архив в ту же папку. Если используете расширение, перезагрузите его на странице расширений без удаления.
 
 Чтобы сменить обложку, нажмите значок картинки на баннере и выберите миниатюру или «Загрузить свою картинку». Оставьте папку covers рядом с polka.html.
 
@@ -36,7 +36,7 @@ Review the list before copying. Quick selection can keep bookmarks opened in the
 
 Settings → JSON groups autosave, backup and restore. If Chrome does not ask for bookmark access after updating, reload Polka at chrome://extensions and open a fresh tab.
 
-**Updates** are checked on GitHub daily when online. Use **Turn off checks** in the notice or disable checks in settings. Installation is manual. Save a JSON backup, extract the new ZIP to the same folder and reload the extension without uninstalling it if you use it.
+**Updates** are checked on GitHub daily when online. An orange ! on the settings icon signals a new release. Open settings to view the release or turn off checks. Installation is manual. Save a JSON backup, extract the new ZIP to the same folder and reload the extension without uninstalling it if you use it.
 
 Click the picture icon on the banner and choose a thumbnail or Upload your own image. Keep the covers folder next to polka.html.
 

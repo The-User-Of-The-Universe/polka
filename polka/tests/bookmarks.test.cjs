@@ -31,7 +31,31 @@ async function test(engine) {
     await p.goto(
       pathToFileURL(path.resolve(__dirname, "../../dist/polka.html")).href,
     );
-    await p.click("#updateNotice button");
+    await p.waitForSelector("#settings #updateNotice");
+    assert.equal(await p.textContent("#updateNotice"), "!");
+    assert.match(await p.getAttribute("#settings", "aria-label"), /v0\.100\.1/);
+    await p.hover("#settings");
+    assert.match(
+      await p.locator("#settings").evaluate((el) =>
+        getComputedStyle(el, "::after").content
+      ),
+      /Polka v0\.100\.1 available/,
+    );
+    const top = await p.locator("#hero").boundingBox();
+    await p.click("#settings");
+    assert.equal(
+      await p.getAttribute("#updateInfo a", "href"),
+      "https://github.com/The-User-Of-The-Universe/polka/releases/tag/v0.100.1",
+    );
+    await p.click("#updateInfo button");
+    assert.equal(await p.isChecked("#autoUpdates"), false);
+    assert.equal(await p.locator("#updateNotice").count(), 0);
+    assert.equal(
+      await p.getAttribute("#settings", "title"),
+      "Data and settings",
+    );
+    await p.click("#close");
+    assert.equal((await p.locator("#hero").boundingBox()).y, top.y);
     await p.reload();
     assert.equal(checks, 1);
     assert.equal(await p.locator("#updateNotice").count(), 0);

@@ -605,7 +605,7 @@ b {
 .row .removeLink:hover { color: #d64c42; }
 .sourcePath { overflow-wrap: anywhere; }
 .scrollLinks:has(.bookmarkPath) { --row-height: 5.5rem; }
-#updateNotice a, #fields output a {
+#updateInfo a, #fields output a {
   color: var(--green);
   font-size: 13px;
   font-weight: 600;
@@ -616,14 +616,46 @@ b {
 }
 #checkUpdates { margin-bottom: 6px; }
 #fields output a { margin-top: 6px; }
+#settings { position: relative; }
 #updateNotice {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #ff9457;
+  color: #43210d;
+  font: 800 12px/1 system-ui, sans-serif;
+  box-shadow: 0 0 0 2px var(--bg);
+  pointer-events: none;
+}
+#settings[data-update]:is(:hover, :focus-visible)::after {
+  content: attr(data-update);
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 6px);
+  right: 0;
+  width: max-content;
+  max-width: min(220px, 50vw);
+  padding: 7px 11px;
+  border-radius: 9px;
+  background: var(--ink);
+  color: var(--paper);
+  font: 500 13px/1.4 system-ui, sans-serif;
+  pointer-events: none;
+}
+#updateInfo {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   flex-wrap: wrap;
-  justify-content: flex-end;
-  margin-bottom: 12px;
+  gap: 6px;
 }
-#updateNotice button { color: var(--muted); font-size: 13px; }
+#updateInfo a:hover { text-decoration: underline; }
+#updateInfo button { color: var(--muted); font-size: 13px; }
 em, .bookmarkPath {
   font-style: normal;
   color: var(--muted);

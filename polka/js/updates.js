@@ -21,24 +21,39 @@ const updates = (() => {
     return false;
   }
   function notice() {
-    $("#updateNotice")?.remove();
+    const gear = $("#settings");
     const { tag, enabled } = read();
-    if (!enabled || !newer(tag)) return;
-    const bar = document.createElement("div");
-    bar.id = "updateNotice";
-    bar.setAttribute("role", "status");
-    bar.append(
-      releaseLink(tag),
-      button(tr("disableChecks"), () => {
-        try {
-          localStorage.setItem(pref, JSON.stringify({ enabled: false }));
-          bar.remove();
-        } catch {
-          warn(tr("updateFailed"));
-        }
-      }),
-    );
-    $("main header").after(bar);
+    const toggle = $("#autoUpdates");
+    if (!enabled || !newer(tag)) {
+      $("#updateNotice")?.remove();
+      $("#updateInfo")?.remove();
+      delete gear.dataset.update;
+      gear.title = tr("settings");
+      gear.removeAttribute("aria-label");
+      return;
+    }
+    const message = tr("available", tag);
+    gear.removeAttribute("title");
+    gear.dataset.update = message;
+    gear.setAttribute("aria-label", tr("settings") + " · " + message);
+    if (!$("#updateNotice")) {
+      const badge = document.createElement("span");
+      badge.id = "updateNotice";
+      badge.setAttribute("aria-hidden", "true");
+      badge.textContent = "!";
+      gear.append(badge);
+    }
+    if (toggle && $("#updateInfo")?.dataset.tag !== tag) {
+      $("#updateInfo")?.remove();
+      const info = document.createElement("div");
+      info.id = "updateInfo";
+      info.dataset.tag = tag;
+      info.append(
+        releaseLink(tag),
+        button(tr("disableChecks"), () => toggle.click()),
+      );
+      fields.prepend(info);
+    }
   }
   function releaseLink(tag) {
     const a = document.createElement("a");
