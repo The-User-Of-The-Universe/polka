@@ -1,0 +1,29 @@
+#fields .pForm:not([hidden]) { display:grid; gap:12px; }
+#fields .pTools {display:flex; gap:8px; flex-wrap:wrap}
+#fields #pluginFile[hidden], #fields .pForm [hidden] {display:none}
+#pluginJson {
+  display:block;
+  width:100%;
+  font:13px/1.45 ui-monospace,monospace;
+  margin-top:6px;
+  border:1px solid var(--line);
+  border-radius:10px;
+  background:var(--bg);color:var(--ink);
+  padding:12px;resize:vertical;
+}
+.pContent {margin:0 6px;overflow-wrap:anywhere}
+.pList{overflow:auto;scrollbar-width:thin}
+.pLine,.pFoot {display:flex;justify-content:space-between; align-items:center;gap:10px}
+.pLine, .pQuote {padding:12px 2px; font-size:14px; line-height:1.4}
+.pList > * + * {border-top:1px solid var(--line)}
+a.pLine:hover {color:var(--green);text-decoration:underline}
+.pLine > div {flex:1; min-width:0}
+.pContent strong {font-size:14px;letter-spacing:0;color:var(--green);display:inline;margin:0}
+.pContent span,.pFoot {display:block;color:var(--muted);font-size:12px;margin-top:3px}
+.pFoot {display:flex;padding:5px 0;line-height:1.4}
+.pFoot button {font-size:12px;color:var(--green);padding:6px;flex-shrink:0;max-width:45%}
+.pFoot button:disabled{opacity:.5}
+.pQuote > span {float:right;margin:0}
+.priceGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.55fr);gap:5px;margin-top:5px;font-variant-numeric:tabular-nums;font-size:13px}
+.priceGrid > div:last-child{text-align:right}
+@media(max-width:380px){.priceGrid{grid-template-columns:1fr 1fr}.priceGrid>div:last-child{text-align:left}}

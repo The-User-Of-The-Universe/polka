@@ -1,0 +1,25 @@
+# Changelog
+
+## 0.1.0
+
+- Single-file Debian Hub bootstrap, collector configuration import, SSH diagnostics and on-demand host checks.
+
+- Standalone JSON plugin blocks, trusted JavaScript transforms, RSS and Atom discovery, news presets and quote watchlists.
+- Optional asynchronous Hub feeds with revocable read-only tokens for remote devices.
+
+- English on first launch, English setup guides and a gallery of 13 profile covers.
+- Reordering translated sample groups preserves their sample status.
+
+- User-mode Hub and collector installers, verified SSH delivery and administrator-only collector download.
+
+- Optional Polka Hub for Debian LXC with five-minute SSH polling, separate viewer and administrator sessions, an integrated dashboard and per-bookmark metrics.
+
+- Localized time-based or custom greeting, optional clock and offline daylight theme transitions by city or coordinates.
+
+- Single-file bookmark dashboard with a separate clean distribution.
+- Profiles, group and link ordering, scrollable groups, favorites and optional URL visibility.
+- Local filtering and explicit web search through Google, Bing or Yandex.
+- Individual covers and light, dark and system themes.
+- Manual HTML and JSON exports and optional browser file autosave.
+- Russian, English, German, French, Italian, Spanish and Simplified Chinese interface.
+- Node.js bootstrap, automated browser checks and GitHub Actions artifact.

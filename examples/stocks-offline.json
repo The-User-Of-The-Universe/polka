@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "name": "Offline quotes · sample",
+  "mode": "sample",
+  "view": "quotes",
+  "preset": "stocks",
+  "symbols": [
+    "AAPL",
+    "MSFT",
+    "NVDA"
+  ],
+  "limit": 5
+}

@@ -1,0 +1,106 @@
+#hub {
+  margin-top: 20px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.hubBar, .hubHead, .hubRow {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.hubBar {
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--line);
+  padding: 0 0 10px;
+}
+.hubTitle {
+  font-size: 17px;
+  color: var(--ink);
+  padding-left: 0;
+}
+.hubTitle[aria-expanded]::before {
+  content: "›";
+  color: var(--green);
+}
+.hubTitle[aria-expanded="true"]::before {
+  transform: rotate(90deg);
+}
+.hubBar span, .hubHead h3 {
+  margin-right: auto;
+}
+.hubAdd, .hubFlag.online {
+  background: var(--wash);
+  color: var(--green);
+}
+.hubGrid, .hubPair {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(min(305px, 100%), 1fr));
+  margin-top: 15px;
+}
+.hubPair {
+  grid-template-columns: minmax(0, 1fr) 100px;
+  margin: 0;
+}
+.hubCard {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 16px 19px;
+  font-variant-numeric: tabular-nums;
+}
+.hubHead h3 {
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+.hubHead button {
+  padding: 6px;
+}
+.hubFlag {
+  padding: 5px 9px;
+  border-radius: 9px;
+  background: var(--bg);
+}
+.hubFlag.failure, .hubFlag.stale, .hubFlag.down {
+  color: #993812;
+  background: #fff1dd;
+}
+.hubRow {
+  font-size: 13px;
+  justify-content: space-between;
+  margin-top: 11px;
+  color: var(--ink);
+}
+.hubCard progress {
+  display: block;
+  width: 100%;
+  height: 7px;
+  margin: 4px 0;
+  accent-color: var(--green);
+}
+.hubCard progress.hot {
+  accent-color: #d78922;
+}
+.hubCard > small, .hubCard > button {
+  display: block;
+  margin-top: 16px;
+}
+.hubMetric {
+  font-size: 11px;
+  color: var(--green);
+  margin: 0;
+}
+.row:has(.hubMetric) a {
+  padding-block: 6px;
+}
+@media (max-width: 560px) {
+  .hubBar {
+    gap: 4px;
+  }
+  .hubBar span {
+    font-size: 12px;
+  }
+  .hubBar button {
+    font-size: 13px;
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "name": "Politics",
+  "mode": "browser",
+  "view": "news",
+  "source": "https://feeds.content.dowjones.io/public/rss/socialpoliticsfeed",
+  "limit": 5
+}

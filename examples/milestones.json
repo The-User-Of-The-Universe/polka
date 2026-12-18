@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "name": "Milestones",
+  "mode": "local",
+  "view": "list",
+  "adapter": "milestones",
+  "items": [
+    {
+      "title": "Next review",
+      "date": "2027-03-01T12:00:00Z"
+    },
+    {
+      "title": "Launch",
+      "date": "2027-04-01T12:00:00Z"
+    }
+  ],
+  "limit": 5
+}

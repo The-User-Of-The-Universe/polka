@@ -1,0 +1,44 @@
+#!/bin/sh
+# Polka Hub release installer. The ZIP is embedded below.
+set -eu
+mode=${1:---system}
+usage() {
+  echo "Usage: sh bootstrap-hub.sh [--system | --user | --check | --help]"
+  echo "  --system   Debian with systemd, root required, installs to /opt/polka-hub"
+  echo "  --user     Existing user, installs to ~/.local/share/polka-hub"
+  echo "  --check    Verify the embedded ZIP without installing"
+}
+if [ "$#" -gt 1 ]; then usage >&2; exit 2; fi
+case "$mode" in
+  --help|-h) usage; exit 0 ;;
+  --check) ;;
+  --system)
+    test "$(id -u)" = 0 || { echo "Run with sudo or as root, or choose --user." >&2; exit 1; }
+    test -d /run/systemd/system && command -v apt-get >/dev/null ||
+      { echo "System installation requires Debian with systemd and apt-get." >&2; exit 1; }
+    ;;
+  --user)
+    test "$(id -u)" != 0 || { echo "Use a non-root account for --user." >&2; exit 1; }
+    command -v python3 >/dev/null || { echo "Python 3.10+ required." >&2; exit 1; }
+    ;;
+  *) usage >&2; exit 2 ;;
+esac
+tmp=$(mktemp -d)
+trap 'rm -rf -- "$tmp"' EXIT
+trap 'exit 1' HUP INT TERM
+base64 -d > "$tmp/Polka-Hub.zip" <<'POLKA_PAYLOAD'
+@PAYLOAD@
+POLKA_PAYLOAD
+(cd "$tmp" && echo '@SHA256@  Polka-Hub.zip' | sha256sum -c -)
+case "$mode" in
+  --check) exit 0 ;;
+  --user) python3 "$tmp/Polka-Hub.zip" ;;
+  --system)
+    if ! command -v python3 >/dev/null; then
+      apt-get update
+      apt-get install -y python3
+    fi
+    python3 -I -m zipfile -e "$tmp/Polka-Hub.zip" "$tmp/release"
+    sh "$tmp/release/hub/install.sh"
+    ;;
+esac

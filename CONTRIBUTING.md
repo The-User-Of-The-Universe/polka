@@ -1,0 +1,36 @@
+# Contributing
+
+Use Node.js 24 and run `npm run bootstrap`, `npm run setup:browsers`, then `npm test`. The HTML build itself uses only built-in Node modules.
+
+## Source map
+
+| Files | Responsibility |
+| --- | --- |
+| template.html, style.css, hills.js | Static layout, theme and generated landscape |
+| app.js, forms.js | State validation, rendering, drag and drop, editing and export |
+| autosave.js | Optional file binding, queued writes and external changes |
+| translations.json, i18n.js | Strings, locale selection and formatting |
+| banner.js | Greeting, clock and solar theme |
+| covers/, Polka-Covers.html | Optional offline gallery |
+| hub/ | Optional Linux monitoring service and collectors |
+| plugins.js, plugins.css, plugin-examples.js | Block definitions, background requests, rendering and trusted adapters |
+| demos.js, build.js | Sample data and standalone builds |
+
+The builder packages a fixed set of source files. Never use a browser export as a build input. Use reserved test domains and sample data. Keep database migrations compatible with existing backups.
+
+Translations are keyed by message ID. Each array is ordered **ru, en, de, fr, it, es, zh-CN**. Preserve numbered placeholders such as `{0}`. Do not insert HTML in translations. The build verifies the number of values and matching placeholders. Keep user-entered names unchanged.
+
+## Checks
+
+- `plugins.test.cjs` checks feed permissions, drop handling, offline fallback, local imports, watchlists and responsiveness while the Hub is delayed.
+
+- `test.cjs` covers the interface, search routing, groups, reordering, themes, covers, export and import.
+- `autosave.test.cjs` uses real browser storage streams with substitute desktop pickers.
+- `share.test.cjs` checks isolation from the demo profile and its connected file.
+- `languages.test.cjs` checks all languages and preserves user-supplied names in Chromium and WebKit.
+- `banner.test.cjs` checks greetings, the clock and solar transitions.
+- For the Hub, install FastAPI, Uvicorn and Paramiko in a Python 3.11+ virtual environment. Run `python3 hub/test_hub.py` and `node hub/browser.test.cjs` with the environment activated. These checks use generated test keys on loopback.
+
+WebKit testing does not cover every behavior of Safari on macOS. If Chrome is already installed, set POLKA_CHROME=1 to use its channel for Chromium checks. WebKit is still needed.
+
+Describe the change and tests in a pull request. Use only sample data in screenshots. Keep generated files and private backups out of Git. Confirm contribution terms with the owner before submitting code while licensing is undecided.

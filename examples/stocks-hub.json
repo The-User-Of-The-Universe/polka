@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "name": "US stocks",
+  "mode": "hub",
+  "view": "quotes",
+  "source": "stocks",
+  "symbols": [
+    "AAPL",
+    "MSFT",
+    "NVDA"
+  ],
+  "limit": 5
+}

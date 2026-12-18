@@ -1,0 +1,799 @@
+function modal(title, html, save, label = tr("save"), remove) {
+  closeMenus();
+  $("h2").textContent = title;
+  fields.innerHTML = html;
+  actions.replaceChildren();
+  $("#error").textContent = "";
+  if (remove) actions.append(button(tr("delete"), remove, "", "danger"));
+  $("form").onsubmit = (e) => {
+    e.preventDefault();
+    try {
+      save?.();
+    } catch (err) {
+      $("#error").textContent = err.message;
+    }
+  };
+  if (save) {
+    const b = button(label, null, "", "primary");
+    b.type = "submit";
+    actions.append(b);
+  }
+  if (!dialog.open) dialog.showModal();
+  fields.querySelector("input,select,button")?.focus();
+}
+function confirmChange(title, message, fn, label = tr("delete")) {
+  modal(title, esc(message), fn, label);
+  actions.prepend(button(tr("cancel"), () => dialog.close()));
+}
+function clearDemo() {
+  confirmChange(
+    tr("removeQ"),
+    tr("keep"),
+    () => {
+      current().groups = current().groups.filter((g) => {
+        g.links = g.links.filter((l) => !l.demo);
+        return !g.demo || g.links.length;
+      });
+      current().groups.forEach((g) => g.demo = false);
+      commit();
+    },
+    tr("remove"),
+  );
+}
+function resetView() {
+  onlyFav = false;
+  $("#query").value = "";
+}
+function closeMenus() {
+  for (
+    const trigger of document.querySelectorAll('.drop [aria-expanded="true"]')
+  ) {
+    trigger.setAttribute("aria-expanded", "false");
+    document.getElementById(trigger.getAttribute("aria-controls")).hidden =
+      true;
+  }
+}
+function switchProfile(index) {
+  closeMenus();
+  state.active = index;
+  resetView();
+  commit();
+  $("#activeName").focus();
+}
+// Keep the selected profile by identity when its index changes.
+function moveItem(list, item, to) {
+  const from = list.indexOf(item);
+  if (from < 0 || from === to || to < 0 || to >= list.length) return;
+  const selected = current();
+  list.splice(from, 1);
+  list.splice(to, 0, item);
+  state.active = state.profiles.indexOf(selected);
+}
+
+function transfer(source, item, target, index = target.length) {
+  const from = source.indexOf(item);
+  if (from < 0 || source === target) return;
+  source.splice(from, 1);
+  target.splice(index, 0, item);
+}
+function sendGroup(group, profile) {
+  transfer(current().groups, group, profile.groups);
+  switchProfile(state.profiles.indexOf(profile));
+}
+let drag = null;
+function clearTarget() {
+  drag?.target?.classList.remove("dropTarget", "insertBefore", "insertAfter");
+  if (drag) drag.target = null;
+}
+function endDrag() {
+  clearTarget();
+  drag?.container.classList.remove("dragging");
+  drag = null;
+}
+function sortable(kind, handle, container, list, item) {
+  if (kind === "profile" && list.length < 2) return;
+  handle.draggable = true;
+  handle.title = displayName(item) + " · " + ({
+    link: tr("dragLink"),
+    group: tr("dragGroup"),
+    profile: tr("dragProfile"),
+  })[kind];
+  handle.ondragstart = (e) => {
+    drag = { kind, list, item, container };
+    e.dataTransfer.effectAllowed = "move";
+    e.dataTransfer.setData("text/plain", item.name);
+    container.classList.add("dragging");
+  };
+  handle.ondragend = endDrag;
+  // Group drags over a link bubble to its card. Link drops belong to the row.
+  function placement(e) {
+    if (!drag) return;
+    if (kind === "link" && drag.kind !== "link") return;
+    if (drag.kind === "link" && kind === "link") {
+      e.stopPropagation();
+      if (drag.item === item) return;
+      const rect = container.getBoundingClientRect();
+      const downward = drag.list === list &&
+        list.indexOf(drag.item) < list.indexOf(item);
+      const after = e.clientY > rect.top + rect.height * (downward ? 0.4 : 0.6);
+      return after ? "insertAfter" : "insertBefore";
+    }
+    if (drag.kind === "link" && kind === "group" && !item.plugin) return "dropTarget";
+    if (drag.kind === "group" && kind === "profile" && item !== current()) {
+      return "dropTarget";
+    }
+    if (drag.list === list && drag.item !== item) return "dropTarget";
+  }
+  container.ondragover = (e) => {
+    const mark = placement(e);
+    if (!mark) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+    if (drag.target !== container || !container.classList.contains(mark)) {
+      clearTarget();
+      drag.target = container;
+      container.classList.add(mark);
+    }
+  };
+  container.ondragleave = (e) => {
+    if (drag?.target === container && !container.contains(e.relatedTarget)) {
+      clearTarget();
+    }
+  };
+  container.ondrop = (e) => {
+    const mark = placement(e);
+    if (!mark) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const source = drag;
+    endDrag();
+    if (source.kind === "group" && kind === "profile") {
+      return sendGroup(source.item, item);
+    }
+    if (source.kind === "link") {
+      const target = kind === "group" ? item.links : list;
+      let index = kind === "group"
+        ? target.length
+        : list.indexOf(item) + Number(mark === "insertAfter");
+      if (source.list === target) {
+        if (target.indexOf(source.item) < index) index--;
+        moveItem(target, source.item, index);
+      } else transfer(source.list, source.item, target, index);
+    } else moveItem(list, source.item, list.indexOf(item));
+    commit();
+  };
+}
+
+// Stage the position until the user saves the form.
+function positionControl(list, item) {
+  let index = list.indexOf(item);
+  if (index < 0 || list.length < 2) return;
+  const row = document.createElement("div");
+  row.className = "position";
+  const value = document.createElement("span");
+  value.setAttribute("aria-live", "polite");
+  const prev = button(tr("earlier"), () => update(-1));
+  const next = button(tr("later"), () => update(1));
+  function update(delta) {
+    index += delta;
+    value.textContent = tr("position", index + 1, list.length);
+    prev.disabled = index === 0;
+    next.disabled = index === list.length - 1;
+  }
+  update(0);
+  row.append(value, prev, next);
+  fields.append(row);
+  return () => moveItem(list, item, index);
+}
+function hidePositionOnTransfer(select, initial) {
+  const row = fields.querySelector(".position");
+  if (row) {
+    select.onchange = () => row.hidden = select.selectedIndex !== initial;
+  }
+}
+function profileForm(profile) {
+  modal(
+    profile ? tr("editProfile") : tr("newProfile"),
+    nameField(profile),
+    () => {
+      const name = titleValue();
+      if (
+        state.profiles.some((p) =>
+          p !== profile && displayName(p).toLowerCase() === name.toLowerCase()
+        )
+      ) {
+        throw Error(tr("duplicate"));
+      }
+      if (profile) {
+        if (name !== displayName(profile)) {
+          profile.name = name;
+          delete profile.defaultName;
+        }
+        applyPosition?.();
+        commit();
+      } else {
+        state.profiles.push({ name, groups: [] });
+        switchProfile(state.profiles.length - 1);
+      }
+    },
+    profile ? tr("save") : tr("create"),
+    profile && state.profiles.length > 1
+      ? () => {
+        confirmChange(
+          tr("deleteProfile"),
+          tr("loseProfile", displayName(profile)),
+          () => {
+            state.profiles.splice(state.active, 1);
+            switchProfile(0);
+          },
+        );
+      }
+      : null,
+  );
+  const applyPosition = positionControl(state.profiles, profile);
+}
+function profileTabs() {
+  const tabs = $("#profiles");
+  tabs.replaceChildren();
+  state.profiles.forEach((p, i) => {
+    const item = document.createElement("div");
+    item.setAttribute("role", "presentation");
+    const choice = button(displayName(p), () => {
+      if (i !== state.active) switchProfile(i);
+    });
+    choice.setAttribute("role", "tab");
+    choice.setAttribute("aria-selected", i === state.active);
+    choice.setAttribute("aria-controls", "groups");
+    choice.tabIndex = i === state.active ? 0 : -1;
+    item.append(choice);
+    sortable("profile", choice, item, state.profiles, p);
+    if (i === state.active) {
+      choice.id = "activeName";
+      item.className = "active";
+      item.append(
+        button(tr("editProfile"), () => profileForm(p), "edit", "editProfile"),
+      );
+    }
+    tabs.append(item);
+  });
+  $("#groups").setAttribute("aria-labelledby", "activeName");
+}
+$("#profiles").onkeydown = (e) => {
+  if (e.target.role !== "tab" && !e.target.matches('[role="tab"]')) return;
+  const n = state.profiles.length;
+  const next = {
+    ArrowLeft: (state.active + n - 1) % n,
+    ArrowRight: (state.active + 1) % n,
+    Home: 0,
+    End: n - 1,
+  }[e.key];
+  if (Number.isInteger(next)) {
+    e.preventDefault();
+    if (next !== state.active) switchProfile(next);
+  }
+};
+for (const trigger of document.querySelectorAll(".drop [aria-expanded]")) {
+  trigger.onclick = () => {
+    const menu = document.getElementById(trigger.getAttribute("aria-controls"));
+    const open = menu.hidden;
+    closeMenus();
+    if (!open) return;
+    menu.hidden = false;
+    trigger.setAttribute("aria-expanded", "true");
+    menu.querySelector(".selected,button")?.focus({ preventScroll: true });
+  };
+}
+document.addEventListener("click", (e) => {
+  if (!e.target.closest(".drop")) closeMenus();
+});
+document.addEventListener("focusin", (e) => {
+  if (!e.target.closest(".drop:has([aria-expanded=true])")) closeMenus();
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    const trigger = $('.drop [aria-expanded="true"]');
+    closeMenus();
+    trigger?.focus();
+  }
+});
+$("#newprofile").onclick = () => profileForm();
+function nameField(item) {
+  return "<label>" + tr("name") +
+    '<input id="name" required maxlength="100" value="' +
+    esc(item ? displayName(item) : "") + '"></label>';
+}
+function titleValue() {
+  const name = $("#name").value.trim();
+  if (!name) throw Error(tr("needName"));
+  return name;
+}
+function groupForm(g, after) {
+  modal(
+    g ? tr("editGroup") : tr("newGroup"),
+    nameField(g) +
+      "<label>" + tr("icon") + '<select id="type">' +
+      Object.entries(types).map(([v, t]) =>
+        `<option value="${v}">${tr(t)}</option>`
+      ).join("") + "</select></label>" +
+      "<label>" + tr("color") + '<select id="color">' +
+      [
+        tr("green"),
+        tr("amber"),
+        tr("violet"),
+        tr("pink"),
+        tr("blue"),
+        tr("olive"),
+      ]
+        .map((c) => "<option>" + c + "</option>").join("") +
+      "</select></label>" +
+      "<label>" + tr("rows") +
+      '<input type="number" id="visibleRows" min="0" step="1" inputmode="numeric" placeholder="' +
+      tr("limit") + '"  aria-describedby="rowsHint">' +
+      '<span id="rowsHint">' + tr("hint") + "</span></label>",
+    () => {
+      const limit = $("#visibleRows").valueAsNumber || 0;
+      if (!Number.isSafeInteger(limit) || limit < 0) {
+        throw Error(tr("integer"));
+      }
+      const group = g || { links: [] };
+      const changes = {
+        name: titleValue(),
+        type: $("#type").value,
+        color: $("#color").selectedIndex,
+      };
+      if (changes.name !== displayName(group) || changes.type !== group.type ||
+          changes.color !== group.color) {
+        group.demo = false;
+      }
+      if (group.demo) changes.name = group.name;
+      Object.assign(group, changes);
+      if (limit) group.visibleRows = limit;
+      else delete group.visibleRows;
+      const destination = $("#destination");
+      if (destination && destination.selectedIndex !== state.active) {
+        return sendGroup(group, state.profiles[destination.selectedIndex]);
+      }
+      applyPosition?.();
+      if (!g) current().groups.push(group);
+      resetView();
+      commit();
+      after?.(group);
+    },
+    tr("save"),
+    g
+      ? () =>
+        confirmChange(
+          tr("delGroup"),
+          tr("loseGroup", displayName(g), g.links.length),
+          () => {
+            current().groups.splice(current().groups.indexOf(g), 1);
+            commit();
+          },
+        )
+      : null,
+  );
+  $("#type").value = g?.type || "folder";
+  $("#visibleRows").value = g?.visibleRows || "";
+  if (g && state.profiles.length > 1) {
+    const label = document.createElement("label");
+    label.textContent = tr("profile");
+    const select = document.createElement("select");
+    select.id = "destination";
+    for (const p of state.profiles) select.add(new Option(displayName(p)));
+    select.selectedIndex = state.active;
+    label.append(select);
+    fields.append(label);
+  }
+  const applyPosition = positionControl(current().groups, g);
+  if ($("#destination")) {
+    hidePositionOnTransfer($("#destination"), state.active);
+  }
+  $("#color").selectedIndex = g?.color ??
+    current().groups.length % palette.length;
+}
+function linkForm(g, l) {
+  const destinations = current().groups.filter(item => !item.plugin);
+  if (!destinations.length) {
+    return groupForm(null, (group) => linkForm(group));
+  }
+  modal(
+    l ? tr("editLink") : tr("newLink"),
+    nameField(l) +
+      "<label>" + tr("address") + '<input required id="url" placeholder="' +
+      tr("urlHint") + '"  value="' +
+      esc(l?.url || "") + '"></label>' +
+      "<label>" + tr("group") + '<select id="group">' +
+      destinations.map((t) =>
+        "<option>" + esc(displayName(t)) + "</option>"
+      ).join(
+        "",
+      ) +
+      "</select></label>" +
+      '<div class="linkOptions">' +
+      '<label><input id="fav" type="checkbox">' + tr("fav") + "</label>" +
+      '<label><input id="newWindow" type="checkbox">' + tr("window") +
+      "</label>" +
+      '<label><input id="hideUrl" type="checkbox">' + tr("hide") +
+      "</label></div>" +
+      "<details " + (l?.iconUrl ? "open" : "") +
+      "><summary>" + tr("custom") + "</summary><label>" + tr("image") +
+      '<input id="iconUrl" placeholder="' + tr("auto") + '"  value="' +
+      esc(l?.iconUrl || "") + '"></label></details>',
+    () => {
+      const target = destinations[$("#group").selectedIndex];
+      const item = {
+        name: titleValue(),
+        url: urlOf($("#url").value),
+        fav: $("#fav").checked,
+        newWindow: $("#newWindow").checked,
+        hideUrl: $("#hideUrl").checked,
+        hubId: $("#hubHost") ? $("#hubHost").value || undefined : l?.hubId,
+        iconUrl: $("#iconUrl").value.trim()
+          ? urlOf($("#iconUrl").value)
+          : undefined,
+      };
+      if (l) {
+        if (
+          item.name !== displayName(l) || item.url !== l.url || item.fav !== l.fav ||
+          item.iconUrl !== l.iconUrl
+        ) {
+          l.demo = false;
+        }
+        if (l.demo) item.name = l.name;
+        Object.assign(l, item);
+        if (target === g) applyPosition?.();
+        else transfer(g.links, l, target.links);
+      } else target.links.push({ ...item, color: target.color });
+      $("#query").value = "";
+      if (!item.fav) onlyFav = false;
+      commit();
+    },
+    tr("save"),
+    l
+      ? () =>
+        confirmChange(tr("delLink"), displayName(l), () => {
+          g.links.splice(g.links.indexOf(l), 1);
+          commit();
+        })
+      : null,
+  );
+  $("#group").selectedIndex = Math.max(0, destinations.indexOf(g));
+  $("#fav").checked = l?.fav ?? onlyFav;
+  $("#newWindow").checked = l?.newWindow === true;
+  $("#hideUrl").checked = l?.hideUrl === true;
+  window.polkaHub?.selectHost(fields, l?.hubId);
+  const applyPosition = l ? positionControl(g.links, l) : null;
+  if (l) hidePositionOnTransfer($("#group"), destinations.indexOf(g));
+}
+function download(name, type, content) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([content], { type }));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+}
+function portable() {
+  closeMenus();
+  const page = document.documentElement.cloneNode(true);
+  page.querySelectorAll("[data-hub]").forEach((el) => el.remove());
+  const policy = page.querySelector("meta[http-equiv]");
+  policy.content = policy.content.replace("connect-src 'self' https:", "connect-src https:")
+    .replace("script-src 'self' 'unsafe-inline'", "script-src 'unsafe-inline'");
+  page.querySelector("body").style.removeProperty("--dusk");
+  page.querySelector("body").classList.remove("twilight");
+  page.querySelector("#clock").hidden = true;
+  page.querySelector("#cover").removeAttribute("src");
+  for (
+    const s of [
+      "#groups",
+      "h1",
+      "#date",
+      "#clock",
+      "#profiles",
+      "footer",
+      "#fields",
+      "#actions",
+      "#warning",
+      "#error",
+      "#theme",
+      "h2",
+    ]
+  ) page.querySelector(s).replaceChildren();
+  page.querySelector("dialog").removeAttribute("open");
+  page.querySelector("#snapshot").textContent = JSON.stringify({
+    id: crypto.randomUUID(),
+    data: state,
+  }).replaceAll("<", "\\u003c");
+  download(
+    "Polka.html",
+    "text/html;charset=utf-8",
+    "<!doctype html>\n" + page.outerHTML,
+  );
+}
+function coverSettings() {
+  modal(
+    tr("coverProfile"),
+    tr("panorama", esc(displayName(current()))),
+  );
+  fields.append(button(tr("chooseImage"), () => $("#picture").click()));
+  if (activeCover()) {
+    fields.append(button(tr("mountains"), () => {
+      current().cover = null;
+      commit();
+    }));
+  }
+  if (state.cover && current().cover !== undefined) {
+    fields.append(button(tr("common"), () => {
+      delete current().cover;
+      commit();
+    }));
+  }
+  if (current().cover) {
+    fields.append(button(tr("makeCommon"), () => {
+      state.cover = current().cover;
+      delete current().cover;
+      commit();
+    }));
+  }
+}
+$("#changeCover").onclick = coverSettings;
+$("#picture").onchange = async (e) => {
+  const file = e.target.files[0];
+  e.target.value = "";
+  if (!file) return;
+  const picker = fields.querySelector("button");
+  picker.disabled = true;
+  $("#error").textContent = "";
+  try {
+    const img = await createImageBitmap(file);
+    const scale = Math.min(1, 1920 / img.width, 900 / img.height);
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(img.width * scale));
+    canvas.height = Math.max(1, Math.round(img.height * scale));
+    const ctx = canvas.getContext("2d");
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    img.close();
+    if (!dialog.open || !picker.isConnected) return;
+    const picture = canvas.toDataURL("image/webp", .82);
+    const next = {
+      ...state,
+      profiles: state.profiles.map((p) =>
+        p === current() ? { ...p, cover: picture } : p
+      ),
+    };
+    saveLocal(next);
+    state = next;
+    jsonSync.changed();
+    dialog.close();
+    render();
+  } catch (err) {
+    if (picker.isConnected) {
+      $("#error").textContent = err.name === "QuotaExceededError"
+        ? tr("space")
+        : tr("coverFail") + " " + err.message;
+    }
+  } finally {
+    picker.disabled = false;
+  }
+};
+function newTabGuide() {
+  const file = location.protocol === "file:";
+  const mac = /Mac/.test(navigator.platform);
+  const ua = navigator.userAgent;
+  const initial = /Edg\//.test(ua)
+    ? "edge"
+    : /Firefox\//.test(ua)
+    ? "firefox"
+    : /Chrome\//.test(ua)
+    ? "chrome"
+    : "safari";
+  modal(
+    tr("tab"),
+    `
+    <label>${tr("browser")}<select id="guideBrowser">
+      <option value="chrome">Google Chrome</option><option value="edge">Microsoft Edge</option>
+      <option value="safari">${
+      tr("safari")
+    }</option><option value="firefox">Firefox</option>
+    </select></label>
+    <div id="guideAddress">
+      <label>${tr("page")}<input id="pageURL" readonly></label>
+      <button type="button" id="copyURL">${tr("copy")}</button>
+    </div>
+    <div id="steps" aria-live="polite"></div>`,
+  );
+  const browser = $("#guideBrowser"),
+    address = $("#pageURL"),
+    copy = $("#copyURL");
+  address.value = location.href;
+  address.onclick = () => address.select();
+  copy.onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(address.value);
+      copy.textContent = tr("copied");
+    } catch {
+      address.focus();
+      address.select();
+      copy.textContent = tr("press", mac ? "⌘C" : "Ctrl+C");
+    }
+  };
+  const link = (href, title) =>
+    `<a href="${href}" target="_blank" rel="noopener noreferrer">${title}</a>`;
+  function update() {
+    const edge = browser.value === "edge",
+      safari = browser.value === "safari",
+      firefox = browser.value === "firefox";
+    $("#guideAddress").hidden = safari || (firefox && file);
+    const shortcut = safari || mac ? "⌘T" : "Ctrl+T";
+    const steps = [];
+    if (safari) {
+      steps.push(
+        tr("safari1"),
+        tr("safari2"),
+        tr("safari3"),
+      );
+    } else if (firefox) {
+      if (file) {
+        steps.push(
+          tr("ff1"),
+        );
+      }
+      steps.push(
+        tr(
+          "ff2",
+          link(
+            "https://addons.mozilla.org/firefox/addon/new-tab-override/",
+            "New Tab Override",
+          ),
+        ),
+        tr("ff3"),
+      );
+    } else {
+      steps.push(
+        tr(
+          "chrome1",
+          link(
+            "https://chromewebstore.google.com/detail/new-tab-redirect/icpgjfneehieebagbmdbhnlpiopdcmna",
+            "New Tab Redirect",
+          ),
+        ) + (edge ? " " + tr("edge") : ""),
+      );
+      steps.push(
+        tr(
+          "chrome2",
+          "<code>" + (edge ? "edge" : "chrome") + "://extensions</code>",
+        ) +
+          (file ? " " + tr("fileAccess") : ""),
+      );
+      steps.push(
+        tr("chrome3"),
+      );
+    }
+    steps.push(
+      tr("openTab", shortcut),
+    );
+    $("#steps").innerHTML = "<ol>" +
+      steps.map((s) => "<li>" + s + "</li>").join("") + "</ol>" +
+      (file && !firefox ? "<p>" + tr("moveFile") + "</p>" : "") +
+      (safari
+        ? link(
+          "https://support.apple.com/ru-ru/guide/safari/ibrw1020/mac",
+          tr("apple"),
+        )
+        : "");
+  }
+  browser.value = initial;
+  browser.onchange = update;
+  update();
+  actions.append(button(tr("back"), settings));
+}
+function settings() {
+  modal(
+    tr("settings"),
+    tr("about"),
+  );
+  fields.append(
+    button(tr("banner"), () => banner.open()),
+    button("Polka Hub", () => window.polkaHub.settings()),
+    button(tr("guide"), newTabGuide),
+    button(tr("sync"), jsonSync.settings),
+    button(tr("cover"), coverSettings),
+    button(tr("download"), portable),
+    button(tr("backup"), () =>
+      download(
+        "Polka.json",
+        "application/json",
+        JSON.stringify(state, null, 2),
+      )),
+    button(tr("import"), () => $("#file").click()),
+  );
+  const label = document.createElement("label");
+  label.textContent = tr("appearance");
+  const select = document.createElement("select");
+  select.id = "themeMode";
+  for (const item of document.querySelectorAll("#themeMenu button")) {
+    select.add(new Option(item.textContent, item.dataset.theme));
+  }
+  select.value = themeMode();
+  select.onchange = () => setTheme(select.value);
+  label.append(select);
+  fields.prepend(languageSelector(), label);
+}
+$("#file").onchange = async (e) => {
+  const f = e.target.files[0];
+  e.target.value = "";
+  if (!f) return;
+  try {
+    const data = check(JSON.parse(await f.text()));
+    confirmChange(
+      tr("replace"),
+      tr("replaceHint", data.profiles.length),
+      () => {
+        resetView();
+        commit(data, true);
+      },
+      tr("restore"),
+    );
+  } catch {
+    $("#error").textContent = tr("readFail");
+  }
+};
+for (const b of document.querySelectorAll("[data-icon]")) {
+  if (!b.querySelector("svg")) {
+    b.insertAdjacentHTML("afterbegin", icon(b.dataset.icon));
+  }
+}
+$("#newlink").onclick = $("#add").onclick = () => linkForm();
+$("#newgroup").onclick = () => groupForm();
+$("#newplugin").onclick = () => plugins.editor();
+$("#close").onclick = () => dialog.close();
+$("#settings").onclick = settings;
+function setTheme(mode) {
+  closeMenus();
+  if (mode === themeMode()) return;
+  if (mode === "solar") return banner.open(true);
+  if (themeMode() === "solar") banner.disable();
+  state.theme = mode;
+  if (mode === "auto") delete state.night;
+  else state.night = mode === "dark";
+  commit();
+}
+for (const option of document.querySelectorAll("#themeMenu button")) {
+  option.onclick = () => {
+    setTheme(option.dataset.theme);
+    $("#theme").focus();
+  };
+}
+$("#favorites").onclick = () => {
+  onlyFav = !onlyFav;
+  render();
+};
+$("#query").oninput = render;
+$("#engine").onchange = (event) => {
+  state.engine = event.target.value;
+  commit();
+  $("#query").focus();
+};
+function searchWeb() {
+  const query = $("#query").value.trim();
+  if (!query) return;
+  const [base, param] = engines.get($("#engine").value);
+  const url = new URL(base);
+  url.searchParams.set(param, query);
+  location.assign(url.href);
+}
+$("#webSearch").onclick = searchWeb;
+$("#query").onkeydown = (event) => {
+  if (event.key === "Enter" && !event.isComposing) {
+    event.preventDefault();
+    searchWeb();
+  }
+};
+document.addEventListener("keydown", (e) => {
+  if (e.key === "/" && !dialog.open && e.target !== $("#query")) {
+    e.preventDefault();
+    $("#query").focus();
+  }
+});
+render();

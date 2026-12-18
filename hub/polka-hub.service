@@ -1,0 +1,26 @@
+[Unit]
+Description=Polka Hub
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=polka-hub
+Group=polka-hub
+WorkingDirectory=/opt/polka-hub/hub
+StateDirectory=polka-hub
+StateDirectoryMode=0700
+EnvironmentFile=/etc/polka-hub/hub.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/usr/bin/python3 -m uvicorn server:app --host ${POLKA_BIND} --port 8787 --workers 1 --no-proxy-headers
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+RestrictSUIDSGID=true
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

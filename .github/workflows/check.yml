@@ -1,0 +1,137 @@
+name: Build and test
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm run bootstrap
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npm test
+      - name: Test optional Hub locally
+        run: |
+          python3 -m venv "$RUNNER_TEMP/hub"
+          export PYTHON="$RUNNER_TEMP/hub/bin/python"
+          "$PYTHON" -m pip install fastapi uvicorn paramiko
+          sh -n hub/install.sh
+          sh -n hub/install-target.sh
+          sh -n hub/install-user.sh
+          sh -n hub/run-user.sh
+          "$PYTHON" hub/test_hub.py
+          "$PYTHON" hub/probe.py
+          (
+            export HOME="$(mktemp -d)"
+            sh hub/install-user.sh --no-service
+            test -s "$HOME/.local/share/polka-hub/data/id_ed25519.pub"
+            test -s "$HOME/.config/polka-hub/hub.env"
+            sh "$HOME/.local/share/polka-hub/hub/run-user.sh" &
+            pid=$!
+            trap 'kill "$pid"' EXIT
+            curl --fail --retry 5 --retry-connrefused http://127.0.0.1:8787/ -o /dev/null
+          )
+          node hub/browser.test.cjs
+      - name: Package Polka Hub
+        run: |
+          mkdir -p bundle/dist bundle/hub
+          cp dist/index.html bundle/dist/
+          cp hub/__main__.py bundle/
+          cp hub/{INSTALL.md,INSTALL.ru.md,hub.css,hub.js,probe.py,server.py,feeds.py,deploy.py,install.sh,install-target.sh,install-target-user.py,install-user.sh,run-user.sh,polka-hub.service,polka-hub-user.service} bundle/hub/
+          cp docs/PLUGINS.md bundle/
+          cp -r examples bundle/
+          (cd bundle && zip -qr ../Polka-Hub.zip .)
+          python3 Polka-Hub.zip --check
+          python3 hub/build-bootstrap.py Polka-Hub.zip
+          sh -n bootstrap-hub.sh
+          sh bootstrap-hub.sh --check
+          mkdir hub-release
+          cp bootstrap-hub.sh Polka-Hub.zip hub-release/
+          (cd hub-release && sha256sum bootstrap-hub.sh Polka-Hub.zip > SHA256SUMS.txt)
+          (
+            export HOME="$(mktemp -d)"
+            python3 Polka-Hub.zip --foreground &
+            pid=$!
+            trap 'kill "$pid"' EXIT
+            curl --fail --retry 8 --retry-connrefused --retry-delay 3 http://127.0.0.1:8787/ -o /dev/null
+            test -s "$HOME/.config/polka-hub/hub.env"
+          )
+          mkdir -p gallery/covers
+          cp Polka-Covers.html gallery/
+          cp covers/*.png gallery/covers/
+          mkdir -p collector/hub
+          cp hub/{INSTALL.md,INSTALL.ru.md,probe.py,install-target.sh,install-target-user.py} collector/hub/
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Polka-Hub-Release
+          path: hub-release/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Polka-Hub
+          path: bundle/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Polka-Target
+          path: collector/
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Polka-Covers
+          path: gallery/
+          if-no-files-found: error
+      - name: Package clean start page
+        run: |
+          mkdir release
+          cp Polka-Clean.html README-ru.txt README-en.txt release/
+          cp docs/PLUGINS.md release/
+          cp -r examples release/
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Polka-Clean
+          path: release/
+          if-no-files-found: error
+      - name: Collect release files
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+        run: |
+          (cd release && zip -qr ../hub-release/Polka-Clean.zip .)
+          (cd gallery && zip -qr ../hub-release/Polka-Covers.zip .)
+          (cd collector && zip -qr ../hub-release/Polka-Target.zip .)
+          (cd hub-release && sha256sum bootstrap-hub.sh *.zip > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v7
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+        with:
+          name: release-assets
+          path: hub-release/
+          if-no-files-found: error
+  release:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-assets
+          path: assets
+      - name: Publish tested release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd assets
+          sha256sum -c SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "Polka $GITHUB_REF_NAME" \
+            --notes 'Open Polka-Clean.html from Polka-Clean.zip for a standalone dashboard. For optional Debian monitoring, download bootstrap-hub.sh and run sudo sh bootstrap-hub.sh or sh bootstrap-hub.sh --user. See the Hub installation guide in the repository.' \
+            bootstrap-hub.sh SHA256SUMS.txt *.zip

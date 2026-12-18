@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src https:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Polka</title>
+<link rel="stylesheet" href="style.css">
+<body>
+<main>
+<header>
+<strong><svg viewBox="0 0 36 36" width="36" height="36"><rect width="36" height="36" rx="11" fill="var(--green)"/><path d="M11 9q0-1 2-1h10q2 0 2 2v18l-7-5-7 5Z" fill="var(--paper)"/></svg><span data-text="brand">Polka</span></strong>
+<div class="drop themePicker">
+<button id="theme" data-title="theme" title="Theme" aria-expanded="false" aria-controls="themeMenu"></button>
+<div hidden class="menu" id="themeMenu" role="group" data-aria-label="appearance" aria-label="Appearance">
+<button data-text="light" data-theme="light" data-icon="sun">Light</button>
+<button data-text="dark" data-theme="dark" data-icon="moon">Dark</button>
+<button data-text="system" data-theme="auto" data-icon="monitor">System default</button>
+<button data-text="solar" data-theme="solar" data-icon="sun">Daylight</button>
+</div>
+</div>
+<button id="settings" data-title="settings" title="Data and settings" data-icon="gear"></button>
+<div class="drop split">
+<button data-text="add" id="add" data-title="addLink" title="Add link" data-icon="plus">Add</button>
+<button id="expand" data-title="what" title="Add options" data-aria-label="what" aria-label="Add options" data-icon="down" aria-expanded="false" aria-controls="create"></button>
+<div hidden class="menu" id="create">
+<button data-text="newLink" id="newlink" data-icon="globe">New link</button>
+<button data-text="newGroup" id="newgroup" data-icon="folder">New group</button>
+<button data-text="newProfile" id="newprofile" data-icon="person">New profile</button>
+<button data-text="newPlugin" id="newplugin" data-icon="grid">Plugin block</button>
+</div>
+</div>
+</header>
+<section id="hero">
+<canvas aria-hidden="true"></canvas><canvas id="dusk" aria-hidden="true" hidden></canvas>
+<img hidden id="cover" alt="">
+<button id="changeCover" data-title="cover" title="Change cover" data-aria-label="cover" aria-label="Change cover" data-icon="photo"></button>
+<div class="dateline"><span id="date"></span><time id="clock" hidden></time></div>
+<h1></h1>
+<div class="search" role="search">
+<label for="query" data-icon="search"></label>
+<input type="search" id="query" data-placeholder="placeholder" placeholder="Links and web" data-aria-label="searchHint" aria-label="Search links and groups. Press Enter to search the web" enterkeyhint="search" autocomplete="off" spellcheck="false">
+<kbd aria-hidden="true">/</kbd>
+<div class="enginePicker"><select id="engine" data-aria-label="engine" aria-label="Search engine" data-title="chooseEngine" title="Choose search engine">
+<option value="google">Google</option>
+<option value="bing">Bing</option>
+<option data-text="yandex" value="yandex">Yandex</option>
+</select><span data-icon="down"></span></div>
+<button type="button" id="webSearch" data-aria-label="web" aria-label="Search the web" hidden><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+</div>
+</section>
+<nav>
+<button id="favorites" data-title="favorites" title="Favorites" data-aria-label="favorites" aria-label="Favorites" data-icon="star"></button>
+<div class="profiles" id="profiles" role="tablist" data-aria-label="profiles" aria-label="Profiles"></div>
+</nav>
+<div id="groups" role="tabpanel"></div>
+<footer></footer>
+</main>
+<dialog><form>
+<header><h2></h2><button type="button" id="close" data-title="close" title="Close" data-icon="close"></button></header>
+<div id="fields"></div>
+<p id="error" role="alert"></p>
+<div id="actions"></div>
+</form></dialog>
+<input type="file" hidden id="file" accept=".json,application/json">
+<input type="file" hidden id="picture" accept="image/jpeg,image/png,image/webp">
+<div id="warning" role="alert"></div>
+<script src="hills.js"></script><script src="app.js"></script>
+</body></html>

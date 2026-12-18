@@ -1,0 +1,13 @@
+[Unit]
+Description=Polka Hub (user)
+
+[Service]
+ExecStart=/bin/sh "%h/.local/share/polka-hub/hub/run-user.sh"
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+Environment=PYTHONDONTWRITEBYTECODE=1
+
+[Install]
+WantedBy=default.target

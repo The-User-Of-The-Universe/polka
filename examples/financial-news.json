@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "name": "Financial news",
+  "mode": "browser",
+  "view": "news",
+  "source": "https://feeds.content.dowjones.io/public/rss/mw_topstories",
+  "limit": 5
+}

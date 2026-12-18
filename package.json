@@ -1,0 +1,21 @@
+{
+  "name": "polka-startpage",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "UNLICENSED",
+  "description": "Offline-first, multilingual bookmark start page",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node build.js && node build.js --share",
+    "bootstrap": "npm ci --ignore-scripts && npm run build",
+    "setup:browsers": "playwright install chromium webkit",
+    "test": "npm run build && node test.cjs && node test.cjs --webkit && node autosave.test.cjs && node share.test.cjs && node languages.test.cjs && node banner.test.cjs && node plugins.test.cjs",
+    "test:languages": "node languages.test.cjs"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1"
+  }
+}

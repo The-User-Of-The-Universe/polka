@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "name": "Reading list",
+  "mode": "local",
+  "view": "list",
+  "items": [
+    {
+      "title": "MDN",
+      "detail": "Web platform reference",
+      "url": "https://developer.mozilla.org/"
+    },
+    {
+      "title": "Saved articles",
+      "value": "8",
+      "detail": "Weekend reading"
+    }
+  ],
+  "limit": 5
+}

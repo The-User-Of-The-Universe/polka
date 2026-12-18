@@ -1,0 +1,29 @@
+# Data and privacy
+
+Standalone Polka runs in the browser. The optional self-hosted Hub provides monitoring. Neither edition includes analytics.
+
+## Optional Hub
+
+The Hub keeps host names, addresses, SSH usernames, ports, public host keys and the most recent measurements in SQLite. Its private key and access passwords stay on the Hub. Protect backups of both /etc/polka-hub and /var/lib/polka-hub. The browser uses an HTTP-only session cookie and fetches status from its own origin. All viewers see all monitored host names and measurements. Server edits require administrator access. Browser bookmarks stay local, and exports can include opaque host identifiers.
+
+## Local storage
+
+Plugins are optional. Their definitions, including local rows and public source addresses, are part of the bookmark data. Request permissions are local to this browser. After approval, browser feeds send requests directly to the selected HTTPS publisher, including selected tickers for a watchlist. Recent public responses can be cached in IndexedDB. Hub feeds run on the server using configured providers. Hub responses are held in memory. Standalone remote access uses a read-only bearer token kept in tab memory. The Hub stores token digests, names and expiry times. Revocation takes effect on subsequent requests. See [plugin privacy and setup](docs/PLUGINS.md).
+
+The page keeps profiles, bookmarks, preferences and cover images in localStorage. The clean distribution uses a different key from the demo build. A downloaded personal HTML copy includes a snapshot and a fresh identifier. Storage behavior for files opened with file:// depends on the browser and file location.
+
+Optional JSON autosave stores a file handle and fingerprints in IndexedDB. The file handle stays in the browser. The selected JSON contains the actual bookmark data. Permission can expire or be revoked. A sync client such as Nextcloud may copy that file to other devices.
+
+The custom greeting, clock preference and daylight settings, including the selected city or coordinates, use a separate localStorage key. They are excluded from HTML snapshots and JSON backups. The daylight calculation runs locally without location permissions or network requests. Disabling the daylight theme keeps the location for later use.
+
+## Network activity
+
+- Rendering links may fetch icons from bookmarked hosts, including private hosts. Some public services use their own asset domains such as gstatic.com. A custom icon URL also makes an image request. Image requests use a no-referrer policy. The receiving server still sees the request and network address.
+- Local filtering does not submit typed text. Enter or the search arrow sends the query to the selected search engine.
+- Opening a link, extension store or help page visits the chosen destination. Hosting Polka on a web server also exposes normal page requests to that host.
+
+## Sharing and deletion
+
+HTML exports and JSON backups contain addresses and covers in readable form. Hiding an address in the interface only changes its appearance. Keep credentials and sensitive tokens out of bookmarks. Profiles are organizational groups, not access controls.
+
+To remove a connection, disconnect the file in JSON autosave settings. To remove data, delete only the relevant browser storage and backup files after making any needed copies. Disconnecting leaves the file on disk.
