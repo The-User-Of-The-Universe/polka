@@ -270,6 +270,7 @@ const engines = new Map([
 ]);
 // Scroll positions belong to this view, not to the synced bookmark data.
 const groupScroll = new WeakMap();
+const scrollOwners = new WeakMap();
 const systemTheme = matchMedia("(prefers-color-scheme: dark)");
 function themeMode() {
   if (banner.solarMix() !== null) return "solar";
@@ -339,6 +340,11 @@ function render() {
   const provider = engine.selectedOptions[0].textContent;
   $("#webSearch").hidden = !q;
   $("#webSearch").title = tr("search") + " · " + provider + " (Enter)";
+  // WebKit can defer the scroll event until after a search redraw.
+  for (const list of grid.querySelectorAll(".scrollLinks")) {
+    const owner = scrollOwners.get(list);
+    if (owner) groupScroll.set(owner, list.scrollTop);
+  }
   grid.replaceChildren();
   for (const g of current().groups) {
     const links = g.links.filter((l) =>
@@ -384,9 +390,7 @@ function render() {
         displayName(g) + " · " + tr("scroll"),
       );
       if (remember) {
-        list.onscroll = () => {
-          if (list.isConnected) groupScroll.set(g, list.scrollTop);
-        };
+        scrollOwners.set(list, g);
       }
     }
     card.append(list);

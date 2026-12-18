@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- Separated dashboard and Hub sources, tests and packaging. The release installer retains the same on-disk layout.
+
 ## 0.1.0
 
 - Single-file Debian Hub bootstrap, collector configuration import, SSH diagnostics and on-demand host checks.

@@ -51,7 +51,7 @@ jobs:
             sh "$HOME/.local/share/polka-hub/hub/run-user.sh" &
             pid=$!
             trap 'kill "$pid"' EXIT
-            curl --fail --retry 5 --retry-connrefused http://127.0.0.1:8787/ -o /dev/null
+            curl -sS --fail --retry 5 --retry-connrefused http://127.0.0.1:8787/ -o /dev/null
           )
           node hub/tests/browser.test.cjs
       - name: Report test diagnostics
@@ -60,7 +60,7 @@ jobs:
         run: |
           for log in "$RUNNER_TEMP/dashboard.log" "$RUNNER_TEMP/hub.log"; do
             if test -s "$log"; then
-              tail -40 "$log" | python3 -c 'import sys; print("::error::" + sys.stdin.read()[-3000:].replace("%","%25").replace("\n","%0A"))'
+              tail -22 "$log" | python3 -c 'import sys; print("::error::" + sys.stdin.read()[-2500:].replace("\r","").replace("%","%25").replace("\n","%0A"))'
             fi
           done
       - name: Check installed Hub and prepare downloads
@@ -70,7 +70,7 @@ jobs:
             python3 hub-release/Polka-Hub.zip --foreground &
             pid=$!
             trap 'kill "$pid"' EXIT
-            curl --fail --retry 8 --retry-connrefused --retry-delay 3 http://127.0.0.1:8787/ -o /dev/null
+            curl -sS --fail --retry 8 --retry-connrefused --retry-delay 3 http://127.0.0.1:8787/ -o /dev/null
             test -s "$HOME/.config/polka-hub/hub.env"
           )
           mkdir -p gallery/covers
@@ -97,24 +97,25 @@ jobs:
           name: Polka-Covers
           path: gallery/
           if-no-files-found: error
-      - name: Package clean start page
+      - name: Package start page
         run: |
           mkdir release
-          cp Polka-Clean.html README-ru.txt README-en.txt release/
+          cp dist/Polka.html polka/README-ru.txt polka/README-en.txt release/
           cp docs/PLUGINS.md release/
           cp -r polka/examples release/
       - uses: actions/upload-artifact@v7
         with:
-          name: Polka-Clean
+          name: Polka
           path: release/
           if-no-files-found: error
       - name: Collect release files
         if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
         run: |
-          (cd release && zip -qr ../hub-release/Polka-Clean.zip .)
+          cp dist/Polka.html hub-release/
+          (cd release && zip -qr ../hub-release/Polka.zip .)
           (cd gallery && zip -qr ../hub-release/Polka-Covers.zip .)
           (cd collector && zip -qr ../hub-release/Polka-Target.zip .)
-          (cd hub-release && sha256sum bootstrap-hub.sh *.zip > SHA256SUMS.txt)
+          (cd hub-release && sha256sum bootstrap-hub.sh Polka.html *.zip > SHA256SUMS.txt)
       - uses: actions/upload-artifact@v7
         if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
         with:
@@ -140,5 +141,5 @@ jobs:
           sha256sum -c SHA256SUMS.txt
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "Polka $GITHUB_REF_NAME" \
-            --notes 'Open Polka-Clean.html from Polka-Clean.zip for a standalone dashboard. For optional Debian monitoring, download bootstrap-hub.sh and run sudo sh bootstrap-hub.sh or sh bootstrap-hub.sh --user. See the Hub installation guide in the repository.' \
-            bootstrap-hub.sh SHA256SUMS.txt *.zip
+            --notes 'Download and open Polka.html for a standalone dashboard. For optional Debian monitoring, download bootstrap-hub.sh and run sudo sh bootstrap-hub.sh or sh bootstrap-hub.sh --user. See the Hub installation guide in the repository.' \
+            bootstrap-hub.sh SHA256SUMS.txt Polka.html *.zip

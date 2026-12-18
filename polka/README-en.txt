@@ -2,7 +2,7 @@ Polka — personal bookmark start page
 
 Choose Add ▾ → Plugin block or drag a news URL onto Polka. See PLUGINS.md for local examples, stocks, custom sources and optional remote Hub tokens.
 
-Extract this ZIP to a separate permanent folder. Open Polka-Clean.html in your browser. No installation is required.
+Extract this ZIP to a separate permanent folder. Open Polka.html in your browser. No installation is required.
 
 English is the default. Use the gear menu and select Language to change it. Click Add to create your first group and link. The settings include new-tab instructions.
 

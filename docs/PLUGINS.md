@@ -1,6 +1,6 @@
 # Polka plugins
 
-Open **Polka-Clean.html** from disk. You can add links and work with local blocks without installing a server. The Hub is optional. Network requests run asynchronously, with timeouts, and only approved feeds are fetched.
+Open **Polka.html** from disk. You can add links and work with local blocks without installing a server. The Hub is optional. Network requests run asynchronously, with timeouts, and only approved feeds are fetched.
 
 ## Add a block
 

@@ -83,7 +83,7 @@ async function run(engine) {
         }],
       });
     });
-    await p.goto(pathToFileURL(path.join(__dirname, "../../dist/Polka-Clean.html")).href);
+    await p.goto(pathToFileURL(path.join(__dirname, "../../dist/Polka.html")).href);
     const add = async (kind) => {
       await p.click("#expand");
       await p.click("#newplugin");

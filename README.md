@@ -4,19 +4,17 @@
 
 Polka is a self-contained browser start page for bookmarks. It runs from a single HTML file and keeps your profiles, groups and covers in the browser. No account or hosted backend is required.
 
+## Quick start from GitHub
+
+1. [Download Polka.html](https://github.com/The-User-Of-The-Universe/polka/releases/latest/download/Polka.html) from the [latest release](https://github.com/The-User-Of-The-Universe/polka/releases/latest) and save it in a permanent folder.
+2. Open it in your browser. Choose **Add** to create a group and save your first bookmark.
+3. To open Polka in every new tab, follow the instructions for your browser in **Settings**.
+
+The dashboard works offline. Bookmarks live in your browser. Export a JSON backup before moving the file or changing browsers. To share Polka, send the release link.
+
 ![Polka start page with sample bookmarks](docs/preview.png)
 
-## Project layout
-
-- [polka/](polka/) contains the dashboard, with plain JavaScript, CSS, HTML, translations, examples and tests. No browser libraries or Node.js installation are needed to open the finished page.
-- [hub/](hub/) contains the optional Python service, collector, installers and monitoring assets.
-- Node.js builds the HTML using built-in modules. Playwright is a development dependency for browser tests. Run `npm run build` to produce `dist/Polka-Clean.html` and `build/Polka.html` with examples.
-
-## Downloads
-
-Choose **Polka-Clean.zip** for the empty start page. **Polka-Covers.zip** includes 13 optional panoramic PNGs and an offline gallery. To use a picture, select a profile, click the picture button on the banner and open the PNG.
-
-For monitoring, use **Polka-Hub.zip** on the monitoring machine. **Polka-Target.zip** is only needed for manual collector setup. The Hub can also send the collector over SSH.
+[Optional covers](https://github.com/The-User-Of-The-Universe/polka/releases/latest/download/Polka-Covers.zip) · [Polka with guides and plugin examples](https://github.com/The-User-Of-The-Universe/polka/releases/latest/download/Polka.zip)
 
 ## Plugins
 
@@ -35,15 +33,6 @@ The [Debian LXC installation guide](hub/INSTALL.md) covers the optional self-hos
 Open Settings → Greeting, clock and theme. Leave the greeting blank for a time-based greeting or enter your own text. The optional clock next to the date uses device time.
 
 For the Daylight theme, select a city or enter latitude and longitude in decimal degrees. Use negative numbers for south and west. Polka calculates solar elevation offline and gradually blends light and dark themes at dawn and dusk. You can also select Daylight from the theme menu. Banner preferences stay in this browser and are excluded from HTML and JSON exports.
-
-## Start using Polka
-
-1. Extract the contents of a clean release into a permanent folder.
-2. Open **Polka-Clean.html** in a desktop browser.
-3. English is the default. To switch to Russian, German, French, Italian, Spanish or Simplified Chinese, open **Settings → Language**.
-4. Select **Add** to create the first group and link. For new tabs, see the browser instructions inside Settings.
-
-If you have the source ZIP, build it first using the commands below.
 
 ## What you can do
 
@@ -71,9 +60,9 @@ npm run build
 
 | Output | Purpose |
 | --- | --- |
-| `Polka-Clean.html` | Distributable, empty on first use |
+| `dist/Polka.html` | Distributable, empty on first use |
 | `dist/index.html` | Same clean page for static hosting |
-| `Polka.html` | Development build with sample links |
+| `build/Polka.html` | Development build with sample links |
 
 For a development checkout, run `npm run bootstrap` to install locked test dependencies and build both versions. This uses `npm ci`, which replaces the checkout’s node_modules. Then run the browser tests.
 
@@ -84,7 +73,13 @@ npm test
 
 Alternatively, run `./bootstrap.ps1 -Test` in Windows PowerShell or `sh bootstrap.sh --test` on macOS/Linux. On Linux you may need `npx playwright install --with-deps chromium webkit` for system libraries.
 
-See [Contributing](CONTRIBUTING.md) for the code layout, localization and testing details. GitHub Actions builds and tests a clean artifact. Publishing is a separate manual step.
+See [Contributing](CONTRIBUTING.md) for the code layout, localization and testing details. GitHub Actions builds and tests a clean artifact. Pushing a version tag publishes the tested release.
+
+## Project layout
+
+- [polka/](polka/) contains the dashboard, with plain JavaScript, CSS, HTML, translations, examples and tests. No browser libraries or Node.js installation are needed to open the finished page.
+- [hub/](hub/) contains the optional Python service, collector, installers and monitoring assets.
+- Node.js builds the HTML using built-in modules. Playwright is a development dependency for browser tests. Run `npm run build` to produce `dist/Polka.html` and `build/Polka.html` with examples.
 
 ## License
 

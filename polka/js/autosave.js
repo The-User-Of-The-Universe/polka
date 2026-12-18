@@ -228,7 +228,7 @@ const jsonSync = (() => {
         : await showSaveFilePicker({
           types,
           suggestedName: embedded.id === "clean-1"
-            ? "Polka-Clean.json"
+            ? "Polka-Bookmarks.json"
             : "Polka.json",
         });
       if (!/\.json$/i.test(handle.name)) {

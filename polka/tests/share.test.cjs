@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 const clean = path.resolve(
-  process.argv[2] || path.join(__dirname, "../../dist/Polka-Clean.html"),
+  process.argv[2] || path.join(__dirname, "../../dist/Polka.html"),
 );
 const personal = JSON.stringify({
   version: 1,

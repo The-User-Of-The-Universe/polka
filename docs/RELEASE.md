@@ -39,7 +39,7 @@ Push a new version tag such as `git push origin v0.1.0` after creating it locall
 
 | File | Contents |
 | --- | --- |
-| Polka-Clean.zip | Empty offline start page and quick-start guides |
+| Polka.zip | Empty offline start page and quick-start guides |
 | Polka-Covers.zip | Offline English gallery and 13 optional covers |
 | Polka-Hub.zip | Clean page, Hub, deployment tool, service files and bilingual setup guides |
 | Polka-Target.zip | System and user collector installers, probe and bilingual guides |
