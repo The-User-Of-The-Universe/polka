@@ -328,6 +328,7 @@ systemTheme.addEventListener("change", () => {
 });
 function render() {
   if (quickSave) return;
+  linkPreviews.hide();
   setLanguage(state.language);
   updates.notice();
   $("main").style.setProperty("--columns", state.columns || 3);
@@ -453,6 +454,7 @@ function render() {
         ),
       );
       sortable("link", row, row, g.links, l);
+      linkPreviews.bind(row, a, l, url);
       list.append(row);
     }
     grid.append(card);

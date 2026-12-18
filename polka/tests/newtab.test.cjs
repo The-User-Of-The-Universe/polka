@@ -85,7 +85,8 @@ async function run() {
     assert.equal(png.readUInt32BE(20), size);
   }
   assert.deepEqual(manifest.optional_permissions, ["bookmarks"]);
-  assert.equal(manifest.optional_host_permissions.length, 3);
+  assert.equal(manifest.optional_host_permissions.length, 4);
+  assert(manifest.optional_host_permissions.includes("https://*/*"));
   const context = await chromium.launchPersistentContext("", {
     channel: "chromium",
     headless: true,
@@ -124,6 +125,31 @@ async function run() {
     await page.waitForTimeout(450);
     assert.deepEqual(calls, ["api.github.com"]);
     await page.fill("#query", "");
+    await page.click("#settings");
+    assert.equal(await page.isChecked("#enablePreviews"), false);
+    await page.evaluate(() => {
+      window.previewPermissions = [];
+      chrome.permissions.request = async ({ origins }) => {
+        previewPermissions.push(origins);
+        return previewPermissions.length > 1;
+      };
+      chrome.permissions.remove = async ({ origins }) => {
+        previewPermissions.push(origins);
+        return true;
+      };
+    });
+    await page.check("#enablePreviews", { trial: true });
+    await page.click("#enablePreviews");
+    await page.waitForSelector("#enablePreviews:enabled");
+    assert.equal(await page.isChecked("#enablePreviews"), false);
+    await page.check("#enablePreviews");
+    await page.waitForSelector("#previewDelay:visible");
+    await page.uncheck("#enablePreviews");
+    assert.deepEqual(
+      await page.evaluate(() => previewPermissions),
+      Array(3).fill(["https://*/*"]),
+    );
+    await page.click("#close");
     // Stub the browser permission prompt and network transport for CI.
     await page.evaluate(() => {
       chrome.permissions.request = async () => true;

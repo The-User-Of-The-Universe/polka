@@ -501,6 +501,7 @@ async function portable() {
     script.textContent = await source.text();
     policy.content = policy.content.replace("script-src 'self';", "script-src 'unsafe-inline';");
   }
+  page.querySelector("#linkPreview")?.remove();
   page.querySelector("#updateNotice")?.remove();
   const gear = page.querySelector("#settings");
   delete gear.dataset.update;
@@ -781,7 +782,7 @@ function settings() {
     commit();
   };
   columnsLabel.append(columns);
-  fields.prepend(languageSelector(), label, columnsLabel, shortcutSetting(), onlineHints.settingsControl());
+  fields.prepend(languageSelector(), label, columnsLabel, shortcutSetting(), onlineHints.settingsControl(), linkPreviews.settingsControl());
   updates.notice();
 }
 $("#file").onchange = async (e) => {

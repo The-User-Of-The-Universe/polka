@@ -37,6 +37,7 @@ manifest = {
     "permissions": ["activeTab"],
     "optional_permissions": ["bookmarks"],
     "optional_host_permissions": [
+        "https://*/*",
         "https://suggestqueries.google.com/*",
         "https://api.bing.com/*",
         "https://suggest.yandex.ru/*",

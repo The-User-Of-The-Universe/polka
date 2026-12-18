@@ -22,6 +22,8 @@ The Chrome and Edge extension requests optional bookmark access when you choose 
 
 ## Network activity
 
+- Hover previews are off by default. Enabling them in the extension requests optional access to all HTTPS sites. After the chosen delay, the browser fetches the bookmarked page and optionally its metadata image, which can be on another host. The requests omit cookies and referrers and reject redirects. The hosts see the network address and requested path including query parameters. Polka skips IP literals, nonstandard ports, common private suffixes and some sensitive query parameters. A public-looking hostname can still resolve to an internal address. Avoid enabling previews for sensitive bookmarks. The browser holds a small in-memory preview cache for up to ten minutes. No preview data is added to backups or sent through Hub. Disabling previews requests removal of the broad HTTPS permission.
+
 - By default Polka checks the public GitHub releases API once a day while online. GitHub sees your IP address and standard request headers. The request omits cookies, referrer, bookmarks and usage counts. Disable checks in settings. The preference is local. Manual checks remain available. Polka never installs updates automatically.
 
 - Rendering links may fetch icons from bookmarked hosts, including private hosts. Some public services use their own asset domains such as gstatic.com. A custom icon URL also makes an image request. Image requests use a no-referrer policy. The receiving server still sees the request and network address.

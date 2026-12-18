@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.19
+
+- Add optional Open Graph link previews on hover with an adjustable delay, local fallback and a temporary cache.
+
 ## 0.1.18
 
 - Move the original folder of imported bookmarks to the second line of the tooltip and give all bookmark rows the same height, including links with hidden URLs and Hub metrics.

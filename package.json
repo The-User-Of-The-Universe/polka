@@ -1,6 +1,6 @@
 {
   "name": "polka-startpage",
-  "version": "0.1.18",
+  "version": "0.1.19",
   "private": true,
   "type": "module",
   "license": "UNLICENSED",
@@ -12,7 +12,7 @@
     "build": "node polka/build.js && node polka/build.js --share",
     "bootstrap": "npm ci --ignore-scripts && npm run build",
     "setup:browsers": "playwright install chromium webkit",
-    "test": "npm run build && node polka/tests/test.cjs && node polka/tests/test.cjs --webkit && node polka/tests/autosave.test.cjs && node polka/tests/share.test.cjs && node polka/tests/languages.test.cjs && node polka/tests/banner.test.cjs && node polka/tests/plugins.test.cjs && node polka/tests/interaction.test.cjs && node polka/tests/bookmarks.test.cjs",
+    "test": "npm run build && node polka/tests/test.cjs && node polka/tests/test.cjs --webkit && node polka/tests/autosave.test.cjs && node polka/tests/share.test.cjs && node polka/tests/languages.test.cjs && node polka/tests/banner.test.cjs && node polka/tests/plugins.test.cjs && node polka/tests/interaction.test.cjs && node polka/tests/bookmarks.test.cjs && node polka/tests/previews.test.cjs",
     "test:languages": "node polka/tests/languages.test.cjs"
   },
   "devDependencies": {
