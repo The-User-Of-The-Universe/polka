@@ -8,6 +8,12 @@ A bookmark start page that works offline in your browser. No installation, accou
 2. **Double-click polka.html** in the extracted folder to open it in your browser.
 3. **Click Add**, name your first group and save your first bookmark.
 
+**Import bookmarks** from the arrow beside Add. Grant one-time bookmark access in the Chrome or Edge extension or choose an HTML export from your browser. Select a folder, decide whether to include subfolders and choose a group. Polka skips duplicates in this profile and shows the original folder below each link. The trash button deletes only the Polka copy.
+
+**Layout and order** are adjustable. Choose 1 to 6 group columns in settings. Narrow screens fit fewer columns. In the group editor, select **Most opened in Polka first**. Clear it to restore manual order.
+
+**Updates** are checked on GitHub daily when online. Use **Turn off checks** in the notice or disable checks in settings. Installation is manual. Save a JSON backup, extract the new ZIP to the same folder and reload the extension without uninstalling it if you use it.
+
 **Change the cover** using the picture icon on the banner. Click a preview or **Upload your own image**. Keep `covers` beside `polka.html` for full resolution. Each profile remembers its cover. Switching profiles blends the backgrounds unless reduced motion is enabled.
 
 **Search** your current profile or the web. Use ↑ and ↓ to pick a bookmark, Enter to open it and Esc to dismiss suggestions. Enter without a selection searches the web with your selected engine. Suggestions are local.

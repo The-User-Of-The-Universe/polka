@@ -4,6 +4,12 @@
 2. Откройте polka.html двойным щелчком. Если Windows скрывает расширения, выберите файл polka со значком браузера.
 3. Нажмите шестерёнку, выберите Language → Русский. Нажмите «Добавить», назовите группу и сохраните первую ссылку.
 
+**Импорт закладок** откройте по стрелке рядом с «Добавить». В расширении Chrome или Edge разрешите разовое чтение закладок. В обычной Полке выберите HTML-файл, экспортированный из браузера. Выберите папку, укажите, нужны ли вложенные папки, и выберите группу. Повторы в текущем профиле пропускаются. Путь виден под ссылкой. Корзина удаляет только копию в Полке.
+
+**Порядок и вид** можно настроить отдельно. В меню группы включите «Сначала часто открываемые в Полке». Чтобы вернуть ручной порядок, снимите галочку. В настройках выберите от 1 до 6 столбцов групп. На узком экране их будет меньше.
+
+**Обновления** проверяются на GitHub раз в сутки при наличии сети. Нажмите «Отключить проверки» в уведомлении или снимите галочку в настройках. Установка вручную. Сначала сохраните резервную копию JSON, затем распакуйте архив в ту же папку. Если используете расширение, перезагрузите его на странице расширений без удаления.
+
 Чтобы сменить обложку, нажмите значок картинки на баннере и выберите миниатюру или «Загрузить свою картинку». Оставьте папку covers рядом с polka.html.
 
 Chrome и Edge. Откройте chrome://extensions или edge://extensions, включите режим разработчика, нажмите «Загрузить распакованное расширение» и выберите папку с manifest.json. Нажмите Ctrl+T (на Mac ⌘T). У расширения отдельное хранилище, перенесите закладки через резервную копию JSON. В настройках новой вкладки можно включить подсказки выбранного поисковика. Тогда он получает текст во время набора.
@@ -15,6 +21,12 @@ POLKA - QUICK START
 1. Extract the entire ZIP to a permanent folder, for example Documents/polka.
 2. Double-click polka.html to open it in your browser.
 3. Click Add, name your first group and save your first bookmark.
+
+**Import bookmarks** from the arrow beside Add. Grant one-time bookmark access in the Chrome or Edge extension or choose an HTML export from your browser. Select a folder, decide whether to include subfolders and choose a group. Polka skips duplicates in this profile and shows the original folder below each link. The trash button deletes only the Polka copy.
+
+**Layout and order** are adjustable. Choose 1 to 6 group columns in settings. Narrow screens fit fewer columns. In the group editor, select **Most opened in Polka first**. Clear it to restore manual order.
+
+**Updates** are checked on GitHub daily when online. Use **Turn off checks** in the notice or disable checks in settings. Installation is manual. Save a JSON backup, extract the new ZIP to the same folder and reload the extension without uninstalling it if you use it.
 
 Click the picture icon on the banner and choose a thumbnail or Upload your own image. Keep the covers folder next to polka.html.
 

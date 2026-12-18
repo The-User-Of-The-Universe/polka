@@ -16,7 +16,11 @@ Optional JSON autosave stores a file handle and fingerprints in IndexedDB. The f
 
 The custom greeting, clock preference and daylight settings, including the selected city or coordinates, use a separate localStorage key. They are excluded from HTML snapshots and JSON backups. The daylight calculation runs locally without location permissions or network requests. Disabling the daylight theme keeps the location for later use.
 
+The Chrome and Edge extension requests optional bookmark access when you choose browser import. It reads the folder tree locally and releases the permission after reading. Polka only copies HTTP and HTTPS links from your selection and includes the original folder paths in backups. It never changes browser bookmarks or reads browsing history. Counts of clicks in Polka are stored locally by URL hash, shared across profiles in this instance and excluded from backups.
+
 ## Network activity
+
+- By default Polka checks the public GitHub releases API once a day while online. GitHub sees your IP address and standard request headers. The request omits cookies, referrer, bookmarks and usage counts. Disable checks in settings or directly in an update notice. The preference is local. Manual checks remain available. Polka never installs updates automatically.
 
 - Rendering links may fetch icons from bookmarked hosts, including private hosts. Some public services use their own asset domains such as gstatic.com. A custom icon URL also makes an image request. Image requests use a no-referrer policy. The receiving server still sees the request and network address.
 - Search suggestions are disabled by default. In the new tab extension each engine requires its own opt-in and browser host permission. The selected service (suggestqueries.google.com, api.bing.com or suggest.yandex.ru) receives partial queries after 300 ms of inactivity from two characters onwards. The extension omits cookies and referrers. The hosted dashboard sends enabled requests through its signed-in Hub session. Hub forwards them without storing the query. Avoid typing private data with this feature enabled. The choice stays local and is excluded from exports. Enter without a selection or the search arrow submits a full web search.

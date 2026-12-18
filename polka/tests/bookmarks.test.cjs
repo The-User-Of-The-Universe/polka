@@ -1,0 +1,123 @@
+const { chromium, webkit } = require("playwright");
+const assert = require("node:assert/strict");
+const path = require("node:path");
+const { pathToFileURL } = require("node:url");
+
+async function test(engine) {
+  const browser = await engine.launch(
+    engine === chromium && process.env.POLKA_CHROME
+      ? { channel: "chrome" }
+      : {},
+  );
+  try {
+    const p = await browser.newPage({ viewport: { width: 2048, height: 900 } });
+    p.setDefaultTimeout(5000);
+    const errors = [];
+    p.on("pageerror", (e) => errors.push(e.message));
+    let checks = 0;
+    await p.route(/^https?:/, (r) => {
+      if (
+        r.request().url() ===
+          "https://api.github.com/repos/The-User-Of-The-Universe/polka/releases/latest"
+      ) {
+        checks++;
+        return r.fulfill({
+          json: { tag_name: "v0.100.1" },
+          headers: { "access-control-allow-origin": "*" },
+        });
+      }
+      return r.abort();
+    });
+    await p.goto(
+      pathToFileURL(path.resolve(__dirname, "../../dist/polka.html")).href,
+    );
+    await p.click("#updateNotice button");
+    await p.reload();
+    assert.equal(checks, 1);
+    assert.equal(await p.locator("#updateNotice").count(), 0);
+    await p.click("#settings");
+    assert.equal(await p.isChecked("#autoUpdates"), false);
+    await p.click("#checkUpdates");
+    await p.waitForSelector("#fields output a");
+    assert.equal(checks, 2);
+    await p.check("#autoUpdates");
+    await p.waitForSelector("#updateNotice");
+    await p.selectOption("#columns", "6");
+    await p.reload();
+    assert.equal(checks, 3);
+    const cols = () =>
+      p.locator("#groups").evaluate((el) =>
+        getComputedStyle(el).gridTemplateColumns.split(" ").length
+      );
+    assert.equal(await cols(), 6);
+    await p.setViewportSize({ width: 390, height: 800 });
+    assert.equal(await cols(), 1);
+    await p.setViewportSize({ width: 1200, height: 800 });
+    assert.equal(await cols(), 3);
+    async function choose() {
+      await p.click("#expand");
+      await p.click("#importBookmarks");
+      assert.equal(await p.locator("#readBrowser").count(), 0);
+      await p.setInputFiles("#bookmarkFile", {
+        name: "export.html",
+        mimeType: "text/html",
+        buffer: Buffer.from(
+          "<!DOCTYPE NETSCAPE-Bookmark-file-1><DL><p><DT><H3>Bar</H3><DL><p><DT><H3>Work</H3><DL><p>" +
+            '<DT><A HREF="https://one.example">One</A><DT><A HREF="javascript:void(0)">Bad</A>' +
+            '<DT><H3>Dev</H3><DL><p><DT><A HREF="https://two.example">Two</A><DT><A HREF="https://one.example/">Duplicate</A></DL></DL>' +
+            '<DT><A HREF="https://three.example">Three</A></DL></DL>',
+        ),
+      });
+      await p.selectOption("#sourceFolder", { label: "Bar / Work" });
+    }
+    const submit = () => p.click("#actions .primary");
+    await choose();
+    assert.match(await p.textContent("#preview"), /2.*2/);
+    await p.uncheck("#nested");
+    assert.match(await p.textContent("#preview"), /1.*1/);
+    await p.check("#nested");
+    await submit();
+    assert.deepEqual(await p.locator(".bookmarkPath").allTextContents(), [
+      "Bar / Work",
+      "Bar / Work / Dev",
+    ]);
+    await choose();
+    assert(await p.isDisabled("#actions .primary"));
+    await p.selectOption("#sourceFolder", { label: "Bar" });
+    await p.selectOption("#targetGroup", "0");
+    await submit();
+    assert.equal(await p.locator("article").count(), 1);
+    assert.equal(await p.locator(".row").count(), 3);
+    await p.locator(".row a").nth(1).evaluate((a) => {
+      a.addEventListener("click", (e) => e.preventDefault());
+      a.click();
+    });
+    await p.click(".top button");
+    await p.check("#sortByUsage");
+    await submit();
+    await p.reload();
+    assert.match(await p.textContent(".row b"), /^Two/);
+    await p.click(".top button");
+    await p.uncheck("#sortByUsage");
+    await submit();
+    assert.match(await p.textContent(".row b"), /^One/);
+    await p.click(".removeLink");
+    await p.click("#close");
+    assert.equal(await p.locator(".row").count(), 3);
+    await p.click(".removeLink");
+    await submit();
+    await p.reload();
+    assert.equal(await p.locator(".row").count(), 2);
+    assert.deepEqual(errors, []);
+    console.log(
+      engine.name(),
+      "imports, usage, deletion, columns and updates PASS",
+    );
+  } finally {
+    await browser.close();
+  }
+}
+test(chromium).then(() => test(webkit)).catch((e) => {
+  console.error(e);
+  process.exitCode = 1;
+});

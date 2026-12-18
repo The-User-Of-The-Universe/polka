@@ -9,6 +9,7 @@ async function run() {
     fs.readFileSync(path.join(dir, "manifest.json"), "utf8"),
   );
   assert(!manifest.host_permissions && !manifest.permissions);
+  assert.deepEqual(manifest.optional_permissions, ["bookmarks"]);
   assert.equal(manifest.optional_host_permissions.length, 3);
   const context = await chromium.launchPersistentContext("", {
     channel: "chromium",
@@ -45,7 +46,7 @@ async function run() {
     );
     await page.fill("#query", "weather");
     await page.waitForTimeout(450);
-    assert.deepEqual(calls, []);
+    assert.deepEqual(calls, ["api.github.com"]);
     await page.fill("#query", "");
     // Stub the browser permission prompt and network transport for CI.
     await page.evaluate(() => {
@@ -101,6 +102,39 @@ async function run() {
       assert.deepEqual(await page.evaluate(() => recorded), []);
       await page.fill("#query", "");
     }
+    await page.evaluate(() => {
+      window.accessLog = [];
+      chrome.permissions.request = async ({ permissions }) => {
+        accessLog.push("request " + permissions);
+        return true;
+      };
+      chrome.permissions.remove = async ({ permissions }) => {
+        accessLog.push("release " + permissions);
+        return true;
+      };
+      Object.defineProperty(chrome, "bookmarks", {
+        value: {
+          getTree: async () => [{
+            children: [{
+              title: "Bar",
+              children: [
+                { title: "Docs", url: "https://docs.example/" },
+              ],
+            }],
+          }],
+        },
+      });
+    });
+    await page.click("#expand");
+    await page.click("#importBookmarks");
+    await page.click("#readBrowser");
+    await page.selectOption("#sourceFolder", { label: "Bar" });
+    await page.click("#actions .primary");
+    assert.equal(await page.textContent(".bookmarkPath"), "Bar");
+    assert.deepEqual(await page.evaluate(() => accessLog), [
+      "request bookmarks",
+      "release bookmarks",
+    ]);
     const download = await page.evaluate(async () => {
       let html;
       const previous = window.download;

@@ -27,6 +27,7 @@ manifest = {
     "version": json.loads((root / "package.json").read_text(encoding="utf8"))["version"],
     "description": "Open Polka in new tabs with optional search suggestions.",
     "chrome_url_overrides": {"newtab": "newtab/index.html"},
+    "optional_permissions": ["bookmarks"],
     "optional_host_permissions": [
         "https://suggestqueries.google.com/*",
         "https://api.bing.com/*",

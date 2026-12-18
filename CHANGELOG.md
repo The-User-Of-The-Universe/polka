@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.8
+
+- Import selected bookmark folders from the extension or an HTML export and see original paths.
+- Sort groups by local opening counts, delete a link beside the edit button and choose up to six columns.
+- Check GitHub releases daily by default with an opt-out in the notice and settings.
+
 ## 0.1.7
 
 - Optional Chrome and Edge new tab extension and per-engine search suggestions on extension and signed-in Hub pages.

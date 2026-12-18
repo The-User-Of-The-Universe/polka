@@ -65,7 +65,9 @@ async function test(browser, hosted) {
     { id: "clean-1" },
   );
   assert.equal(await p.locator("article").count(), 0);
-  assert.deepEqual(network, []);
+  assert(network.every(url =>
+    url === "https://api.github.com/repos/The-User-Of-The-Universe/polka/releases/latest"
+  ) && network.length <= 1);
   assert(await p.locator("#jsonStatus").isHidden());
   await p.click("#add");
   await p.fill("#name", "Local");

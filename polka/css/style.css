@@ -27,7 +27,7 @@ body.night {
   --wash: #28483f;
 }
 main {
-  width: min(1140px, 92%);
+  width: min(max(1140px, calc(var(--columns, 3) * 360px)), 92%);
   margin: auto;
 }
 header, nav, button, strong, .search, .row, a, .top, #actions, footer {
@@ -405,7 +405,7 @@ nav > button {
 }
 #groups {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(min(var(--columns, 3), var(--capacity, 6)), minmax(0, 1fr));
   gap: 20px;
   align-items: start;
 }
@@ -546,7 +546,29 @@ b {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-em {
+.row .removeLink:hover { color: #d64c42; }
+.sourcePath { overflow-wrap: anywhere; }
+.scrollLinks:has(.bookmarkPath) { --row-height: 5.5rem; }
+#updateNotice a, #fields output a {
+  color: var(--green);
+  font-size: 13px;
+  font-weight: 600;
+  background: var(--wash);
+  border-radius: 10px;
+  flex: none;
+  padding: 7px 10px;
+}
+#checkUpdates { margin-bottom: 6px; }
+#fields output a { margin-top: 6px; }
+#updateNotice {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  margin-bottom: 12px;
+}
+#updateNotice button { color: var(--muted); font-size: 13px; }
+em, .bookmarkPath {
   font-style: normal;
   color: var(--muted);
   font-size: 12.5px;
@@ -581,7 +603,7 @@ em {
   padding: 7px;
   opacity: 0.65;
 }
-.row .edit {
+.row .edit, .row .removeLink {
   opacity: 0;
 }
 .row:hover button, .row:focus-within button {
@@ -787,17 +809,18 @@ h2 {
 .empty button {
   margin: 18px auto;
 }
+@media (max-width: 1850px) { #groups { --capacity: 5; } }
+@media (max-width: 1540px) { #groups { --capacity: 4; } }
+@media (max-width: 1230px) { #groups { --capacity: 3; } }
 @media (max-width: 990px) {
-  #groups {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+  #groups { --capacity: 2; }
   canvas {
     width: 950px;
     right: -110px;
   }
 }
 @media (hover: none) {
-  .row .edit {
+  .row .edit, .row .removeLink {
     opacity: 0.7;
   }
 }

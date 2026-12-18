@@ -112,13 +112,14 @@ function sortable(kind, handle, container, list, item) {
     if (drag.kind === "link" && kind === "link") {
       e.stopPropagation();
       if (drag.item === item) return;
+      if (drag.list === list && current().groups.some(g => g.links === list && g.sortByUsage)) return;
       const rect = container.getBoundingClientRect();
       const downward = drag.list === list &&
         list.indexOf(drag.item) < list.indexOf(item);
       const after = e.clientY > rect.top + rect.height * (downward ? 0.4 : 0.6);
       return after ? "insertAfter" : "insertBefore";
     }
-    if (drag.kind === "link" && kind === "group" && !item.plugin) return "dropTarget";
+    if (drag.kind === "link" && kind === "group" && !item.plugin && !(item.sortByUsage && drag.list === item.links)) return "dropTarget";
     if (drag.kind === "group" && kind === "profile" && item !== current()) {
       return "dropTarget";
     }
@@ -329,7 +330,8 @@ function groupForm(g, after) {
       "<label>" + tr("rows") +
       '<input type="number" id="visibleRows" min="0" step="1" inputmode="numeric" placeholder="' +
       tr("limit") + '"  aria-describedby="rowsHint">' +
-      '<span id="rowsHint">' + tr("hint") + "</span></label>",
+      '<span id="rowsHint">' + tr("hint") + "</span></label>" +
+      '<label><input id="sortByUsage" type="checkbox">' + tr("byUsage") + "</label>",
     () => {
       const limit = $("#visibleRows").valueAsNumber || 0;
       if (!Number.isSafeInteger(limit) || limit < 0) {
@@ -347,6 +349,8 @@ function groupForm(g, after) {
       }
       if (group.demo) changes.name = group.name;
       Object.assign(group, changes);
+      if ($("#sortByUsage").checked) group.sortByUsage = true;
+      else delete group.sortByUsage;
       if (limit) group.visibleRows = limit;
       else delete group.visibleRows;
       const destination = $("#destination");
@@ -373,6 +377,7 @@ function groupForm(g, after) {
       : null,
   );
   $("#type").value = g?.type || "folder";
+  $("#sortByUsage").checked = !!g?.sortByUsage;
   $("#visibleRows").value = g?.visibleRows || "";
   if (g && state.profiles.length > 1) {
     const label = document.createElement("label");
@@ -391,6 +396,13 @@ function groupForm(g, after) {
   $("#color").selectedIndex = g?.color ??
     current().groups.length % palette.length;
 }
+function removeLink(g, l) {
+  confirmChange(tr("delLink"), displayName(l), () => {
+    const index = g.links.indexOf(l);
+    if (index >= 0) g.links.splice(index, 1);
+    commit();
+  });
+}
 function linkForm(g, l) {
   const destinations = current().groups.filter(item => !item.plugin);
   if (!destinations.length) {
@@ -399,6 +411,7 @@ function linkForm(g, l) {
   modal(
     l ? tr("editLink") : tr("newLink"),
     nameField(l) +
+      (l?.sourcePath ? '<small class="sourcePath">' + esc(l.sourcePath) + '</small>' : "") +
       "<label>" + tr("address") + '<input required id="url" placeholder="' +
       tr("urlHint") + '"  value="' +
       esc(l?.url || "") + '"></label>' +
@@ -449,20 +462,14 @@ function linkForm(g, l) {
       commit();
     },
     tr("save"),
-    l
-      ? () =>
-        confirmChange(tr("delLink"), displayName(l), () => {
-          g.links.splice(g.links.indexOf(l), 1);
-          commit();
-        })
-      : null,
+    l ? () => removeLink(g, l) : null,
   );
   $("#group").selectedIndex = Math.max(0, destinations.indexOf(g));
   $("#fav").checked = l?.fav ?? onlyFav;
   $("#newWindow").checked = l?.newWindow === true;
   $("#hideUrl").checked = l?.hideUrl === true;
   window.polkaHub?.selectHost(fields, l?.hubId);
-  const applyPosition = l ? positionControl(g.links, l) : null;
+  const applyPosition = l && !g.sortByUsage ? positionControl(g.links, l) : null;
   if (l) hidePositionOnTransfer($("#group"), destinations.indexOf(g));
 }
 function download(name, type, content) {
@@ -487,6 +494,7 @@ async function portable() {
     script.textContent = await source.text();
     policy.content = policy.content.replace("script-src 'self';", "script-src 'unsafe-inline';");
   }
+  page.querySelector("#updateNotice")?.remove();
   page.querySelector("body").style.removeProperty("--dusk");
   page.querySelector("body").classList.remove("twilight");
   page.querySelector("#clock").hidden = true;
@@ -722,6 +730,8 @@ function settings() {
         "application/json",
         JSON.stringify(state, null, 2),
       )),
+    button(tr("bookmarks"), bookmarkImport),
+    updates.settingsPanel(),
     button(tr("import"), () => $("#file").click()),
   );
   const label = document.createElement("label");
@@ -734,7 +744,18 @@ function settings() {
   select.value = themeMode();
   select.onchange = () => setTheme(select.value);
   label.append(select);
-  fields.prepend(languageSelector(), label, onlineHints.settingsControl());
+  const columnsLabel = document.createElement("label");
+  columnsLabel.textContent = tr("groupColumns");
+  const columns = document.createElement("select");
+  columns.id = "columns";
+  for (let n = 1; n <= 6; n++) columns.add(new Option(n, n));
+  columns.value = state.columns || 3;
+  columns.onchange = () => {
+    state.columns = Number(columns.value);
+    commit();
+  };
+  columnsLabel.append(columns);
+  fields.prepend(languageSelector(), label, columnsLabel, onlineHints.settingsControl());
 }
 $("#file").onchange = async (e) => {
   const f = e.target.files[0];
@@ -762,6 +783,7 @@ for (const b of document.querySelectorAll("[data-icon]")) {
 }
 $("#newlink").onclick = $("#add").onclick = () => linkForm();
 $("#newgroup").onclick = () => groupForm();
+$("#importBookmarks").onclick = bookmarkImport;
 $("#newplugin").onclick = () => plugins.editor();
 $("#close").onclick = () => dialog.close();
 $("#settings").onclick = settings;
@@ -807,3 +829,4 @@ document.addEventListener("keydown", (e) => {
   }
 });
 render();
+updates.auto();

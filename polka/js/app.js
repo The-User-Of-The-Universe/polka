@@ -17,6 +17,7 @@ const icons = {
   gear:
     "M9 3l1-1h4l1 3 2 1 3-.3 2 4-2 2v2l1.5 2-2.5 4-3-.7-1.5.8L14 22h-4l-1-2.5-2-1-2.5.5-2-4 2-2v-2L2 9l2-4 3 .6 2-1Z M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0",
   more: "M5 12h.1M12 12h.1M19 12h.1",
+  trash: "M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7",
   edit: "M4 16L16 4q2-2 4 0t0 4L8 20l-5 1zM14 6l4 4",
   server: "M3 3h18v7H3zM3 14h18v7H3zM7 6.5h1M7 17.5h1",
   home: "M3 10l9-8 9 8v11h-6v-7H9v7H3Z",
@@ -98,6 +99,9 @@ function check(data) {
   ) {
     throw Error(tr("chooseBackup"));
   }
+  if (!Number.isInteger(data.columns) || data.columns < 1 || data.columns > 6) {
+    delete data.columns;
+  }
   for (const profile of data.profiles) checkProfile(profile);
   checkCover(data.cover);
   return data;
@@ -131,6 +135,7 @@ function checkProfile(data) {
       if (typeof l.name !== "string" || typeof l.url !== "string") {
         throw Error(tr("badLink"));
       }
+      if (typeof l.sourcePath !== "string") delete l.sourcePath;
       l.url = urlOf(l.url);
       if (l.iconUrl) l.iconUrl = urlOf(l.iconUrl);
       if (!Number.isInteger(l.color) || !palette[l.color]) l.color = g.color;
@@ -321,6 +326,8 @@ systemTheme.addEventListener("change", () => {
 });
 function render() {
   setLanguage(state.language);
+  updates.notice();
+  $("main").style.setProperty("--columns", state.columns || 3);
   applyTheme();
   updateCover();
   $("#favorites").classList.toggle("selected", onlyFav);
@@ -342,7 +349,7 @@ function render() {
   for (const g of current().groups) {
     const links = g.links.filter((l) =>
       (!onlyFav || l.fav) &&
-      [displayName(g), displayName(l), l.url].some((v) =>
+      [displayName(g), displayName(l), l.url, l.sourcePath || ""].some((v) =>
         v.toLowerCase().includes(q)
       )
     );
@@ -350,6 +357,10 @@ function render() {
       !links.length && (onlyFav || !displayName(g).toLowerCase().includes(q))
     ) {
       continue;
+    }
+    if (g.sortByUsage) {
+      const counts = new Map(links.map(l => [l, usage(l.url)]));
+      links.sort((a, b) => counts.get(b) - counts.get(a));
     }
     const card = document.createElement("article");
     card.innerHTML = `<div class="top"><span>${icon(g.type, 21)}</span><h3>${
@@ -405,6 +416,13 @@ function render() {
         host.textContent = url.host;
         a.lastElementChild.append(host);
       }
+      if (l.sourcePath) {
+        const path = document.createElement("span");
+        path.className = "bookmarkPath";
+        path.title = path.textContent = l.sourcePath;
+        a.lastElementChild.append(path);
+      }
+      countOpen(a, g);
       tint(a.firstChild, l.color);
       window.polkaHub?.bind(a.lastElementChild, l.hubId);
       showFavicon(a.firstChild, l, url);
@@ -415,6 +433,12 @@ function render() {
           () => linkForm(g, l),
           "edit",
           "edit",
+        ),
+        button(
+          tr("delLink") + " " + displayName(l),
+          () => removeLink(g, l),
+          "trash",
+          "removeLink",
         ),
         button(
           l.fav ? tr("unfav") : tr("fav"),
