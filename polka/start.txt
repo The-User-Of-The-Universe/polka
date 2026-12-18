@@ -16,6 +16,10 @@
 
 **Обновления** проверяются на GitHub раз в сутки при наличии сети. Оранжевый «!» на шестерёнке означает, что вышла новая версия. Откройте настройки, чтобы перейти к релизу или отключить проверки. Установка вручную. Сначала сохраните резервную копию JSON, затем распакуйте архив в ту же папку. Если используете расширение, перезагрузите его на странице расширений без удаления.
 
+**Своя обложка без увеличения JSON**. Подготовьте WebP 1920 × 640 (3:1), желательно до 250 КБ. Оставьте левую часть спокойной под текст. Положите файл, например my-snow.webp, в папку covers рядом с polka.html и manifest.json. Используйте строчные латинские буквы, цифры, дефис или подчёркивание. Не заменяйте штатные картинки. Для распакованного расширения после добавления файла перезагрузите его на странице расширений. Нажмите значок картинки → «Картинка из папки covers» и введите только имя файла. Полка сохранит путь. Скопируйте файл в ту же папку на остальных устройствах и сохраните его при обновлении. Для переноса одним JSON выберите «Загрузить свою картинку». Такая загрузка встраивает изображение.
+
+Автосохранение и резервные копии записывают JSON без отступов. Старый файл обновится при следующем изменении данных.
+
 Чтобы сменить обложку, нажмите значок картинки на баннере и выберите миниатюру или «Загрузить свою картинку». Оставьте папку covers рядом с polka.html.
 
 Chrome и Edge. Откройте chrome://extensions или edge://extensions, включите режим разработчика, нажмите «Загрузить распакованное расширение» и выберите папку с manifest.json. Нажмите Ctrl+T (на Mac ⌘T). У расширения отдельное хранилище, перенесите закладки через резервную копию JSON. В настройках новой вкладки можно включить подсказки выбранного поисковика. Тогда он получает текст во время набора.
@@ -41,6 +45,10 @@ Settings → JSON groups autosave, backup and restore. If Chrome does not ask fo
 **Link previews on hover** are optional. Enable them in settings and grant HTTPS site access in the extension. After 800 ms Polka requests the title, description and image when available. Set the delay from 200 to 5000 ms. Standalone HTML and Hub pages depend on the target’s CORS policy. When unavailable, the preview falls back to local bookmark details.
 
 **Updates** are checked on GitHub daily when online. An orange ! on the settings icon signals a new release. Open settings to view the release or turn off checks. Installation is manual. Save a JSON backup, extract the new ZIP to the same folder and reload the extension without uninstalling it if you use it.
+
+**Keep custom covers out of JSON**. Prepare a 1920 × 640 WebP (3:1), ideally under 250 KB, with a quiet left side for text. Put it in covers next to polka.html and manifest.json. Use a unique filename such as my-snow.webp with lowercase letters, digits, hyphens or underscores. For an unpacked extension, reload it on the extensions page after adding files. Click the picture icon → Use a file in covers and enter just the filename. Polka saves the path. Copy the image to the same folder on each device and keep it when updating. For a self-contained JSON backup, choose Upload your own image to embed the picture instead.
+
+Autosave and backups write compact JSON. Previously formatted files are updated on the next data change.
 
 Click the picture icon on the banner and choose a thumbnail or Upload your own image. Keep the covers folder next to polka.html.
 

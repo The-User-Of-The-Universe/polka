@@ -11,8 +11,8 @@ if b'id="snapshot" type="application/json">{"id":"clean-1"}</script>' not in pag
     raise ValueError("Build the empty start page first")
 gallery = (source / 'polka-covers.html').read_text(encoding='utf-8')
 covers = sorted(set(re.findall(r'src="covers/([a-z0-9-]+\.webp)"', gallery)))
-if len(covers) != 13:
-    raise ValueError("Expected 13 gallery covers")
+if len(covers) != 20:
+    raise ValueError("Expected 20 gallery covers")
 # MV3 extension pages load only packaged scripts. Keep the standalone HTML intact.
 scripts = []
 def externalize(match):

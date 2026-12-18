@@ -117,6 +117,15 @@ async function run() {
     );
     assert.equal(await page.evaluate(() => document.activeElement.id), "query");
     await page.click("#changeCover");
+    await page.getByText("Use a file in covers", { exact: true }).click();
+    await page.fill("#coverFilename", "../outside.webp");
+    await page.click("#actions .primary");
+    await page.waitForSelector("#error:not(:empty)");
+    await page.fill("#coverFilename", "ski.webp");
+    await page.click("#actions .primary");
+    await page.waitForSelector('#cover[src$="/covers/ski.webp"]');
+    assert.equal(await page.evaluate(() => current().cover), "covers/ski.webp");
+    await page.click("#changeCover");
     await page.click(".coverGallery button[title=Office]");
     await page.waitForFunction(() =>
       document.querySelector("#cover").naturalWidth === 2172

@@ -111,7 +111,7 @@ function checkCover(cover) {
   if (
     cover !== undefined &&
     (typeof cover !== "string" ||
-      !artwork.has(cover) && !/^data:image\/(jpeg|webp|png);base64,[A-Za-z0-9+/]+=*$/.test(cover))
+      !isCoverPath(cover) && !/^data:image\/(jpeg|webp|png);base64,[A-Za-z0-9+/]+=*$/.test(cover))
   ) throw Error(tr("badCover"));
 }
 function checkProfile(data) {

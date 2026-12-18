@@ -135,7 +135,7 @@ const jsonSync = (() => {
     assertLocal();
     const local = raw;
     if (!local) throw Error(tr("noData"));
-    const output = JSON.stringify(JSON.parse(local), null, 2);
+    const output = JSON.stringify(JSON.parse(local));
     show("JSON · " + tr("writing"), "pending");
     const stream = await handle.createWritable();
     try {
@@ -296,7 +296,7 @@ const jsonSync = (() => {
           download(
             "polka-local.json",
             "application/json",
-            JSON.stringify(state, null, 2),
+            JSON.stringify(state),
           )),
         button(tr("disconnect"), () => {
           clearTimeout(timer);

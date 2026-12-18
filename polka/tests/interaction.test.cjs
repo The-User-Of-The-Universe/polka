@@ -57,7 +57,7 @@ async function run(engine) {
 
     await p.click("#changeCover");
     await p.waitForFunction(() =>
-      document.querySelectorAll(".coverGallery img").length === 13 &&
+      document.querySelectorAll(".coverGallery img").length === 20 &&
       [...document.querySelectorAll(".coverGallery img")].every((im) =>
         im.naturalWidth > 0
       )

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.25
+
+- Add seven covers including Alpine skiing, compact JSON files and optional local WebP references for unpacked installations.
+
 ## 0.1.24
 
 - Install Hub without sudo on minimal Debian systems without ensurepip. Recover an incomplete user environment on retry.

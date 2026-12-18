@@ -46,6 +46,9 @@ const path = require("node:path");
     await click("JSON autosave");
     await click("Create new JSON");
     await saved();
+    assert(await p.evaluate(async () =>
+      await (await (await showSaveFilePicker()).getFile()).text() === JSON.stringify(await disk())
+    ));
     const count = (await data()).profiles[0].groups[0].links.length;
     await p.click("#add");
     await p.fill("#name", "New");

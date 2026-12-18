@@ -5,6 +5,39 @@ const artwork = new Map(
     .map((key) => ["covers/" + key.slice(4) + ".webp", key]),
 );
 
+function isCoverPath(src) {
+  return /^covers\/[a-z0-9_-]{1,100}\.webp$/.test(src);
+}
+function coverUrl(src) {
+  return location.protocol === "chrome-extension:" && isCoverPath(src)
+    ? chrome.runtime.getURL(src) : src;
+}
+function chooseCoverPath() {
+  const profile = current();
+  modal(tr("coverPath"), '<label>' + tr("coverHelp") +
+    '<input id="coverFilename" placeholder="my-snow.webp" maxlength="105" required></label>',
+    async () => {
+      const input = $("#coverFilename");
+      const src = "covers/" + input.value.trim();
+      const submit = $("#actions .primary");
+      submit.disabled = true;
+      try {
+        if (!isCoverPath(src)) throw Error();
+        const img = new Image();
+        img.src = coverUrl(src);
+        await img.decode();
+        if (!dialog.open || !input.isConnected || profile !== current()) return;
+        profile.cover = src;
+        requestedPicture = undefined;
+        commit();
+      } catch {
+        if (input.isConnected) $("#error").textContent = tr("coverMissing");
+      } finally {
+        submit.disabled = false;
+      }
+    });
+  if (isCoverPath(profile.cover)) $("#coverFilename").value = profile.cover.slice(7);
+}
 let displayedPicture;
 let requestedPicture;
 let coverVersion = 0;
@@ -63,8 +96,7 @@ function updateCover() {
       image.src = fallback;
     } else show("");
   };
-  image.src = location.protocol === "chrome-extension:" && artwork.has(picture)
-    ? chrome.runtime.getURL(picture) : picture;
+  image.src = coverUrl(picture);
 }
 
 function coverGallery() {

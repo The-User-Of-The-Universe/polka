@@ -2,7 +2,7 @@
 
 A bookmark start page that works offline in your browser. No installation, account or server required.
 
-**[Download Polka with 13 covers](https://github.com/The-User-Of-The-Universe/polka/releases/latest/download/polka.zip)** · [Инструкция на русском](README.ru.md)
+**[Download Polka with 20 covers](https://github.com/The-User-Of-The-Universe/polka/releases/latest/download/polka.zip)** · [Инструкция на русском](README.ru.md)
 
 Permanent links to the latest release · [bootstrap-hub.sh](https://github.com/The-User-Of-The-Universe/polka/releases/latest/download/bootstrap-hub.sh) · [SHA-256](https://github.com/The-User-Of-The-Universe/polka/releases/latest/download/sha256sums.txt)
 
@@ -17,6 +17,10 @@ Review the list before copying. Quick selection can keep bookmarks opened in the
 **Layout and order** are adjustable. Choose 1 to 6 group columns in settings. Narrow screens fit fewer columns. In the group editor, select **Most opened in Polka first**. Clear it to restore manual order.
 
 Settings → JSON groups autosave, backup and restore. If Chrome does not ask for bookmark access after updating, reload Polka at chrome://extensions and open a fresh tab.
+
+**Keep custom covers out of JSON**. Prepare a 1920 × 640 WebP (3:1), ideally under 250 KB, with a quiet left side for text. Put it in covers next to polka.html and manifest.json. Use a unique filename such as my-snow.webp with lowercase letters, digits, hyphens or underscores. For an unpacked extension, reload it on the extensions page after adding files. Click the picture icon → Use a file in covers and enter just the filename. Polka saves the path. Copy the image to the same folder on each device and keep it when updating. For a self-contained JSON backup, choose Upload your own image to embed the picture instead.
+
+Autosave and backups write compact JSON. Previously formatted files are updated on the next data change.
 
 **Link previews on hover** are optional. Enable them in settings and grant HTTPS site access in the extension. After 800 ms Polka requests the title, description and image when available. Set the delay from 200 to 5000 ms. Standalone HTML and Hub pages depend on the target’s CORS policy. When unavailable, the preview falls back to local bookmark details.
 

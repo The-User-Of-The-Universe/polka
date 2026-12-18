@@ -550,6 +550,9 @@ function coverSettings() {
     tr("panorama", esc(displayName(current()))),
   );
   fields.append(button(tr("chooseImage"), () => $("#picture").click()));
+  if (["file:", "chrome-extension:", "moz-extension:"].includes(location.protocol)) {
+    fields.append(button(tr("coverPath"), chooseCoverPath));
+  }
   coverGallery();
   if (activeCover()) {
     fields.append(button(tr("mountains"), () => {
@@ -737,7 +740,7 @@ function jsonMenu() {
       download(
         "polka.json",
         "application/json",
-        JSON.stringify(state, null, 2),
+        JSON.stringify(state),
       )),
     button(tr("import"), () => $("#file").click()),
   );
