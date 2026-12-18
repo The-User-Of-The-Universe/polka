@@ -21,12 +21,20 @@ def externalize(match):
 
 tab = re.sub(r'<script>(.*?)</script>', externalize, page.decode("utf-8"), flags=re.S)
 tab = tab.replace("script-src 'unsafe-inline'", "script-src 'self'").replace("connect-src https:", "connect-src 'self' https:")
+icons = {str(n): f"icons/{n}.png" for n in (16, 24, 32, 48, 128)}
 manifest = {
     "manifest_version": 3,
     "name": "Polka",
     "version": json.loads((root / "package.json").read_text(encoding="utf8"))["version"],
     "description": "Open Polka in new tabs with optional search suggestions.",
     "chrome_url_overrides": {"newtab": "newtab/index.html"},
+    "icons": icons,
+    "action": {
+        "default_title": "Save to Polka",
+        "default_icon": icons,
+        "default_popup": "newtab/save.html",
+    },
+    "permissions": ["activeTab"],
     "optional_permissions": ["bookmarks"],
     "optional_host_permissions": [
         "https://suggestqueries.google.com/*",
@@ -42,6 +50,11 @@ with ZipFile(output / 'polka.zip', 'w', ZIP_DEFLATED) as archive:
     archive.writestr("newtab/index.html", tab)
     archive.writestr("newtab/import.html", tab)
     archive.writestr("newtab/app.js", "\n;\n".join(scripts))
+    for icon in icons.values():
+        archive.write(source / icon, icon)
+    popup = tab.replace("<body>", '<body class="quickSave">', 1)
+    archive.writestr("newtab/save.html", popup + '<script src="quick-save.js"></script>')
+    archive.write(source / "js/quick-save.js", "newtab/quick-save.js")
     archive.write(source / 'start.txt', 'start.txt')
     archive.writestr('covers/gallery.html', gallery.replace('"covers/', '"'))
     for name in covers:

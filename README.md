@@ -27,6 +27,8 @@ Settings → JSON groups autosave, backup and restore. If Chrome does not ask fo
 3. Turn on **Developer mode**, click **Load unpacked** and select the folder containing both `manifest.json` and `polka.html`. Keep that folder in place.
 4. Press **Ctrl+T** (**⌘T** on Mac). Confirm the new tab change if prompted. Use **Settings → JSON → Restore from JSON** if needed. Restoring replaces existing data after confirmation.
 
+**Save the current page.** Pin Polka to the browser toolbar from the extensions menu. On an HTTP or HTTPS page, click Polka, review the title, select a profile and group, then click Save. You can create a group here. Saving to another profile keeps the dashboard on your current profile.
+
 **Search suggestions** are off by default. On the new tab, select Google, Bing or Yandex in Polka’s search box, open Settings and enable suggestions for that engine. Approve the browser permission. Starting at two characters, text is sent to that provider before you press Enter. Each engine has its own opt-in.
 
 A local HTML file offers bookmark suggestions. Signed-in users on the hosted Hub page can enable suggestions through the Hub. Local matches remain available when the provider is offline.

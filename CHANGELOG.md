@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.11
+
+- Add a toolbar icon and a Save to Polka popup with profile selection, group creation, favorites and duplicate detection.
+- Update open dashboards and connected JSON backups after saving from the toolbar.
+
 ## 0.1.10
 
 - Show the exact insertion point when dragging groups, including gaps and single-column layouts.

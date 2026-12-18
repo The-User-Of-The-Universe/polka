@@ -16,7 +16,9 @@ for (const [key, values] of Object.entries(messages)) {
 const share = argv.includes("--share");
 const snapshot = JSON.stringify({ id: share ? "clean-1" : "main" });
 const demoSource = share ? "const demos = [];" : read("js/demos.js");
+const favicon = readFileSync(new URL("icons/32.png", import.meta.url)).toString("base64");
 const doc = read("template.html")
+  .replace("<title>", '<link rel="icon" href="data:image/png;base64,' + favicon + '">\n<title>')
   .replace(
     "default-src 'self';",
     "default-src 'none'; script-src 'unsafe-inline'; img-src 'self' data: https: http:;",

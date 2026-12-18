@@ -858,8 +858,24 @@ document.addEventListener("keydown", (e) => {
     $("#query").focus();
   }
 });
-render();
-updates.auto();
+if (!quickSave) {
+  render();
+  updates.auto();
+  if (onlineHints.extension) {
+    // A toolbar save updates open dashboards without replacing an edit in progress.
+    window.addEventListener("storage", (event) => {
+      if (event.key !== key || !event.newValue || storageInvalid ||
+          event.oldValue !== raw || dialog.open || drag) return;
+      try {
+        state = check(JSON.parse(event.newValue));
+        raw = event.newValue;
+        render();
+      } catch {
+        warn(tr("reload"));
+      }
+    });
+  }
+}
 if (onlineHints.extension && location.pathname === "/newtab/import.html") {
   bookmarkImport();
   dialog.addEventListener("close", () => {

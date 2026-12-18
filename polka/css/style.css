@@ -697,6 +697,40 @@ dialog {
   background: var(--paper);
   color: var(--ink);
 }
+body.quickSave { width: 360px; background: var(--paper); }
+.quickSave main { display: none; }
+.quickSave dialog {
+  position: static;
+  width: 100%;
+  max-width: none;
+  max-height: none;
+  padding: 18px 20px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.quickSave dialog header { gap: 10px; margin-bottom: 12px; }
+.quickSave dialog header::before {
+  content: "";
+  background: url("../icons/32.png") center / contain no-repeat;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+}
+.quickSave h2 { font-size: 19px; margin-right: auto; }
+.quickSave #fields { gap: 10px; }
+.quickSave .pageAddress {
+  font-size: 13px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background: var(--wash);
+  border-radius: 8px;
+  padding: 7px 10px;
+}
+.quickSave #actions .primary { width: 100%; }
+.quickSave #error:empty { margin: 12px 0 0; }
+.quickSave button:disabled { opacity: .55; cursor: default; }
 dialog::backdrop {
   background: #10292166;
   backdrop-filter: blur(4px);

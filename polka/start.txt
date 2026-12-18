@@ -16,6 +16,8 @@
 
 Chrome и Edge. Откройте chrome://extensions или edge://extensions, включите режим разработчика, нажмите «Загрузить распакованное расширение» и выберите папку с manifest.json. Нажмите Ctrl+T (на Mac ⌘T). У расширения отдельное хранилище, перенесите закладки через резервную копию JSON. В настройках новой вкладки можно включить подсказки выбранного поисковика. Тогда он получает текст во время набора.
 
+Сохранить текущую страницу. В меню расширений закрепите Полку на панели браузера. На странице HTTP или HTTPS нажмите значок Полки, проверьте название, выберите профиль и группу и нажмите «Сохранить». Новую группу можно создать сразу. Выбор профиля в этом окне не переключает профиль на стартовой странице.
+
 Закладки сохраняются в этом браузере. Перед переносом или обновлением сохраните резервную копию JSON через настройки.
 
 POLKA - QUICK START
@@ -35,5 +37,7 @@ Settings → JSON groups autosave, backup and restore. If Chrome does not ask fo
 Click the picture icon on the banner and choose a thumbnail or Upload your own image. Keep the covers folder next to polka.html.
 
 Chrome and Edge. Open chrome://extensions or edge://extensions, enable Developer mode, click Load unpacked and select the folder containing manifest.json. Press Ctrl+T (⌘T on Mac). Transfer bookmarks via JSON backup because the extension has separate storage. Optional search suggestions send text to the selected provider as you type.
+
+Save the current page. Pin Polka to the browser toolbar from the extensions menu. On an HTTP or HTTPS page, click Polka, review the title, select a profile and group, then click Save. You can create a group here. Saving to another profile keeps the dashboard on your current profile.
 
 Bookmarks stay in this browser. Export a JSON backup in Settings before moving or updating the page.

@@ -2,7 +2,9 @@
 const jsonSync = (() => {
   const supported = !!(window.showSaveFilePicker && window.showOpenFilePicker &&
     navigator.locks && window.indexedDB);
-  const id = location.pathname + "|" + key;
+  // All extension entry points use the original dashboard binding.
+  const path = location.protocol === "chrome-extension:" ? "/newtab/index.html" : location.pathname;
+  const id = path + "|" + key;
   const mode = { mode: "readwrite" };
   const types = [{
     description: "Polka JSON",
@@ -333,5 +335,10 @@ const jsonSync = (() => {
     });
     setInterval(poll, 30000);
   }
-  return { settings, footer, changed, pause };
+  async function flush() {
+    clearTimeout(timer);
+    if (record && !blocked) await enqueue(sync);
+    return level === "error" ? status : "";
+  }
+  return { settings, footer, changed, pause, ready: () => running, flush };
 })();

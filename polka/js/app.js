@@ -61,6 +61,7 @@ const palette = [
   "#247dba",
   "#6f8441",
 ];
+const quickSave = document.body.classList.contains("quickSave");
 const embedded = JSON.parse($("#snapshot").textContent);
 const key = "polka.v1." + embedded.id;
 const dialog = $("dialog"), fields = $("#fields"), actions = $("#actions");
@@ -297,6 +298,7 @@ function applyTheme() {
   if (twilight) body.style.setProperty("--dusk", String(mix));
   else body.style.removeProperty("--dusk");
   document.documentElement.style.colorScheme = night ? "dark" : "light";
+  if (quickSave) return;
   // Blend the two cached landscapes without regenerating the grain each minute.
   const dusk = $("#dusk");
   dusk.hidden = !twilight || !!displayedPicture;
@@ -325,6 +327,7 @@ systemTheme.addEventListener("change", () => {
   if (themeMode() === "auto") applyTheme();
 });
 function render() {
+  if (quickSave) return;
   setLanguage(state.language);
   updates.notice();
   $("main").style.setProperty("--columns", state.columns || 3);

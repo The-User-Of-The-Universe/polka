@@ -16,6 +16,8 @@ Optional JSON autosave stores a file handle and fingerprints in IndexedDB. The f
 
 The custom greeting, clock preference and daylight settings, including the selected city or coordinates, use a separate localStorage key. They are excluded from HTML snapshots and JSON backups. The daylight calculation runs locally without location permissions or network requests. Disabling the daylight theme keeps the location for later use.
 
+The toolbar action uses temporary activeTab access when you invoke it. The popup reads the current page title and URL and saves a copy to the selected group only after you click Save. The URL may include query parameters and fragments. Connected JSON backups include the new link. The extension does not inject code into the page or request access to all tabs.
+
 The Chrome and Edge extension requests optional bookmark access when you choose browser import. It reads the folder tree locally and releases the permission after reading. Polka only copies HTTP and HTTPS links from your selection and includes the original folder paths in backups. It never changes browser bookmarks or reads browsing history. Counts of clicks in Polka are stored locally by URL hash, shared across profiles in this instance and excluded from backups.
 
 ## Network activity

@@ -131,6 +131,7 @@ const updates = (() => {
     panel.append(result);
     return panel;
   }
+  if (quickSave) return {};
   setInterval(auto, 3600000);
   window.addEventListener("online", auto);
   window.addEventListener("storage", (e) => {

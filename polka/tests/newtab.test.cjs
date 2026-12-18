@@ -3,12 +3,85 @@ const assert = require("node:assert/strict");
 const path = require("node:path");
 const fs = require("node:fs");
 
+// Exercise the packaged popup and its real extension storage. Only the active
+// tab result and native disk chooser are replaced with deterministic fixtures.
+async function testQuickSave(context, page, manifest) {
+  const target = await page.evaluate(
+    (file) => chrome.runtime.getURL(file),
+    manifest.action.default_popup,
+  );
+  await page.evaluate(() => {
+    window.showSaveFilePicker = async () =>
+      (await navigator.storage.getDirectory()).getFileHandle("test.json", {
+        create: true,
+      });
+    window.testBackup = async () =>
+      JSON.parse(await (await (await showSaveFilePicker()).getFile()).text());
+  });
+  await page.click("#expand");
+  await page.click("#newprofile");
+  await page.fill("#name", "Projects");
+  await page.click("#actions .primary");
+  await page.click("#settings");
+  await page.click("#jsonMenu summary");
+  await page.getByText("JSON autosave", { exact: true }).click();
+  await page.getByText("Create new JSON", { exact: true }).click();
+  await page.waitForSelector('#jsonStatus[data-level="ok"]:visible');
+
+  async function open(url) {
+    const p = await context.newPage();
+    p.setDefaultTimeout(5000);
+    await p.addInitScript((url) => {
+      chrome.tabs.query = async (opts) =>
+        opts.active && opts.currentWindow ? [{ url, title: "Test page" }] : [];
+    }, url);
+    await p.goto(target);
+    await p.waitForSelector("#fields:not(:empty)");
+    return p;
+  }
+  const url = "https://example.org/path?q=1#section";
+  const first = await open(url);
+  assert.equal(await first.inputValue("#quickProfile"), "1");
+  assert.equal(await first.inputValue("#name"), "Test page");
+  await first.fill("#name", "Quick test");
+  await first.fill("#groupName", "Library");
+  await first.check("#fav");
+  await first.click("#actions .primary");
+  await page.waitForSelector(".row .on");
+  assert.equal(await page.getAttribute(".row a", "href"), url);
+  await page.waitForFunction(async () =>
+    (await testBackup()).profiles[1].groups[0]?.links[0]?.name === "Quick test"
+  );
+  const second = await open(url);
+  assert(await second.isDisabled("#actions .primary"));
+  await second.selectOption("#quickProfile", "0");
+  await second.selectOption("#quickGroup", { label: "Bar" });
+  await second.click("#actions .primary");
+  await page.waitForFunction(async () =>
+    (await testBackup()).profiles[0].groups[0].links.length === 2
+  );
+  assert.equal(await page.evaluate(() => state.active), 1);
+  const blocked = await open("chrome://settings/");
+  assert.equal(await blocked.locator("#actions button").count(), 0);
+  await blocked.close();
+  console.log(
+    "Toolbar popup, profile, group, duplicate prevention and JSON PASS",
+  );
+}
+
 async function run() {
   const dir = path.resolve(process.argv[2]);
   const manifest = JSON.parse(
     fs.readFileSync(path.join(dir, "manifest.json"), "utf8"),
   );
-  assert(!manifest.host_permissions && !manifest.permissions);
+  assert(!manifest.host_permissions);
+  assert.deepEqual(manifest.permissions, ["activeTab"]);
+  assert.equal(manifest.action.default_popup, "newtab/save.html");
+  for (const size of [16, 24, 32, 48, 128]) {
+    const png = fs.readFileSync(path.join(dir, manifest.action.default_icon[size]));
+    assert.equal(png.readUInt32BE(16), size);
+    assert.equal(png.readUInt32BE(20), size);
+  }
   assert.deepEqual(manifest.optional_permissions, ["bookmarks"]);
   assert.equal(manifest.optional_host_permissions.length, 3);
   const context = await chromium.launchPersistentContext("", {
@@ -160,6 +233,7 @@ async function run() {
         !html.includes('<script src="app.js"');
     });
     assert(download);
+    await testQuickSave(context, page, manifest);
     assert.deepEqual(errors, []);
     console.log("New tab, cover, suggestions, consent and export PASS");
   } finally {

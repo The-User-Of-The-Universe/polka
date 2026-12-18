@@ -22,6 +22,7 @@ playwright-report/
 !polka/examples/stocks-offline.json
 *.png
 !docs/preview.png
+!polka/icons/*.png
 *.webp
 *.jpg
 *.jpeg

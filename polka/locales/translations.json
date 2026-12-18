@@ -1,4 +1,8 @@
 {
+  "savePage": ["Добавить на Полку", "Save to Polka", "In Polka speichern", "Ajouter à Polka", "Salva in Polka", "Guardar en Polka", "保存到 Polka"],
+  "pageSaved": ["Ссылка сохранена", "Link saved", "Link gespeichert", "Lien enregistré", "Link salvato", "Enlace guardado", "链接已保存"],
+  "alreadyThere": ["Эта ссылка уже есть в группе.", "This link is already in this group.", "Dieser Link ist bereits in der Gruppe.", "Ce lien figure déjà dans ce groupe.", "Il link è già nel gruppo.", "El enlace ya está en el grupo.", "该分组已包含此链接。"],
+  "pageUnavailable": ["Откройте страницу HTTP или HTTPS и нажмите на значок Полки.", "Open an HTTP or HTTPS page and click the Polka icon.", "Öffne eine HTTP- oder HTTPS-Seite und klicke auf das Polka-Symbol.", "Ouvrez une page HTTP ou HTTPS et cliquez sur l’icône Polka.", "Apri una pagina HTTP o HTTPS e fai clic sull’icona di Polka.", "Abre una página HTTP o HTTPS y pulsa el icono de Polka.", "请打开 HTTP 或 HTTPS 网页并点击 Polka 图标。"],
   "bookmarkWaiting": ["Ожидаем разрешение браузера…", "Waiting for browser permission…", "Warte auf Berechtigung…", "En attente de l’autorisation…", "In attesa del permesso…", "Esperando permiso…", "正在等待浏览器授权…"],
   "bookmarkAccess": ["Не получен доступ к закладкам.", "Bookmark access was not granted.", "Kein Zugriff auf Lesezeichen.", "Accès aux favoris refusé.", "Accesso ai preferiti non concesso.", "Sin acceso a los marcadores.", "未获得书签访问权限。"],
   "bookmarkRead": ["Ошибка чтения папок.", "Could not read folders.", "Ordner konnten nicht gelesen werden.", "Lecture des dossiers impossible.", "Impossibile leggere le cartelle.", "No se pudieron leer las carpetas.", "无法读取文件夹。"],
