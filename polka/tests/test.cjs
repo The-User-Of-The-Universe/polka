@@ -140,6 +140,26 @@ const { chromium } = require("playwright"),
       p.press("#query", "Enter"),
     ]);
     await open("polka.html");
+    await p.click("#settings");
+    assert.equal(await p.isChecked("#ctrlOpen"), false);
+    await p.check("#ctrlOpen");
+    await p.click("#close");
+    await p.reload();
+    await p.selectOption("#engine", "bing");
+    await p.fill("#query", "Proxmox");
+    assert(await p.isVisible("#suggestions kbd"));
+    assert.equal(await p.textContent("#suggestions kbd"), "Ctrl+Enter");
+    await Promise.all([
+      p.waitForURL("https://www.bing.com/search?q=Proxmox"),
+      p.press("#query", "Enter"),
+    ]);
+    await open("polka.html");
+    await p.fill("#query", "Proxmox");
+    await Promise.all([
+      p.waitForURL("https://192.168.1.10:8006/"),
+      p.press("#query", "Control+Enter"),
+    ]);
+    await open("polka.html");
     const phrase = "Где найти C++ & C#? 100%";
     await p.fill("#query", phrase);
     assert.equal(await p.locator("article a").count(), 0);
@@ -159,7 +179,7 @@ const { chromium } = require("playwright"),
       await open("polka.html");
       assert.equal(await p.inputValue("#engine"), engine);
     }
-    assert.equal(searches.length, 4);
+    assert.equal(searches.length, 6);
     if (process.argv.includes("--webkit")) {
       console.log(
         "WebKit search PASS",
@@ -390,6 +410,12 @@ const { chromium } = require("playwright"),
     assert.deepEqual(await titles(), ["Проекты", "Test"]);
     await cards.last().locator(".top").dragTo(tabs.first());
     assert.deepEqual(await urls(0), sample);
+    // Dropping just after the first profile keeps the second in place.
+    const firstTab = await tabs.first().boundingBox();
+    await tabs.last().dragTo(tabs.first(), {
+      targetPosition: { x: firstTab.width - 2, y: 14 },
+    });
+    assert.deepEqual(await tabs.allTextContents(), ["Main", "Рабочий"]);
     await tabs.last().dragTo(tabs.first());
     await p.reload();
     assert.deepEqual(await tabs.allTextContents(), ["Рабочий", "Main"]);

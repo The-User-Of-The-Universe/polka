@@ -108,33 +108,26 @@ function sortable(kind, handle, container, list, item) {
   // Group drags over a link bubble to its card. Link drops belong to the row.
   function placement(e) {
     if (!drag) return;
-    if (kind === "link" && drag.kind !== "link") return;
-    if (drag.kind === "group" && kind === "group") {
+    if (drag.kind === kind) {
+      if (kind === "link") {
+        e.stopPropagation();
+        if (drag.list === list && current().groups.some(g => g.links === list && g.sortByUsage)) return;
+      }
       if (drag.item === item) return;
-      const rect = container.getBoundingClientRect();
-      const stacked = rect.width > container.parentElement.clientWidth / 2;
-      const position = stacked
+      // The active tab has an extra pencil button after its label.
+      const rect = (kind === "profile" ? handle : container).getBoundingClientRect();
+      const vertical = kind === "link" ||
+        (kind === "group" && rect.width > container.parentElement.clientWidth / 2);
+      const position = vertical
         ? (e.clientY - rect.top) / rect.height
         : (e.clientX - rect.left) / rect.width;
-      // Match the link drag behavior at the center of the card.
-      const forward = list.indexOf(drag.item) < list.indexOf(item);
+      const forward = drag.list === list && list.indexOf(drag.item) < list.indexOf(item);
       return position > (forward ? 0.4 : 0.6) ? "insertAfter" : "insertBefore";
-    }
-    if (drag.kind === "link" && kind === "link") {
-      e.stopPropagation();
-      if (drag.item === item) return;
-      if (drag.list === list && current().groups.some(g => g.links === list && g.sortByUsage)) return;
-      const rect = container.getBoundingClientRect();
-      const downward = drag.list === list &&
-        list.indexOf(drag.item) < list.indexOf(item);
-      const after = e.clientY > rect.top + rect.height * (downward ? 0.4 : 0.6);
-      return after ? "insertAfter" : "insertBefore";
     }
     if (drag.kind === "link" && kind === "group" && !item.plugin && !(item.sortByUsage && drag.list === item.links)) return "dropTarget";
     if (drag.kind === "group" && kind === "profile" && item !== current()) {
       return "dropTarget";
     }
-    if (drag.list === list && drag.item !== item) return "dropTarget";
   }
   container.ondragover = (e) => {
     const mark = placement(e);
@@ -166,17 +159,15 @@ function sortable(kind, handle, container, list, item) {
     if (source.kind === "group" && kind === "profile") {
       return sendGroup(source.item, item);
     }
-    if (source.kind === "link" || source.kind === "group") {
-      const appendLink = source.kind === "link" && kind === "group";
-      const target = appendLink ? item.links : list;
-      let index = appendLink
-        ? target.length
-        : list.indexOf(item) + Number(mark === "insertAfter");
-      if (source.list === target) {
-        if (target.indexOf(source.item) < index) index--;
-        moveItem(target, source.item, index);
-      } else transfer(source.list, source.item, target, index);
-    } else moveItem(list, source.item, list.indexOf(item));
+    const appendLink = source.kind === "link" && kind === "group";
+    const target = appendLink ? item.links : list;
+    let index = appendLink
+      ? target.length
+      : list.indexOf(item) + Number(mark === "insertAfter");
+    if (source.list === target) {
+      if (target.indexOf(source.item) < index) index--;
+      moveItem(target, source.item, index);
+    } else transfer(source.list, source.item, target, index);
     commit();
   };
 }
@@ -511,6 +502,7 @@ async function portable() {
     policy.content = policy.content.replace("script-src 'self';", "script-src 'unsafe-inline';");
   }
   page.querySelector("#updateNotice")?.remove();
+  page.querySelector(".searchDock").classList.remove("pinned");
   page.querySelector("body").style.removeProperty("--dusk");
   page.querySelector("body").classList.remove("twilight");
   page.querySelector("#clock").hidden = true;
@@ -785,7 +777,7 @@ function settings() {
     commit();
   };
   columnsLabel.append(columns);
-  fields.prepend(languageSelector(), label, columnsLabel, onlineHints.settingsControl());
+  fields.prepend(languageSelector(), label, columnsLabel, shortcutSetting(), onlineHints.settingsControl());
 }
 $("#file").onchange = async (e) => {
   const f = e.target.files[0];
@@ -861,6 +853,12 @@ document.addEventListener("keydown", (e) => {
 if (!quickSave) {
   render();
   updates.auto();
+  // The first pixel slips above the viewport when the search bar sticks.
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver(([entry]) => {
+      entry.target.classList.toggle("pinned", entry.boundingClientRect.top < 0);
+    }, { threshold: 1 }).observe($(".searchDock"));
+  }
   if (location.pathname !== "/newtab/import.html") {
     const focusSearch = () => {
       if (!dialog.open && document.activeElement === document.body) {

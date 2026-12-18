@@ -137,6 +137,32 @@ const onlineHints = (() => {
   }
   return { request, cancel, settingsControl, extension };
 })();
+function shortcutSetting() {
+  const box = document.createElement("div");
+  box.className = "hintSettings";
+  box.innerHTML = '<label><input type="checkbox" id="ctrlOpen">' +
+    tr("ctrlOpen") + "</label><p></p>";
+  const input = box.querySelector("input");
+  input.checked = state.ctrlOpen === true;
+  function describe() {
+    box.querySelector("p").textContent = tr(input.checked ? "ctrlHint" : "searchHint");
+  }
+  describe();
+  input.onchange = () => {
+    try {
+      const next = { ...state, ctrlOpen: input.checked };
+      saveLocal(next);
+      state = next;
+      jsonSync.changed();
+      describe();
+      render();
+    } catch (err) {
+      input.checked = state.ctrlOpen === true;
+      $("#error").textContent = err.message;
+    }
+  };
+  return box;
+}
 const suggest = (() => {
   const field = $("#query"), list = $("#suggestions");
   let selected = -1;
@@ -148,7 +174,16 @@ const suggest = (() => {
     list.hidden = true;
     list.replaceChildren();
   };
+  // Compare every filtered row, even beyond the five displayed suggestions.
+  function uniqueLink(links) {
+    const first = links[0];
+    for (const link of links) {
+      if (link.href !== first.href) return null;
+    }
+    return first;
+  }
   function open() {
+    field.setAttribute("aria-label", tr(state.ctrlOpen === true ? "ctrlHint" : "searchHint"));
     close();
     const q = field.value.trim();
     if (!q || document.activeElement !== field) return;
@@ -182,11 +217,18 @@ const suggest = (() => {
       };
       list.append(item);
     };
-    for (const link of document.querySelectorAll("#groups .row > a")) {
+    const links = document.querySelectorAll("#groups .row > a");
+    const single = uniqueLink(links);
+    for (const link of links) {
       if (list.childElementCount >= 5) break;
       const name = link.querySelector("b")?.firstChild?.textContent;
       if (name) {
         add(name, link.querySelector("em")?.textContent || "", "globe", link);
+        if (link === single) {
+          const keycap = document.createElement("kbd");
+          keycap.textContent = state.ctrlOpen === true ? "Ctrl+Enter" : "Enter";
+          list.lastElementChild.append(keycap);
+        }
       }
     }
     const provider = $("#engine").selectedOptions[0].textContent;
@@ -220,13 +262,11 @@ const suggest = (() => {
       e.preventDefault();
       if (selected >= 0) return list.children[selected].click();
       if (!field.value.trim()) return;
-      // Include scrolled rows beyond the five suggestions. Repeated copies
-      // of the same destination count once. Use the first copy's link options.
-      const links = document.querySelectorAll("#groups .row > a");
-      const first = links[0];
-      if (first && Array.from(links).every(link => link.href === first.href)) {
+      if (state.ctrlOpen === true && !e.ctrlKey) return searchWeb();
+      const single = uniqueLink(document.querySelectorAll("#groups .row > a"));
+      if (single) {
         close();
-        first.click();
+        single.click();
       } else searchWeb();
       return;
     }

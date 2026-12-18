@@ -32,6 +32,29 @@ async function run(engine) {
     const file =
       pathToFileURL(path.resolve(__dirname, "../../build/polka.html")).href;
     await p.goto(file);
+    await p.evaluate(() => {
+      current().groups.push(...Array.from({ length: 15 }, () =>
+        structuredClone(current().groups[0])
+      ));
+      render();
+    });
+    for (const width of [1200, 390]) {
+      await p.setViewportSize({ width, height: 820 });
+      await p.evaluate(() => window.scrollTo(0, 650));
+      await p.waitForSelector(".searchDock.pinned");
+      const bounds = await p.locator(".search").boundingBox();
+      assert(bounds.y >= 0 && bounds.y < 15 && bounds.x + bounds.width <= width);
+      await p.mouse.click(bounds.x + 65, bounds.y + bounds.height / 2);
+      await p.keyboard.type("Proxmox");
+      await p.waitForSelector("#suggestions [role=option]");
+      assert(await p.evaluate(() => window.scrollY > 400));
+      await p.fill("#query", "");
+      await p.evaluate(() => window.scrollTo(0, 0));
+      await p.waitForSelector(".searchDock.pinned", { state: "detached" });
+    }
+    await p.setViewportSize({ width: 1200, height: 820 });
+    await p.reload();
+
     await p.click("#changeCover");
     await p.waitForFunction(() =>
       document.querySelectorAll(".coverGallery img").length === 13 &&

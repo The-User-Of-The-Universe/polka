@@ -26,7 +26,11 @@ body.night {
   --green: #96d8bc;
   --wash: #28483f;
 }
+nav button, #groups :is(a, button) { scroll-margin-top: 78px; }
 main {
+  --search-height: 51px;
+  --hero-bottom: 37px;
+  --hero-inset: 4%;
   width: min(max(1140px, calc(var(--columns, 3) * 360px)), 92%);
   margin: auto;
 }
@@ -84,7 +88,7 @@ svg {
   position: relative;
   isolation: isolate;
   border-radius: 23px;
-  padding: 37px 4%;
+  padding: 37px var(--hero-inset) calc(var(--hero-bottom) + var(--search-height));
   background: #edf3ed;
 }
 .night #hero {
@@ -220,7 +224,7 @@ h1 {
   padding: 0 14px 0 18px;
   gap: 12px;
   border-radius: 13px;
-  height: 51px;
+  height: var(--search-height);
   background: var(--paper);
   color: var(--muted);
   box-shadow: 0 2px 8px #183c3010;
@@ -257,7 +261,7 @@ h1 {
   border-left: 1px solid var(--line);
   padding: 5px 19px 5px 10px;
 }
-#webSearch[hidden], .search:has(#webSearch:not([hidden])) kbd {
+#webSearch[hidden], .search:has(#webSearch:not([hidden])) > kbd {
   display: none;
 }
 #webSearch {
@@ -290,7 +294,7 @@ kbd {
   background: var(--bg);
 }
 nav {
-  margin: 27px 0 21px;
+  margin: calc(17px + var(--hero-bottom)) 0 21px;
   gap: 6px;
 }
 nav button {
@@ -327,6 +331,26 @@ nav button {
   max-width: 100%;
   border-bottom: 2px solid transparent;
 }
+.profiles:has(> .dragging) > div:not(.dragging) {
+  position: relative;
+}
+.profiles:has(> .dragging) > div:not(.dragging)::before {
+  content: "";
+  position: absolute;
+  inset: 0 -2px;
+  z-index: 1;
+}
+.profiles > :is(.insertBefore, .insertAfter)::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  inset-block: 2px;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--green);
+}
+.profiles > .insertBefore::after { left: -3.5px; }
+.profiles > .insertAfter::after { right: -3.5px; }
 .profiles .active {
   border-color: var(--green);
 }
@@ -383,7 +407,7 @@ nav > button {
 }
 .menu {
   position: absolute;
-  z-index: 3;
+  z-index: 4;
   top: calc(100% + 6px);
   right: 0;
   padding: 5px;
@@ -940,9 +964,12 @@ h2 {
     right: -75px;
     mask-image: linear-gradient(to right, transparent 42%, black 74%);
   }
-  #hero {
-    padding: 22px 16px 16px;
+  main {
+    --search-height: 46px;
+    --hero-bottom: 16px;
+    --hero-inset: 16px;
   }
+  #hero { padding-top: 22px; }
   h1 {
     font-size: 31px;
     margin: 5px 0 30px;
@@ -951,7 +978,6 @@ h2 {
     font-size: 12px;
   }
   .search {
-    height: 46px;
     gap: 6px;
     padding-left: 10px;
   }
@@ -962,7 +988,7 @@ h2 {
     font-size: 13px;
     padding-left: 6px;
   }
-  kbd {
+  .search > kbd {
     display: none;
   }
 }
@@ -1032,8 +1058,20 @@ dialog:has(.coverGallery) { width:min(860px, 94vw); max-height:90vh; }
   .coverGallery {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
   dialog:has(.coverGallery) {padding:16px}
 }
+/* Overlap the cover at rest, then stick within main instead of the banner. */
+.searchDock {
+  position: sticky;
+  top: -1px;
+  z-index: 3;
+  margin-top: calc(-11px - var(--search-height) - var(--hero-bottom));
+  padding: 11px var(--hero-inset) 10px;
+}
+.searchDock.pinned {
+  background: var(--bg);
+  box-shadow: 0 6px 10px -9px #132c2450;
+  border-radius: 0 0 14px 14px;
+}
 .search {position:relative}
-#hero:has(#suggestions:not([hidden])) {z-index:2}
 #suggestions {
   position:absolute; top:calc(100% + 7px); left:0; right:0;
   max-height:min(310px,43vh); overflow:auto; padding:6px;
@@ -1051,6 +1089,18 @@ dialog:has(.coverGallery) { width:min(860px, 94vw); max-height:90vh; }
 #suggestions small {color:var(--muted); margin-left:auto;max-width:45%}
 #suggestions [role="option"]:last-child:not(:only-child) {border-top:1px solid var(--line)}
 
+#suggestions kbd {
+  flex: none;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 2px 5px;
+  font: 12px system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--muted);
+}
+@media (max-width: 520px) {
+  #suggestions kbd { display: none; }
+}
 .hintSettings {padding:12px; border-radius:12px; background:var(--bg)}
 #fields .hintSettings label {display:flex;align-items:center;gap:8px}
 .hintSettings input {accent-color:var(--green)}
