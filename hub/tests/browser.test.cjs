@@ -146,8 +146,11 @@ async function test(engine) {
       const r = await fetch("/api/v1/status");
       return (await r.json()).hosts[0].checked > previous;
     }, h.checked);
-    await click("Refresh");
-    await p.locator(".hubFlag.online").waitFor();
+    // Wait for the UI to consume the new sample, not just the API.
+    await p.waitForFunction(() =>
+      document.querySelector(".hubFlag.online") &&
+      !document.querySelector(".hubCard > button:disabled")
+    );
     await p.click("#add");
     await p.fill("#name", "Test group");
     await save();
@@ -155,7 +158,7 @@ async function test(engine) {
     await p.fill("#url", "https://example.org/");
     await p.selectOption("#hubHost", h.id);
     await save();
-    assert.match(await p.innerText(".hubMetric"), /CPU 24%/);
+    await p.locator(".hubMetric").filter({ hasText: /CPU 24%/ }).waitFor();
     await p.reload();
     await p.waitForSelector(".hubMetric");
     if (process.env.HUB_SCREEN) {

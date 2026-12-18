@@ -240,13 +240,15 @@ const { chromium } = require("playwright"),
     );
     await list.hover();
     await p.mouse.wheel(0, 360);
-    await p.waitForFunction(() =>
-      document.querySelector(".scrollLinks").scrollTop > 0
-    );
+    // Wait for WebKit's wheel animation to reach the final row.
+    await p.waitForFunction(() => {
+      const list = document.querySelector(".scrollLinks");
+      return list.scrollTop + list.clientHeight >= list.scrollHeight - 1;
+    });
     await p.fill("#query", "First6");
     assert.equal(await p.locator("article a").count(), 1);
     await p.fill("#query", "");
-    assert(await list.evaluate((el) => el.scrollTop > 0));
+    await p.waitForFunction(() => document.querySelector(".scrollLinks")?.scrollTop > 0);
     await limitRows("0");
     assert.equal(await list.count(), 0);
     assert.equal(await p.locator("article a").count(), 14);

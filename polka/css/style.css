@@ -517,11 +517,9 @@ small {
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--muted) transparent;
-  scroll-snap-type: y proximity;
 }
 .scrollLinks .row {
   height: var(--row-height);
-  scroll-snap-align: start;
 }
 .scrollLinks .row a {
   height: 100%;

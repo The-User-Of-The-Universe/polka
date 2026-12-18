@@ -87,7 +87,7 @@ window.polkaHub = (() => {
       : Math.round(n / 2 ** 20) + " MiB";
   function stateOf(h) {
     if (failed) return "down";
-    if (h.pending) return "pending";
+    if (h.pending && !h.metrics) return "pending";
     if (h.error) return "failure";
     if (!h.updated) return "pending";
     return data.now + (Date.now() - received) / 1000 - h.updated >
