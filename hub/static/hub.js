@@ -3,6 +3,22 @@ window.polkaHub = (() => {
   const hosted = !!document.querySelector('meta[name="polka-hosted"]');
   let remote = null;
   const texts = {
+    connected:
+      "Подключено|Connected|Verbunden|Connecté|Connesso|Conectado|已连接",
+    disconnected:
+      "Нет подключения|Not connected|Nicht verbunden|Non connecté|Non connesso|Sin conexión|未连接",
+    connecting:
+      "Проверка связи|Connecting|Verbindung wird geprüft|Connexion en cours|Connessione in corso|Conectando|正在连接",
+    hubTimeout:
+      "Hub не ответил за 12 секунд|Hub timed out after 12 seconds|Zeitüberschreitung nach 12 Sekunden|Aucune réponse après 12 secondes|Nessuna risposta dopo 12 secondi|Sin respuesta tras 12 segundos|Hub 在 12 秒内未响应",
+    hubNetwork:
+      "Не удалось связаться с Hub. Проверьте сеть, адрес HTTPS и прокси|Cannot reach Hub. Check network, HTTPS address and proxy|Netzwerk, HTTPS-Adresse und Proxy prüfen|Vérifiez le réseau, l’adresse HTTPS et le proxy|Verifica rete, indirizzo HTTPS e proxy|Comprueba la red, la dirección HTTPS y el proxy|请检查网络、HTTPS 地址和代理",
+    hubResponse:
+      "Некорректный ответ Hub. Проверьте адрес API|Invalid Hub response. Check the API address|Ungültige Hub-Antwort. API-Adresse prüfen|Réponse Hub invalide. Vérifiez l’adresse API|Risposta Hub non valida. Controlla indirizzo API|Respuesta de Hub no válida. Comprueba la dirección de la API|Hub 响应无效，请检查 API 地址",
+    hubAuth:
+      "Доступ отклонён. Проверьте токен или войдите снова|Access denied. Check the token or sign in again|Zugriff verweigert. Token prüfen oder neu anmelden|Accès refusé. Vérifiez le jeton ou reconnectez-vous|Accesso negato. Verifica il token o accedi di nuovo|Acceso denegado. Comprueba el token o inicia sesión de nuevo|访问被拒绝，请检查令牌或重新登录",
+    hubRoute:
+      "Маршрут API не найден. Проверьте прокси|API route not found. Check the proxy|API-Pfad nicht gefunden. Proxy prüfen|Route API introuvable. Vérifiez le proxy|Percorso API non trovato. Controlla il proxy|Ruta de API no encontrada. Comprueba el proxy|找不到 API 路径，请检查代理",
     setup:
       "Вставьте последнюю строку JSON от сборщика и проверьте адрес и порт|Paste the collector’s final JSON line and verify the address and port|Letzte JSON-Zeile einfügen und Adresse und Port prüfen|Collez la dernière ligne JSON et vérifiez l’adresse et le port|Incolla l’ultima riga JSON e verifica indirizzo e porta|Pega la última línea JSON y verifica la dirección y el puerto|粘贴最后一行 JSON 并检查地址和端口",
     check:
@@ -80,6 +96,47 @@ window.polkaHub = (() => {
   panel.hidden = !hosted;
   ($(".searchDock") || $("#hero")).after(panel);
   let data = null, failed = false, version = 0, received = 0, pendingTimer;
+  let issue = null, connecting = false;
+  function reason(error) {
+    if (typeof error === "number") {
+      const label = [401, 403].includes(error)
+        ? "hubAuth"
+        : error === 404
+        ? "hubRoute"
+        : "down";
+      return "HTTP " + error + " · " + t(label);
+    }
+    return t(
+      error?.name === "AbortError"
+        ? "hubTimeout"
+        : error instanceof SyntaxError
+        ? "hubResponse"
+        : "hubNetwork",
+    );
+  }
+  function updateButton(btn = $("#hubSettings")) {
+    if (!btn) return;
+    const status = issue
+      ? "error"
+      : data
+      ? "connected"
+      : connecting
+      ? "connecting"
+      : "disconnected";
+    const description = issue ? reason(issue) : t(status);
+    const extra = status === "connected" && !data.hosts.length
+      ? " · " + t("empty")
+      : "";
+    btn.dataset.status = status;
+    btn.title = "Polka Hub · " + description + extra;
+    btn.setAttribute("aria-description", description + extra);
+  }
+  function settingsButton() {
+    const btn = button("Polka Hub", settingsPanel);
+    btn.id = "hubSettings";
+    updateButton(btn);
+    return btn;
+  }
   const host = (id) => data?.hosts.find((item) => item.id === id);
   const pretty = (n) =>
     n >= 2 ** 30
@@ -164,6 +221,10 @@ window.polkaHub = (() => {
       if (btn?.isConnected) dialog.close();
       await refresh();
     } catch (e) {
+      if (path === "login") {
+        issue = e;
+        updateButton();
+      }
       if (btn?.isConnected) $("#error").textContent = message(e);
     } finally {
       if (btn) btn.disabled = false;
@@ -184,6 +245,8 @@ window.polkaHub = (() => {
     remote = null;
     data = null;
     failed = false;
+    issue = null;
+    connecting = false;
     version++;
     plugins.clearHub();
     dialog.close();
@@ -206,6 +269,7 @@ window.polkaHub = (() => {
           ) throw 400;
           const connection = { origin: url.origin, token: field.value.trim() };
           field.value = "";
+          issue = null;
           remote = connection;
           dialog.close();
           failed = false;
@@ -478,6 +542,7 @@ window.polkaHub = (() => {
     expanded = localStorage.getItem(key + ".expanded") !== "0";
   } catch {}
   function draw() {
+    updateButton();
     panel.hidden = !hosted && !remote;
     const bar = document.createElement("div");
     bar.className = "hubBar";
@@ -528,34 +593,39 @@ window.polkaHub = (() => {
   async function refresh() {
     if (!hosted && !remote) return;
     const n = ++version, previous = !!data;
+    connecting = true;
+    updateButton();
     try {
       const res = await api("status");
       if (n !== version) return;
       const snapshot = JSON.parse(res);
-      if (!hosted) {
-        snapshot.role = "viewer";
-        if (
-          !Array.isArray(snapshot.hosts) ||
-          snapshot.hosts.some((h) =>
-            typeof h.name !== "string" ||
-            (h.error && typeof h.error !== "string") ||
-            (h.metrics &&
-              [
-                "cpu",
-                "ram_used",
-                "ram_total",
-                "disk_used",
-                "disk_total",
-                "uptime",
-              ].some((k) => !Number.isFinite(h.metrics[k])))
-          )
-        ) throw 502;
-      }
+      if (
+        !Array.isArray(snapshot?.hosts) ||
+        snapshot.hosts.some((h) =>
+          !h || typeof h.name !== "string" ||
+          (h.error && typeof h.error !== "string") ||
+          (h.metrics &&
+            [
+              "cpu",
+              "ram_used",
+              "ram_total",
+              "disk_used",
+              "disk_total",
+              "uptime",
+            ].some((k) => !Number.isFinite(h.metrics[k])))
+        )
+      ) throw new SyntaxError();
+      if (!hosted) snapshot.role = "viewer";
+      issue = null;
       data = snapshot;
       received = Date.now();
       failed = false;
     } catch (e) {
       if (n !== version) return;
+      // Before the first login a hosted Hub normally replies 401.
+      if (e === 401 && !remote && !previous) {
+        if (issue !== 401 && issue !== 403) issue = null;
+      } else issue = e;
       failed = e !== 401;
       if (!failed) {
         if (remote) warn(t("denied"));
@@ -563,6 +633,7 @@ window.polkaHub = (() => {
         plugins.clearHub();
       }
     }
+    connecting = false;
     draw();
     clearTimeout(pendingTimer);
     if (
@@ -588,6 +659,7 @@ window.polkaHub = (() => {
     bind,
     selectHost,
     settings: settingsPanel,
+    settingsButton,
     signedIn: () => !!data,
     feed: async (params) =>
       JSON.parse(await api("plugin", "POST", JSON.stringify(params))),

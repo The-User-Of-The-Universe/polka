@@ -12,7 +12,7 @@ async function run(engine) {
     const p = await b.newPage({ viewport: { width: 1280, height: 900 } });
     p.setDefaultTimeout(4500);
     const errors = [], calls = [];
-    let unavailable = false;
+    let unavailable = false, hubCode = 200;
     p.on("pageerror", (e) => errors.push(e.message));
     let release;
     const wait = new Promise((resolve) => release = resolve);
@@ -31,6 +31,9 @@ async function run(engine) {
         assert.equal(req.headers().authorization, "Bearer polka_example_token");
         if (url.pathname.endsWith("/status")) {
           await wait;
+          if (hubCode === 0) return r.abort();
+          if (hubCode === -1) return r.fulfill({ headers, body: "<html>Not an API</html>" });
+          if (hubCode !== 200) return r.fulfill({ headers, status: hubCode });
           return r.fulfill({
             headers,
             json: { hosts: [], now: 0, interval: 300, role: "viewer" },
@@ -122,6 +125,14 @@ async function run(engine) {
     await save();
     assert.equal(await p.locator(".pContent").count(), 4);
     await p.click("#settings");
+    const indicator = p.locator("#hubSettings");
+    const hubState = async (status, title) => {
+      await p.waitForSelector('#hubSettings[data-status="' + status + '"]');
+      const tip = await indicator.getAttribute("title");
+      assert.match(tip, title);
+      assert(!tip.includes("polka_example_token"));
+    };
+    await hubState("disconnected", /Not connected/);
     await p.getByRole("button", { name: "Polka Hub", exact: true }).click();
     await p.fill("#hubOrigin", "https://hub.example");
     await p.fill("#remoteToken", "polka_example_token");
@@ -129,7 +140,11 @@ async function run(engine) {
     await p.fill("#query", "docs");
     assert.equal(await p.locator("article").count(), 1);
     await p.fill("#query", "");
+    await p.click("#settings");
+    await hubState("connecting", /Connecting/);
     release();
+    await hubState("connected", /Connected.*No servers yet/);
+    await p.click("#close");
     await p.getByText("Allow requests").click();
     await p.getByText("From Hub").waitFor();
     const exported = await p.evaluate(() => {
@@ -146,7 +161,22 @@ async function run(engine) {
       document.querySelector("#hub").getBoundingClientRect().top >=
       document.querySelector("#hero").getBoundingClientRect().bottom
     ));
+    const updateStatus = async (code, status, title) => {
+      hubCode = code;
+      await p.locator("#hub").getByRole("button", { name: "Refresh", exact: true }).click();
+      await p.click("#settings");
+      await hubState(status, title);
+      await p.click("#close");
+    };
+    await updateStatus(503, "error", /HTTP 503/);
+    await updateStatus(404, "error", /HTTP 404.*proxy/);
+    await updateStatus(-1, "error", /Invalid Hub response/);
+    await updateStatus(0, "error", /network/);
+    await updateStatus(200, "connected", /Connected/);
     await p.getByRole("button", { name: "Sign out" }).click();
+    await p.click("#settings");
+    await hubState("disconnected", /Not connected/);
+    await p.click("#close");
     assert.equal(await p.getByText("From Hub").count(), 0);
     unavailable = true;
     await p.reload();

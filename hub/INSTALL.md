@@ -35,6 +35,8 @@ ssh -N -L 127.0.0.1:8787:127.0.0.1:8787 user@hub
 
 Keep the tunnel open. Visit http://127.0.0.1:8787/ and choose **Sign in to Hub**. For read-only access use POLKA_VIEWER from the same file.
 
+In Polka settings a green check next to Polka Hub means the connection is active, even with no servers. Hover over a red cross for connection error details. A grey circle means disconnected and yellow indicates a pending connection. Individual server errors appear on the server cards.
+
 ## 3. Connect a host
 
 The target needs SSH public-key authentication, an Ed25519 host key and Python 3.10+ at /usr/bin/python3. Use a regular account that can update its own ~/.ssh/authorized_keys. Verify the host fingerprint through a trusted console.
@@ -52,7 +54,7 @@ ssh user@target "python3 ~/polka-collector.py"
 
 ### Other collector options
 
-- **From the Hub terminal**. With a verified SSH login and known_hosts entry, run `python3 ~/.local/share/polka-hub/hub/deploy.py user@target -p 22`. For a system Hub, copy only `/var/lib/polka-hub/id_ed25519.pub` to the operator's `~/polka-hub.pub` and run `python3 /opt/polka-hub/hub/deploy.py user@target --public-key ~/polka-hub.pub`.
+- **From the Hub terminal**. Run `python3 ~/.local/share/polka-hub/hub/deploy.py user@target -p 22`. On first contact, compare the SSH fingerprint with `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` on the trusted server console. Type yes only if they match. Paste the final JSON into Add server. No separate login is needed. Changed keys are rejected. Non-interactive runs and --strict require an existing trusted host key. For a system Hub, copy only `/var/lib/polka-hub/id_ed25519.pub` to the operator's `~/polka-hub.pub` and run `python3 /opt/polka-hub/hub/deploy.py user@target --public-key ~/polka-hub.pub`.
 - **Dedicated polka account**. Transfer bootstrap-hub.sh and only the public key id_ed25519.pub from the Hub data directory to the Debian target. Save the key as polka-hub.pub. On the target run `sudo sh bootstrap-hub.sh --collector ./polka-hub.pub`. Use the username polka and the printed host key in the dashboard. This replaces the previous Hub's access for the dedicated account.
 
 ## 4. Updates and troubleshooting

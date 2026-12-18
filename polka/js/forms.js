@@ -761,7 +761,7 @@ function settings() {
     button(tr("download"), portable),
     jsonMenu(),
     button(tr("bookmarks"), startBookmarkImport),
-    button("Polka Hub", () => window.polkaHub.settings()),
+    window.polkaHub.settingsButton(),
     updates.settingsPanel(),
   );
   const label = document.createElement("label");

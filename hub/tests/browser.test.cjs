@@ -69,7 +69,18 @@ async function test(engine) {
       headers: {"X-Polka":"1"}, data: {engine:"unknown",text:"weather"}
     });
     assert.equal((await hintRequest()).status(),401);
+    await click("Sign in to Hub");
+    await p.fill("#hubPass", "invalid-test-password");
+    await save();
+    await p.waitForSelector("#error:not(:empty)");
+    await p.click("#close");
+    await p.click("#settings");
+    await p.waitForSelector('#hubSettings[data-status="error"][title*="401"]');
+    await p.click("#close");
     await login(conf.admin);
+    await p.click("#settings");
+    await p.waitForSelector('#hubSettings[data-status="connected"][title*="No servers yet"]');
+    await p.click("#close");
     assert.equal((await hintRequest()).status(),400);
     await click("Access tokens");
     await p.fill("#name", "Office");
@@ -143,6 +154,10 @@ async function test(engine) {
     assert.equal(h.metrics.cpu, 23.5);
     await click("Refresh");
     await p.waitForSelector(".hubCard progress");
+    await p.click("#settings");
+    await p.waitForSelector('#hubSettings[data-status="connected"]');
+    assert(!(await p.getAttribute("#hubSettings", "title")).includes("No servers yet"));
+    await p.click("#close");
     await p.waitForTimeout(1050);
     const queued = p.waitForResponse(r => r.url().endsWith("/check"));
     await click("Check now");

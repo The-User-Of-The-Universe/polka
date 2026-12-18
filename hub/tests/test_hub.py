@@ -89,7 +89,16 @@ class UserMode(unittest.TestCase):
                     deploy.main()
                 self.assertEqual(stop.exception.code, 0)
                 self.assertEqual(run.call_args.kwargs["input"], program)
-                self.assertIn("StrictHostKeyChecking=yes", run.call_args.args[0])
+                expected = "ask" if sys.stdin.isatty() else "yes"
+                self.assertIn("StrictHostKeyChecking=" + expected, run.call_args.args[0])
+                for tty, flags, policy in [(True, [], "ask"), (False, [], "yes"), (True, ["--strict"], "yes")]:
+                    with patch.object(sys.stdin, "isatty", return_value=tty), patch.object(sys, "argv", sys.argv + flags):
+                        with self.assertRaises(SystemExit):
+                            deploy.main()
+                        cmd = run.call_args.args[0]
+                        self.assertIn("StrictHostKeyChecking=" + policy, cmd)
+                        self.assertIn("HostKeyAlgorithms=ssh-ed25519", cmd)
+                        self.assertEqual(run.call_args.kwargs["input"], program)
 
     @unittest.skipUnless(sys.platform.startswith("linux") and os.getuid() != 0, "unprivileged Linux only")
     def test_install_in_temporary_home(self):

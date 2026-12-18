@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.26
+
+- Confirm new SSH host keys during interactive collector deployment. Changed keys are still rejected.
+- Show Hub connectivity and error details in settings independently of monitored host health.
+
 ## 0.1.25
 
 - Add seven covers including Alpine skiing, compact JSON files and optional local WebP references for unpacked installations.
