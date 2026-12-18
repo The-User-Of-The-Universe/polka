@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.22
+## 0.1.23
 
 - Default to a per-user Hub installation for non-root accounts. Root still installs the system service.
 

@@ -44,7 +44,10 @@ jobs:
             export HOME="$(mktemp -d)"
             for pass in 1 2; do
               if [ "$pass" = 1 ]; then
-                DBUS_SESSION_BUS_ADDRESS="unix:path=$HOME/no-bus" bash < hub-release/bootstrap-hub.sh &
+                # Simulate an LXC without a user manager. Never contact the runner's user bus.
+                mkdir "$HOME/bin"
+                ln -s /usr/bin/false "$HOME/bin/systemctl"
+                PATH="$HOME/bin:$PATH" bash < hub-release/bootstrap-hub.sh &
               else
                 sh hub-release/bootstrap-hub.sh --foreground &
               fi
