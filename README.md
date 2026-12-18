@@ -1,63 +1,136 @@
 # Polka
 
-A bookmark start page that works offline in your browser. No installation, account or server required.
+[Overview](#overview) · [Features](#features) · [Install](#installation) · [Search](#search) · [Backups](#backups) · [Covers](#covers) · [Plugins](#plugins) · [Hub](#optional-components) · [Updates](#updates) · [Русский](README.ru.md)
 
-**[Download Polka with 20 covers](https://github.com/The-User-Of-The-Universe/polka/releases/latest/download/polka.zip)** · [Инструкция на русском](README.ru.md)
+## Overview
 
-Permanent links to the latest release · [bootstrap-hub.sh](https://github.com/The-User-Of-The-Universe/polka/releases/latest/download/bootstrap-hub.sh) · [SHA-256](https://github.com/The-User-Of-The-Universe/polka/releases/latest/download/sha256sums.txt)
+![Polka in English with a winter cover, five profile tabs and groups for work, cloud services and a home lab](docs/preview.png)
 
-1. **Extract the entire ZIP** to a permanent folder such as Documents/polka. On Windows, right-click and choose **Extract All**. On Mac, double-click the ZIP.
-2. **Double-click polka.html** in the extracted folder to open it in your browser.
-3. **Click Add**, name your first group and save your first bookmark.
+Polka is a browser start page for the links you use every day. Keep work projects, household bills and a home lab in separate profiles. Search your bookmarks, open a favorite or save the current tab without leaving the browser.
 
-**Import bookmarks** from the arrow beside Add. Grant one-time bookmark access in the Chrome or Edge extension or choose an HTML export from your browser. Select a folder, decide whether to include subfolders and choose a group. Polka checks all profiles and the selected folders for duplicates, ignoring tracking tags and query parameter order. It keeps the most recently opened new copy and shows its original folder on the second line of the tooltip and in the editor. The trash button deletes only the Polka copy.
+**[Download Polka](https://github.com/The-User-Of-The-Universe/polka/releases/latest/download/polka.zip)** · [Set up a new tab](#new-tab-in-chrome-and-edge) · [Release notes](CHANGELOG.md)
 
-Review the list before copying. Quick selection can keep bookmarks opened in the last 30, 90, 180 or 365 days when dates are known. Polka does not request browsing history. HTML exports can supply dates through LAST_VISIT.
+Open `polka.html` to start. Bookmarks, profiles and local search work offline without an account or server. **Polka Hub and its Linux collectors are optional.**
 
-**Layout and order** are adjustable. Choose 1 to 6 group columns in settings. Narrow screens fit fewer columns. In the group editor, select **Most opened in Polka first**. Clear it to restore manual order.
+## Features
 
-Settings → JSON groups autosave, backup and restore. If Chrome does not ask for bookmark access after updating, reload Polka at chrome://extensions and open a fresh tab.
+| Area | What you can do |
+| --- | --- |
+| Profiles | Switch between tabs, rename or reorder profiles and choose a different cover for each one. |
+| Groups | Pick colors and icons, arrange one to six columns and limit visible rows. Scroll within long groups to reach the remaining links. |
+| Bookmarks | Mark favorites, filter by star, edit or delete links, hide addresses, use site icons or supply your own. Choose the current tab or a new one per link. |
+| Order | Arrange items by hand or show the links you open most often in Polka first. Turn off usage sorting to return to manual order. |
+| Import | Preview a browser folder, include subfolders, select by last opened date and skip duplicates across profiles. |
+| Search | Filter the active profile as you type. The search bar stays visible as you scroll. Search Google, Bing or Yandex from the same box. |
+| Previews | Hover to see a title, description and image when the site provides them. Adjust the delay or turn previews off. |
+| Appearance | Customize the greeting and clock, use light, dark or system theme, or gradually follow daylight by city or coordinates. |
+| Languages | English, Russian, German, French, Italian, Spanish and Simplified Chinese. English is the default. |
+| Data | Save compact JSON backups, restore on another computer, connect a local JSON file for autosave or download a personal HTML snapshot. |
+| Extra blocks | Add news, stocks, local lists and custom JSON plugins. Optionally display Linux metrics beside a bookmark. |
 
-**Keep custom covers out of JSON**. Prepare a 1920 × 640 WebP (3:1), ideally under 250 KB, with a quiet left side for text. Put it in covers next to polka.html and manifest.json. Use a unique filename such as my-snow.webp with lowercase letters, digits, hyphens or underscores. For an unpacked extension, reload it on the extensions page after adding files. Click the picture icon → Use a file in covers and enter just the filename. Polka saves the path. Copy the image to the same folder on each device and keep it when updating. For a self-contained JSON backup, choose Upload your own image to embed the picture instead.
+### Organize by dragging
 
-Autosave and backups write compact JSON. Previously formatted files are updated on the next data change.
+![Moving Shared files into Cloud and tools, moving Home lab to the middle and reordering the Photography profile](docs/organize-en.gif)
 
-**Link previews on hover** are optional. Enable them in settings and grant HTTPS site access in the extension. After 800 ms Polka requests the title, description and image when available. Set the delay from 200 to 5000 ms. Standalone HTML and Hub pages depend on the target’s CORS policy. When unavailable, the preview falls back to local bookmark details.
+Drag a **bookmark** within its group or into another one. Drag a **group heading** to change columns or drop it on a profile tab to move the entire group. Drag a **profile tab** to reorder it. The insertion line marks the drop position.
 
-**Updates** are checked on GitHub daily when online. An orange ! on the settings icon signals a new release. Open settings to view the release or turn off checks. Installation is manual. Save a JSON backup, extract the new ZIP to the same folder and reload the extension without uninstalling it if you use it.
+## Installation
 
-**Change the cover** using the picture icon on the banner. Click a preview or **Upload your own image**. Keep `covers` beside `polka.html` for full resolution. Each profile remembers its cover. Switching profiles blends the backgrounds unless reduced motion is enabled.
+### Open a local page
 
-**Search** your current profile or the web. Use ↑ and ↓ to pick a bookmark, Enter to open it and Esc to dismiss suggestions. Enter opens the only matching bookmark URL. With zero or several matches it searches the web. Enable **Open the matching bookmark with Ctrl+Enter** in settings to use Enter for web searches even with one match. The search arrow always uses the web. Polka focuses search on load when the browser allows it. If Chrome keeps keyboard focus in the address bar on a new tab, press **Ctrl+F6** on Windows to move focus to the page.
+1. [Download polka.zip](https://github.com/The-User-Of-The-Universe/polka/releases/latest/download/polka.zip) and **extract the entire archive** into a permanent folder such as `Documents/polka`. Keep `covers/` beside `polka.html`.
+2. Double-click **polka.html**. Click **Add**, name the first group and save a bookmark.
+3. Use the arrow beside **Add** to create another group or profile, import bookmarks or add a plugin.
 
-## Open Polka in every Chrome or Edge tab
+### New tab in Chrome and Edge
 
-1. If you already have bookmarks, use **Settings → JSON → Save JSON backup** on the previous page. Extension storage is separate.
-2. Visit `chrome://extensions` or `edge://extensions`. Disable any other new tab override.
-3. Turn on **Developer mode**, click **Load unpacked** and select the folder containing both `manifest.json` and `polka.html`. Keep that folder in place.
-4. Press **Ctrl+T** (**⌘T** on Mac). Confirm the new tab change if prompted. Use **Settings → JSON → Restore from JSON** if needed. Restoring replaces existing data after confirmation.
+1. If you already use the local page, save a [JSON backup](#backups). The extension has its own storage.
+2. Open `chrome://extensions` or `edge://extensions`. Disable any other new tab extension.
+3. Enable **Developer mode**, select **Load unpacked** and choose the extracted folder containing `manifest.json`.
+4. Open a new tab with **Ctrl+T** or **⌘T**. Confirm the change if prompted. Restore your JSON backup if needed.
 
-**Save the current page.** Pin Polka to the browser toolbar from the extensions menu. On an HTTP or HTTPS page, click Polka, review the title, select a profile and group, then click Save. You can create a group here. Saving to another profile keeps the dashboard on your current profile.
+Pin Polka to the toolbar. On an HTTP or HTTPS page, click its icon, review the title and select a destination profile and group. You can create a group here. Saving leaves the active profile unchanged.
 
-**Search suggestions** are off by default. On the new tab, select Google, Bing or Yandex in Polka’s search box, open Settings and enable suggestions for that engine. Approve the browser permission. Starting at two characters, text is sent to that provider before you press Enter. Each engine has its own opt-in.
+For other browsers, open **Settings → Open Polka in new tabs** for browser-specific instructions.
 
-A local HTML file offers bookmark suggestions. Signed-in users on the hosted Hub page can enable suggestions through the Hub. Local matches remain available when the provider is offline.
+### Import bookmarks
 
-![Example start page](docs/preview.png)
+Choose **Add ▾ → Import bookmarks**. In the extension, allow bookmark access when prompted. Alternatively, select an HTML file exported by the browser's bookmark manager. Choose the source folder and destination group, then review the selection before copying.
 
-Bookmarks stay in your browser. Export a JSON backup in Settings before moving or updating the page. If you already use Polka, keep your previous file in place until you verify your backup.
+- Include subfolders or filter by the last 30, 90, 180 or 365 days when dates are available. HTML files may supply `LAST_VISIT`. Polka does not request browsing history.
+- Duplicate checks ignore tracking tags and query parameter order. Among new duplicates Polka keeps the most recently opened copy when known.
+- Hover over an imported bookmark or edit it to see its original folder. Deleting it in Polka leaves the browser bookmark intact.
 
-## Optional features
+## Search
 
-- [Monitor Linux servers with Polka Hub](hub/INSTALL.md)
-- [Plugins and news feeds](docs/PLUGINS.md) · [Examples](polka/examples/)
+| Key | Action |
+| --- | --- |
+| `/` | Focus search if the browser gave the page keyboard focus. |
+| `↑` / `↓` | Select a suggestion. |
+| `Enter` | Open the selected suggestion or the only matching bookmark URL. With zero or multiple matches, search the web. |
+| `Ctrl+Enter` | With **Open the matching bookmark with Ctrl+Enter** enabled, open the unique match. Enter alone searches the web. |
+| `Esc` | Dismiss suggestions. |
+
+The search arrow always runs a web search. If Chrome keeps focus in the address bar on Windows, press **Ctrl+F6** to move to the page.
+
+**Online suggestions** are optional and enabled per search engine. In the extension or a signed-in Hub page, enabling them sends text to the provider starting at two characters. Local HTML offers bookmark matches.
+
+**Link previews** are off by default. After you enable them, hovering for 800 ms requests page metadata and an optional image. Choose 200 to 5000 ms in Settings. The extension asks for HTTPS access. If the site blocks the request or you're offline, the card can still show local details. See [Privacy](PRIVACY.md) for network requests and storage.
+
+## Backups
+
+Polka stores your collection in the current browser. **Back up before moving the folder, clearing site data or switching to the extension.**
+
+| Settings → JSON | When to use it |
+| --- | --- |
+| Save JSON backup | Make a compact copy of your profiles, groups and links. |
+| Restore from JSON | Transfer a collection. Confirmation replaces the current data. |
+| JSON autosave | On supported browsers, keep a selected file up to date after edits. |
+
+**Using Nextcloud or another synced folder**. Create a new JSON on the first device. Wait for the file to sync, then choose **Connect existing JSON** on the second device. Polka checks the file on focus and every 30 seconds while visible. If both copies change, save a local copy before choosing which version to keep. Your sync client moves the file between devices.
+
+**Download HTML** creates a personal snapshot containing bookmarks. To share a clean installation, send the [release archive](https://github.com/The-User-Of-The-Universe/polka/releases/latest/download/polka.zip) instead. Both personal HTML and JSON can contain private URLs.
+
+## Covers
+
+Click the picture icon on the banner. Choose from **20 built-in covers**, apply one to all profiles or give each its own. Switching profiles fades between covers where supported. Polka respects reduced motion.
+
+| Method | What travels with the JSON |
+| --- | --- |
+| Gallery | A path to a bundled WebP. |
+| Use a file in covers | A relative path such as `covers/my-snow.webp`. Copy the file to each device. |
+| Upload your own image | An embedded copy of the picture. The JSON will be larger. |
+
+For local HTML or an unpacked extension, prepare a **1920 × 640 WebP** (3:1), ideally under 250 KB. Leave space on the left for the greeting. Put the file in `covers/` beside `polka.html`. Use a unique name with lowercase letters, numbers, hyphens or underscores. Reload the extension, select **Use a file in covers** and enter just the filename. Keep these files when updating.
+
+## Plugins
+
+Choose **Add ▾ → Plugin block**. Use a template or import a [JSON example](polka/examples/). Local lists work offline. Online blocks refresh asynchronously after you allow requests.
+
+- **News** supports political and financial feeds, RSS, Atom and JSON Feed. Paste a public HTTPS feed or drag its link onto the page.
+- **Stocks** can show bid, ask, last price and volume for up to 20 symbols when the provider supplies them.
+- **Custom blocks** can use local data, browser-accessible endpoints or a named Hub source. Keep API secrets out of plugin files.
+
+[Plugin guide and data formats](docs/PLUGINS.md)
+
+## Optional components
+
+**Polka Hub** is an optional Python service for a Linux host or LXC. It polls only the hosts you add, over SSH every five minutes. A small **collector** on each selected machine reports CPU use, memory, disk space and uptime. You can also use Hub for configured feeds and remote read access.
+
+[Install Hub on Linux or LXC](hub/INSTALL.md) · [Download bootstrap-hub.sh](https://github.com/The-User-Of-The-Universe/polka/releases/latest/download/bootstrap-hub.sh)
+
+A green check in **Settings → Polka Hub** means the Hub responded, even with no hosts. Hover over a red cross to see the connection problem. Each server has its own status. Keep administration private and use [token-based read access](docs/PLUGINS.md) for remote dashboards.
+
+## Updates
+
+Polka checks for releases once a day when online. An orange **!** on the settings icon marks an available update. Turn off automatic checks in Settings at any time.
+
+Save a JSON backup, [download the latest archive](https://github.com/The-User-Of-The-Universe/polka/releases/latest/download/polka.zip) and extract it into the same folder. Preserve your custom covers. Reload the extension without uninstalling it. [SHA-256 checksums](https://github.com/The-User-Of-The-Universe/polka/releases/latest/download/sha256sums.txt)
 
 ## Development
 
-[Polka](polka/) uses plain HTML, CSS and JavaScript. Node.js builds the page and Playwright runs browser tests. The optional [Hub](hub/) runs on Python.
+The [start page](polka/) uses HTML, CSS and JavaScript. Node.js 22+ is used for builds and Playwright tests. [Hub](hub/) runs separately.
 
-[Contributing](CONTRIBUTING.md) · [Releases](docs/RELEASE.md) · [Privacy](PRIVACY.md)
-
-## License
+[Contributing](CONTRIBUTING.md) · [Release process](docs/RELEASE.md) · [Privacy](PRIVACY.md) · [Changelog](CHANGELOG.md)
 
 No open-source license has been selected. Ask the project owner before redistributing or modifying the code beyond permissions already granted.
