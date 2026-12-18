@@ -16,7 +16,7 @@ curl -fsSL https://github.com/The-User-Of-The-Universe/polka/releases/latest/dow
 
 Если вы уже вошли как root, опустите sudo. Скрипт проверит встроенный архив, установит зависимости и запустит службу systemd от имени polka-hub. Для проверки архива без установки выполните `sh bootstrap-hub.sh --check`.
 
-**Без sudo** уберите sudo из команды. Скрипт выберет режим --user и установит Hub в ~/.local/share/polka-hub. Нужны обычная учётная запись Linux, Python 3.10+, venv с pip или uv, coreutils и клиент OpenSSH с ssh-keygen. Если пользовательский systemd недоступен, Hub останется в терминале. Явный запуск в таком режиме - `sh bootstrap-hub.sh --foreground`. Оставьте терминал открытым. Для работы службы после выхода проверьте `loginctl show-user "$(id -un)" -p Linger`. Если Linger выключен, включите его командой `loginctl enable-linger`, если у вас есть права.
+**Без sudo** уберите sudo из команды. Скрипт выберет режим --user и установит Hub в ~/.local/share/polka-hub. Нужны обычная учётная запись Linux, Python 3.10+, модуль venv, coreutils и клиент OpenSSH с ssh-keygen. Если в окружении нет pip и недоступен uv, установщик загрузит пакет pip с PyPI по HTTPS, проверит SHA-256 и установит его только в окружение Hub. После ошибки ensurepip повторите команду загрузки и установки без sudo. Удалять окружение не нужно. Если пользовательский systemd недоступен, Hub останется в терминале. Явный запуск в таком режиме - `sh bootstrap-hub.sh --foreground`. Оставьте терминал открытым. Для работы службы после выхода проверьте `loginctl show-user "$(id -un)" -p Linger`. Если Linger выключен, включите его командой `loginctl enable-linger`, если у вас есть права.
 
 ## 2. Откройте панель
 

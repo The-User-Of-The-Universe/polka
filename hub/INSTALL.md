@@ -16,7 +16,7 @@ curl -fsSL https://github.com/The-User-Of-The-Universe/polka/releases/latest/dow
 
 Omit sudo when logged in as root. The script verifies its embedded payload, installs dependencies and starts a systemd service as polka-hub. To check the payload without installing, run `sh bootstrap-hub.sh --check`.
 
-**Without sudo**, omit sudo from the command. The script selects --user and installs Hub in ~/.local/share/polka-hub. Use a regular Linux account with Python 3.10+, venv with pip or uv, coreutils and the OpenSSH client including ssh-keygen. Without a user systemd session the Hub stays in the terminal. Choose `sh bootstrap-hub.sh --foreground` to request this explicitly. Keep that terminal open. To keep a user service running after logout, check `loginctl show-user "$(id -un)" -p Linger` and use `loginctl enable-linger` if needed and permitted.
+**Without sudo**, omit sudo from the command. The script selects --user and installs Hub in ~/.local/share/polka-hub. Use a regular Linux account with Python 3.10+, the venv module, coreutils and the OpenSSH client including ssh-keygen. If pip and uv are missing, the installer downloads a pinned pip wheel from PyPI over HTTPS, verifies SHA-256 and installs it only in the Hub environment. After an ensurepip failure, repeat the download and installation without sudo. Keep the existing environment. Without a user systemd session the Hub stays in the terminal. Choose `sh bootstrap-hub.sh --foreground` to request this explicitly. Keep that terminal open. To keep a user service running after logout, check `loginctl show-user "$(id -un)" -p Linger` and use `loginctl enable-linger` if needed and permitted.
 
 ## 2. Sign in
 

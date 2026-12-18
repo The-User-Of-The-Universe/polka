@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.24
+
+- Install Hub without sudo on minimal Debian systems without ensurepip. Recover an incomplete user environment on retry.
+
 ## 0.1.23
 
 - Default to a per-user Hub installation for non-root accounts. Root still installs the system service.

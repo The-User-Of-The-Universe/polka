@@ -23,21 +23,48 @@ if ! test -x "$base/venv/bin/python"; then
   elif command -v uv >/dev/null 2>&1; then
     uv venv --python "$(command -v python3)" "$base/venv"
   else
-    python3 -m venv "$base/venv" || {
-      echo "Python venv unavailable. Supply a Python with venv and pip on PATH."
-      exit 1
-    }
+    python3 -m venv --without-pip "$base/venv"
+    if "$base/venv/bin/python" -I -c 'import ensurepip' 2>/dev/null; then
+      "$base/venv/bin/python" -I -m ensurepip --upgrade || echo "Trying the verified pip wheel."
+    fi
   fi
 fi
 py="$base/venv/bin/python"
-if ! "$py" -c "import fastapi, uvicorn" 2>/dev/null; then
-  if "$py" -m pip --version >/dev/null 2>&1; then
-    "$py" -m pip install 'fastapi>=0.100,<1' 'uvicorn>=0.23,<1'
+if ! "$py" -I -c "import fastapi, uvicorn" 2>/dev/null; then
+  if ! "$py" -I -c 'import sys; sys.exit(sys.prefix == sys.base_prefix)'; then
+    echo "No isolated Hub environment. Refusing to change system Python." >&2
+    exit 1
+  fi
+  if "$py" -I -m pip --version >/dev/null 2>&1; then
+    "$py" -I -m pip install 'fastapi>=0.100,<1' 'uvicorn>=0.23,<1'
   elif command -v uv >/dev/null 2>&1; then
     uv pip install --python "$py" 'fastapi>=0.100,<1' 'uvicorn>=0.23,<1'
   else
-    echo "Provide Python with pip or install uv in your home directory."
-    exit 1
+    # Minimal Debian may leave a working interpreter without pip after a failed venv.
+    echo "Installing verified pip in the Hub virtual environment."
+    "$py" -I - <<'PY'
+import hashlib
+from pathlib import Path
+import runpy
+import sys
+import tempfile
+import urllib.request
+
+wheel = "pip-26.3.1-py3-none-any.whl"
+url = "https://files.pythonhosted.org/packages/81/58/267b69da183283de67d6f1567dca30b7725f556a5a96451a096e426097e4/" + wheel
+digest = "5a08f47025d7d2502ca1434017098ba9ad26ab253cbfde8065aa4accc0d22afb"
+with tempfile.TemporaryDirectory() as tmp:
+    path = Path(tmp) / wheel
+    with urllib.request.urlopen(url, timeout=60) as response:
+        data = response.read(8 * 1024 * 1024)
+    if hashlib.sha256(data).hexdigest() != digest:
+        sys.exit("pip SHA-256 mismatch. Installation stopped.")
+    path.write_bytes(data)
+    sys.path.insert(0, str(path))
+    sys.argv = ["pip", "--isolated", "install", "--no-index", "--no-deps", "--ignore-installed", str(path)]
+    runpy.run_module("pip", run_name="__main__", alter_sys=True)
+PY
+    "$py" -I -m pip install 'fastapi>=0.100,<1' 'uvicorn>=0.23,<1'
   fi
 fi
 install -m 600 server.py feeds.py hub.css hub.js deploy.py install-target-user.py probe.py run-user.sh "$base/hub/"

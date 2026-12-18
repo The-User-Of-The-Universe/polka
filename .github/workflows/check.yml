@@ -42,12 +42,15 @@ jobs:
           "$PYTHON" hub/collector/probe.py
           (
             export HOME="$(mktemp -d)"
+            # Reproduce an interrupted Debian install with a Python binary but no pip.
+            python3 -m venv --without-pip "$HOME/.local/share/polka-hub/venv"
             for pass in 1 2; do
               if [ "$pass" = 1 ]; then
                 # Simulate an LXC without a user manager. Never contact the runner's user bus.
                 mkdir "$HOME/bin"
                 ln -s /usr/bin/false "$HOME/bin/systemctl"
-                PATH="$HOME/bin:$PATH" bash < hub-release/bootstrap-hub.sh &
+                ln -s "$(command -v python3)" "$HOME/bin/python3"
+                PATH="$HOME/bin:/usr/bin:/bin" bash < hub-release/bootstrap-hub.sh &
               else
                 sh hub-release/bootstrap-hub.sh --foreground &
               fi
@@ -55,6 +58,7 @@ jobs:
               trap 'kill "$pid"' EXIT
               curl -sS --fail --retry 15 --retry-connrefused --retry-delay 2 http://127.0.0.1:8787/ -o /dev/null
               curl -fsS http://127.0.0.1:8787/covers/office.webp | cmp - polka/covers/office.webp
+              "$HOME/.local/share/polka-hub/venv/bin/python" -I -m pip --version
               kill "$pid"
               wait "$pid" || test "$?" = 143
               trap - EXIT
