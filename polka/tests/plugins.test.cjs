@@ -83,7 +83,7 @@ async function run(engine) {
         }],
       });
     });
-    await p.goto(pathToFileURL(path.join(__dirname, "Polka-Clean.html")).href);
+    await p.goto(pathToFileURL(path.join(__dirname, "../../dist/Polka-Clean.html")).href);
     const add = async (kind) => {
       await p.click("#expand");
       await p.click("#newplugin");
@@ -165,7 +165,7 @@ async function run(engine) {
     await add("ownPlugin");
     await p.setInputFiles(
       "#pluginFile",
-      path.join(__dirname, "examples", "milestones.json"),
+      path.join(__dirname, "../examples", "milestones.json"),
     );
     await p.waitForFunction(() =>
       document.querySelector("#name").value === "Milestones"

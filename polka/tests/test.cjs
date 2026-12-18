@@ -22,7 +22,7 @@ const { chromium } = require("playwright"),
         console.log(m.text().slice(0, 180));
       }
     });
-    const open = (f) => p.goto(pathToFileURL(path.resolve(__dirname, f)).href);
+    const open = (f) => p.goto(pathToFileURL(path.resolve(__dirname, "../../build", f)).href);
     const icons = [];
     const searches = [];
     // Playwright filters requests ending in /favicon.ico before routing.
@@ -252,7 +252,7 @@ const { chromium } = require("playwright"),
     assert.equal(await p.locator("article a").count(), 14);
     await p.evaluate(() => localStorage.clear());
     await p.reload();
-    await p.screenshot({ path: path.join(__dirname, "preview.png") });
+    await p.screenshot({ path: path.join(__dirname, "../../build/preview.png") });
     const titles = () => p.locator("h3").allTextContents();
     const initial = await titles();
     const cards = p.locator("article");
@@ -366,7 +366,7 @@ const { chromium } = require("playwright"),
     assert.equal(await p.locator("#activeName").textContent(), "Main");
     assert.equal(await p.locator("article a").count(), 1);
     await p.click("#changeCover");
-    await p.setInputFiles("#picture", path.join(__dirname, "preview.png"));
+    await p.setInputFiles("#picture", path.join(__dirname, "../../build/preview.png"));
     const checkCover = () =>
       p.waitForFunction(() =>
         document.querySelector("#cover").naturalWidth > 0 &&

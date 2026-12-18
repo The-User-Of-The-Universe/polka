@@ -2,7 +2,7 @@ const { chromium, webkit } = require("playwright");
 const assert = require("node:assert/strict");
 const { pathToFileURL } = require("node:url");
 const path = require("node:path");
-const messages = require("./translations.json");
+const messages = require("../locales/translations.json");
 async function run(engine) {
   const browser = await engine.launch(
     engine === chromium && process.env.POLKA_CHROME
@@ -36,7 +36,7 @@ async function run(engine) {
       );
     };
     await p.clock.setFixedTime(new Date("2026-06-21T08:12:00Z"));
-    await p.goto(pathToFileURL(path.join(__dirname, "Polka-Clean.html")).href);
+    await p.goto(pathToFileURL(path.join(__dirname, "../../dist/Polka-Clean.html")).href);
     assert.equal(await p.textContent("h1"), messages.morning[1]);
     assert(await p.isHidden("#clock"));
     await open();

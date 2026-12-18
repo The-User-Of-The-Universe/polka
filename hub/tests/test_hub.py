@@ -18,11 +18,15 @@ import uvicorn
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
+import sys
+
+HUB = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(HUB), str(HUB / "collector")]
+
 import probe
 import server
 import deploy
 import feeds
-import sys
 
 
 class Plugins(unittest.TestCase):

@@ -32,7 +32,7 @@ Polka Hub serves the start page and monitoring API on the same origin. It polls 
 
 Use one installation method per Hub. A small unprivileged Debian 13 LXC with 1 vCPU, 512 MiB RAM and 4 GiB disk is a reasonable starting point. Keep it on a private network or VPN. Allow outbound SSH to the selected targets. Run these commands inside the guest.
 
-Use **Polka-Hub.zip** for a prebuilt page. If using a source checkout, run `npm run build` on a development machine and copy the resulting `dist/` and `hub/` directories together.
+Use **Polka-Hub.zip** for a prebuilt page. If using a source checkout, run `npm run build` on a development machine then run `python3 hub/packaging/build-bootstrap.py`. Use the files in `hub-release/` or the extracted `bundle/`.
 
 ### Existing account without sudo
 

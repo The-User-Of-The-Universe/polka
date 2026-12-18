@@ -1,6 +1,7 @@
 # Output, personal exports and local configuration
 node_modules/
 dist/
+build/
 release/
 output/
 test-results/
@@ -13,12 +14,12 @@ playwright-report/
 !package.json
 !package-lock.json
 !translations.json
-!examples/reading-list.json
-!examples/milestones.json
-!examples/politics.json
-!examples/financial-news.json
-!examples/stocks-hub.json
-!examples/stocks-offline.json
+!polka/examples/reading-list.json
+!polka/examples/milestones.json
+!polka/examples/politics.json
+!polka/examples/financial-news.json
+!polka/examples/stocks-hub.json
+!polka/examples/stocks-offline.json
 *.png
 !docs/preview.png
 *.webp
@@ -40,11 +41,11 @@ id_ed25519*
 hub.env
 
 !Polka-Covers.html
-!covers/*.png
+!polka/covers/*.png
 .venv/
 venv/
 bundle/
 hub-release/
 /bootstrap-hub.sh
-collector/
+/collector/
 gallery/

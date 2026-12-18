@@ -8,7 +8,7 @@
 
 Скачайте [bootstrap-hub.sh](https://github.com/The-User-Of-The-Universe/polka/releases/latest/download/bootstrap-hub.sh) из [последнего релиза](https://github.com/The-User-Of-The-Universe/polka/releases/latest). На Debian с systemd запустите `sudo sh bootstrap-hub.sh` для установки в `/opt/polka-hub` или `sh bootstrap-hub.sh --user` для установки в домашнюю папку без sudo. См. [первый вход и подключение хоста](hub/INSTALL.ru.md).
 
-В меню «Добавить» выберите «Блок плагина» или перетащите ссылку на ленту новостей прямо на страницу. Можно импортировать [примеры](examples/). Для локальных блоков и публичных лент с CORS хаб не требуется. [Инструкция по плагинам и токенам](docs/PLUGINS.md).
+В меню «Добавить» выберите «Блок плагина» или перетащите ссылку на ленту новостей прямо на страницу. Можно импортировать [примеры](polka/examples/). Для локальных блоков и публичных лент с CORS хаб не требуется. [Инструкция по плагинам и токенам](docs/PLUGINS.md).
 
 Доступна установка без root и sudo. В распакованном Polka-Hub.zip выполните `sh hub/install-user.sh`. Сборщик можно передать по SSH через deploy.py или скачать из панели администратора. См. [инструкцию для обоих вариантов](hub/INSTALL.ru.md).
 

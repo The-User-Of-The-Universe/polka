@@ -9,11 +9,11 @@
     "node": ">=22"
   },
   "scripts": {
-    "build": "node build.js && node build.js --share",
+    "build": "node polka/build.js && node polka/build.js --share",
     "bootstrap": "npm ci --ignore-scripts && npm run build",
     "setup:browsers": "playwright install chromium webkit",
-    "test": "npm run build && node test.cjs && node test.cjs --webkit && node autosave.test.cjs && node share.test.cjs && node languages.test.cjs && node banner.test.cjs && node plugins.test.cjs",
-    "test:languages": "node languages.test.cjs"
+    "test": "npm run build && node polka/tests/test.cjs && node polka/tests/test.cjs --webkit && node polka/tests/autosave.test.cjs && node polka/tests/share.test.cjs && node polka/tests/languages.test.cjs && node polka/tests/banner.test.cjs && node polka/tests/plugins.test.cjs",
+    "test:languages": "node polka/tests/languages.test.cjs"
   },
   "devDependencies": {
     "playwright": "1.62.1"

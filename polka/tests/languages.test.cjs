@@ -2,7 +2,7 @@ const { chromium, webkit } = require("playwright");
 const assert = require("node:assert/strict");
 const { pathToFileURL } = require("node:url");
 const path = require("node:path");
-const messages = require("./translations.json");
+const messages = require("../locales/translations.json");
 const codes = ["ru", "en", "de", "fr", "it", "es", "zh-CN"];
 async function run(engine) {
   const b = await engine.launch(
@@ -16,7 +16,7 @@ async function run(engine) {
     p.on("pageerror", (err) => errors.push(err.message));
     p.setDefaultTimeout(5000);
     await p.route(/^https?:/, (r) => r.abort());
-    await p.goto(pathToFileURL(path.join(__dirname, "Polka-Clean.html")).href);
+    await p.goto(pathToFileURL(path.join(__dirname, "../../dist/Polka-Clean.html")).href);
     assert.equal(await p.getAttribute("html", "lang"), "en");
     assert.equal(await p.textContent("#activeName"), messages.defaultProfile[1]);
     assert.equal(await p.textContent("#add"), messages.add[1]);

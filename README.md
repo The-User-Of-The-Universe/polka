@@ -6,6 +6,12 @@ Polka is a self-contained browser start page for bookmarks. It runs from a singl
 
 ![Polka start page with sample bookmarks](docs/preview.png)
 
+## Project layout
+
+- [polka/](polka/) contains the dashboard, with plain JavaScript, CSS, HTML, translations, examples and tests. No browser libraries or Node.js installation are needed to open the finished page.
+- [hub/](hub/) contains the optional Python service, collector, installers and monitoring assets.
+- Node.js builds the HTML using built-in modules. Playwright is a development dependency for browser tests. Run `npm run build` to produce `dist/Polka-Clean.html` and `build/Polka.html` with examples.
+
 ## Downloads
 
 Choose **Polka-Clean.zip** for the empty start page. **Polka-Covers.zip** includes 13 optional panoramic PNGs and an offline gallery. To use a picture, select a profile, click the picture button on the banner and open the PNG.
@@ -14,7 +20,7 @@ For monitoring, use **Polka-Hub.zip** on the monitoring machine. **Polka-Target.
 
 ## Plugins
 
-Choose **Add ▾ → Plugin block** or drop a news URL on the page. Import one of the six files in [examples](examples/) or write a JSON block yourself. Live browser feeds work independently of the Hub. Local plugins work offline. The optional Hub provides named feeds, market data and read-only tokens for remote access. See the [plugin and token guide](docs/PLUGINS.md).
+Choose **Add ▾ → Plugin block** or drop a news URL on the page. Import one of the six files in [examples](polka/examples/) or write a JSON block yourself. Live browser feeds work independently of the Hub. Local plugins work offline. The optional Hub provides named feeds, market data and read-only tokens for remote access. See the [plugin and token guide](docs/PLUGINS.md).
 
 ## Optional Polka Hub
 
@@ -22,7 +28,7 @@ Download [bootstrap-hub.sh](https://github.com/The-User-Of-The-Universe/polka/re
 
 Install as an existing Linux user with `sh hub/install-user.sh` from the built release. The administrator can download a self-contained collector installer or use `deploy.py` with an existing trusted SSH login. See [installation and updates](hub/INSTALL.md).
 
-The [Debian LXC installation guide](hub/INSTALL.md) covers the optional self-hosted dashboard. It polls selected Linux machines over SSH every five minutes. After building Polka, test the Hub with Python 3.11+ and OpenSSH. Install fastapi, uvicorn and paramiko in a virtual environment, then run `python3 hub/test_hub.py` and `node hub/browser.test.cjs`. Paramiko is only needed for the loopback test fixture.
+The [Debian LXC installation guide](hub/INSTALL.md) covers the optional self-hosted dashboard. It polls selected Linux machines over SSH every five minutes. After building Polka, test the Hub with Python 3.11+ and OpenSSH. Install fastapi, uvicorn and paramiko in a virtual environment, then run `python3 hub/tests/test_hub.py` and `node hub/tests/browser.test.cjs`. Paramiko is only needed for the loopback test fixture.
 
 ## Banner
 

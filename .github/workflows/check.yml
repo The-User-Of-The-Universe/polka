@@ -19,34 +19,33 @@ jobs:
           cache: npm
       - run: npm run bootstrap
       - run: npx playwright install --with-deps chromium webkit
+      - name: Build release installer
+        run: |
+          python3 hub/packaging/build-bootstrap.py
+          python3 hub-release/Polka-Hub.zip --check
+          sh -n hub-release/bootstrap-hub.sh
+          sh hub-release/bootstrap-hub.sh --check
+          (cd hub-release && sha256sum bootstrap-hub.sh Polka-Hub.zip > SHA256SUMS.txt)
       - name: Test dashboard
         shell: bash
-        run: |
-          npm test 2>&1 | tee "$RUNNER_TEMP/dashboard.log"
-      - name: Report dashboard test failure
-        if: failure()
-        run: |
-          if test -s "$RUNNER_TEMP/dashboard.log"; then
-            tail -35 "$RUNNER_TEMP/dashboard.log" | while IFS= read -r line; do
-              test -z "$line" || echo "::error::$line"
-            done
-          fi
+        run: npm test 2>&1 | tee "$RUNNER_TEMP/dashboard.log"
       - name: Test optional Hub locally
         if: success() || failure()
         shell: bash
         run: |
+          exec > >(tee "$RUNNER_TEMP/hub.log") 2>&1
           python3 -m venv "$RUNNER_TEMP/hub"
           export PYTHON="$RUNNER_TEMP/hub/bin/python"
           "$PYTHON" -m pip install fastapi uvicorn paramiko
-          sh -n hub/install.sh
-          sh -n hub/install-target.sh
-          sh -n hub/install-user.sh
-          sh -n hub/run-user.sh
-          "$PYTHON" hub/test_hub.py
-          "$PYTHON" hub/probe.py
+          sh -n bundle/hub/install.sh
+          sh -n bundle/hub/install-target.sh
+          sh -n bundle/hub/install-user.sh
+          sh -n bundle/hub/run-user.sh
+          "$PYTHON" hub/tests/test_hub.py
+          "$PYTHON" hub/collector/probe.py
           (
             export HOME="$(mktemp -d)"
-            sh hub/install-user.sh --no-service
+            sh bundle/hub/install-user.sh --no-service
             test -s "$HOME/.local/share/polka-hub/data/id_ed25519.pub"
             test -s "$HOME/.config/polka-hub/hub.env"
             sh "$HOME/.local/share/polka-hub/hub/run-user.sh" &
@@ -54,36 +53,31 @@ jobs:
             trap 'kill "$pid"' EXIT
             curl --fail --retry 5 --retry-connrefused http://127.0.0.1:8787/ -o /dev/null
           )
-          node hub/browser.test.cjs
-      - name: Package Polka Hub
+          node hub/tests/browser.test.cjs
+      - name: Report test diagnostics
+        if: failure()
+        shell: bash
         run: |
-          mkdir -p bundle/dist bundle/hub
-          cp dist/index.html bundle/dist/
-          cp hub/__main__.py bundle/
-          cp hub/{INSTALL.md,INSTALL.ru.md,hub.css,hub.js,probe.py,server.py,feeds.py,deploy.py,install.sh,install-target.sh,install-target-user.py,install-user.sh,run-user.sh,polka-hub.service,polka-hub-user.service} bundle/hub/
-          cp docs/PLUGINS.md bundle/
-          cp -r examples bundle/
-          (cd bundle && zip -qr ../Polka-Hub.zip .)
-          python3 Polka-Hub.zip --check
-          python3 hub/build-bootstrap.py Polka-Hub.zip
-          sh -n bootstrap-hub.sh
-          sh bootstrap-hub.sh --check
-          mkdir hub-release
-          cp bootstrap-hub.sh Polka-Hub.zip hub-release/
-          (cd hub-release && sha256sum bootstrap-hub.sh Polka-Hub.zip > SHA256SUMS.txt)
+          for log in "$RUNNER_TEMP/dashboard.log" "$RUNNER_TEMP/hub.log"; do
+            if test -s "$log"; then
+              tail -40 "$log" | python3 -c 'import sys; print("::error::" + sys.stdin.read()[-3000:].replace("%","%25").replace("\n","%0A"))'
+            fi
+          done
+      - name: Check installed Hub and prepare downloads
+        run: |
           (
             export HOME="$(mktemp -d)"
-            python3 Polka-Hub.zip --foreground &
+            python3 hub-release/Polka-Hub.zip --foreground &
             pid=$!
             trap 'kill "$pid"' EXIT
             curl --fail --retry 8 --retry-connrefused --retry-delay 3 http://127.0.0.1:8787/ -o /dev/null
             test -s "$HOME/.config/polka-hub/hub.env"
           )
           mkdir -p gallery/covers
-          cp Polka-Covers.html gallery/
-          cp covers/*.png gallery/covers/
+          cp polka/Polka-Covers.html gallery/
+          cp polka/covers/*.png gallery/covers/
           mkdir -p collector/hub
-          cp hub/{INSTALL.md,INSTALL.ru.md,probe.py,install-target.sh,install-target-user.py} collector/hub/
+          cp bundle/hub/{INSTALL.md,INSTALL.ru.md,probe.py,install-target.sh,install-target-user.py} collector/hub/
       - uses: actions/upload-artifact@v7
         with:
           name: Polka-Hub-Release
@@ -108,7 +102,7 @@ jobs:
           mkdir release
           cp Polka-Clean.html README-ru.txt README-en.txt release/
           cp docs/PLUGINS.md release/
-          cp -r examples release/
+          cp -r polka/examples release/
       - uses: actions/upload-artifact@v7
         with:
           name: Polka-Clean

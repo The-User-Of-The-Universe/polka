@@ -4,6 +4,10 @@ Use Node.js 24 and run `npm run bootstrap`, `npm run setup:browsers`, then `npm 
 
 ## Source map
 
+Dashboard sources live in `polka/`. JavaScript is in `js/`, styles in `css/`, translations in `locales/` and browser tests in `tests/`. Generated demo files go to `build/` and clean pages to `dist/`.
+
+The Python service lives in `hub/`. Its subfolders separate the collector, static assets, installers, systemd units, packaging and tests. Run `python3 hub/packaging/build-bootstrap.py` after the dashboard build to prepare `hub-release/` and the extracted `bundle/` for deployment.
+
 | Files | Responsibility |
 | --- | --- |
 | template.html, style.css, hills.js | Static layout, theme and generated landscape |
@@ -29,7 +33,7 @@ Translations are keyed by message ID. Each array is ordered **ru, en, de, fr, it
 - `share.test.cjs` checks isolation from the demo profile and its connected file.
 - `languages.test.cjs` checks all languages and preserves user-supplied names in Chromium and WebKit.
 - `banner.test.cjs` checks greetings, the clock and solar transitions.
-- For the Hub, install FastAPI, Uvicorn and Paramiko in a Python 3.11+ virtual environment. Run `python3 hub/test_hub.py` and `node hub/browser.test.cjs` with the environment activated. These checks use generated test keys on loopback.
+- For the Hub, install FastAPI, Uvicorn and Paramiko in a Python 3.11+ virtual environment. Run `python3 hub/tests/test_hub.py` and `node hub/tests/browser.test.cjs` with the environment activated. These checks use generated test keys on loopback.
 
 WebKit testing does not cover every behavior of Safari on macOS. If Chrome is already installed, set POLKA_CHROME=1 to use its channel for Chromium checks. WebKit is still needed.
 

@@ -21,6 +21,7 @@ from deploy import installer
 from feeds import FeedCache
 
 ROOT = Path(__file__).resolve().parent
+STATIC = ROOT / "static" if (ROOT / "static").is_dir() else ROOT
 DATA = Path(os.getenv("POLKA_DATA", "/var/lib/polka-hub")).resolve()
 INTERVAL = 300
 MAX_PARALLEL = 5
@@ -418,12 +419,12 @@ async def remove(uid: str, request: Request):
 
 @app.get("/hub.js")
 async def script():
-    return FileResponse(ROOT / "hub.js", media_type="text/javascript")
+    return FileResponse(STATIC / "hub.js", media_type="text/javascript")
 
 
 @app.get("/hub.css")
 async def css():
-    return FileResponse(ROOT / "hub.css", media_type="text/css")
+    return FileResponse(STATIC / "hub.css", media_type="text/css")
 
 
 @app.get("/")

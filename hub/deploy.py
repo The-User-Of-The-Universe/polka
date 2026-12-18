@@ -9,6 +9,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 
 
+COLLECTOR = HERE / "collector" if (HERE / "collector").is_dir() else HERE
+
+
 def installer(public_file):
     # Never include comments or arbitrary file contents in the download.
     fields = public_file.read_text().strip().split()
@@ -18,10 +21,10 @@ def installer(public_file):
     if len(raw) != 51 or not raw.startswith(b"\0\0\0\x0bssh-ed25519\0\0\0 "):
         raise ValueError("Invalid Hub key")
     key = "ssh-ed25519 " + base64.b64encode(raw).decode("ascii")
-    source = (HERE / "install-target-user.py").read_bytes()
+    source = (COLLECTOR / "install-target-user.py").read_bytes()
     if source.count(b"BUNDLE = None") != 1:
         raise ValueError("Invalid installer template")
-    payload = repr((key, (HERE / "probe.py").read_bytes())).encode("ascii")
+    payload = repr((key, (COLLECTOR / "probe.py").read_bytes())).encode("ascii")
     return source.replace(b"BUNDLE = None", b"BUNDLE = " + payload)
 
 

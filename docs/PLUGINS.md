@@ -65,7 +65,7 @@ For lists and news return an array or an object containing an items array. Rows 
 
 ### Custom JavaScript
 
-In the source checkout, add a trusted transform to **plugin-examples.js** and run `npm run build`. The callback receives a copy of the parsed data and a context with language, symbols and options. Return an array synchronously. Keep the function fast and use the browser or Hub transport for network requests.
+In the source checkout, add a trusted transform to **polka/js/plugin-examples.js** and run `npm run build`. The callback receives a copy of the parsed data and a context with language, symbols and options. Return an array synchronously. Keep the function fast and use the browser or Hub transport for network requests.
 
 ```js
 plugins.register("releases", (data, { options }) =>

@@ -15,7 +15,7 @@ const path = require("node:path");
       "**/*",
       (r) =>
         r.request().isNavigationRequest()
-          ? r.fulfill({ path: path.join(__dirname, "Polka.html") })
+          ? r.fulfill({ path: path.join(__dirname, "../../build/Polka.html") })
           : r.abort(),
     );
     await p.addInitScript(() => {

@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 const clean = path.resolve(
-  process.argv[2] || path.join(__dirname, "Polka-Clean.html"),
+  process.argv[2] || path.join(__dirname, "../../dist/Polka-Clean.html"),
 );
 const personal = JSON.stringify({
   version: 1,
@@ -18,7 +18,7 @@ async function test(browser, hosted) {
   const p = await browser.newPage();
   p.setDefaultTimeout(4000);
   const network = [];
-  let source = hosted ? path.join(__dirname, "Polka.html") : clean;
+  let source = hosted ? path.join(__dirname, "../../build/Polka.html") : clean;
   await p.route(/^https?:/, (route) => {
     if (hosted && route.request().isNavigationRequest()) {
       return route.fulfill({ path: source });
@@ -96,7 +96,7 @@ async function test(browser, hosted) {
   if (hosted) {
     await p.waitForTimeout(900);
     assert.equal(await disk(), previous);
-    source = path.join(__dirname, "Polka.html");
+    source = path.join(__dirname, "../../build/Polka.html");
     await p.reload();
     await p.waitForSelector('#jsonStatus[data-level="ok"]:visible');
     assert.equal(
