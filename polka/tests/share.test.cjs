@@ -49,6 +49,7 @@ async function test(browser, hosted) {
   let previous;
   if (hosted) {
     await p.click("#settings");
+    await p.click("#jsonMenu summary");
     await p.getByText("JSON autosave", { exact: true }).click();
     await p.getByText("Create new JSON").click();
     await p.waitForSelector('#jsonStatus[data-level="ok"]:visible');

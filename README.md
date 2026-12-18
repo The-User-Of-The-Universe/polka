@@ -12,6 +12,8 @@ A bookmark start page that works offline in your browser. No installation, accou
 
 **Layout and order** are adjustable. Choose 1 to 6 group columns in settings. Narrow screens fit fewer columns. In the group editor, select **Most opened in Polka first**. Clear it to restore manual order.
 
+Settings → JSON groups autosave, backup and restore. If Chrome does not ask for bookmark access after updating, reload Polka at chrome://extensions and open a fresh tab.
+
 **Updates** are checked on GitHub daily when online. Use **Turn off checks** in the notice or disable checks in settings. Installation is manual. Save a JSON backup, extract the new ZIP to the same folder and reload the extension without uninstalling it if you use it.
 
 **Change the cover** using the picture icon on the banner. Click a preview or **Upload your own image**. Keep `covers` beside `polka.html` for full resolution. Each profile remembers its cover. Switching profiles blends the backgrounds unless reduced motion is enabled.
@@ -20,10 +22,10 @@ A bookmark start page that works offline in your browser. No installation, accou
 
 ## Open Polka in every Chrome or Edge tab
 
-1. If you already have bookmarks, use **Settings → Save JSON backup** on the previous page. Extension storage is separate.
+1. If you already have bookmarks, use **Settings → JSON → Save JSON backup** on the previous page. Extension storage is separate.
 2. Visit `chrome://extensions` or `edge://extensions`. Disable any other new tab override.
 3. Turn on **Developer mode**, click **Load unpacked** and select the folder containing both `manifest.json` and `polka.html`. Keep that folder in place.
-4. Press **Ctrl+T** (**⌘T** on Mac). Confirm the new tab change if prompted. Use **Settings → Restore from JSON** if needed. Restoring replaces existing data after confirmation.
+4. Press **Ctrl+T** (**⌘T** on Mac). Confirm the new tab change if prompted. Use **Settings → JSON → Restore from JSON** if needed. Restoring replaces existing data after confirmation.
 
 **Search suggestions** are off by default. On the new tab, select Google, Bing or Yandex in Polka’s search box, open Settings and enable suggestions for that engine. Approve the browser permission. Starting at two characters, text is sent to that provider before you press Enter. Each engine has its own opt-in.
 

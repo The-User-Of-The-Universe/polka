@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.9
+
+- Request bookmark access on a regular extension page. Report permission errors separately and keep the folder list if permission cleanup fails.
+- Group autosave, backup and restore in the JSON dropdown in settings.
+
 ## 0.1.8
 
 - Import selected bookmark folders from the extension or an HTML export and see original paths.

@@ -37,6 +37,12 @@ async function test(engine) {
     assert.equal(await p.locator("#updateNotice").count(), 0);
     await p.click("#settings");
     assert.equal(await p.isChecked("#autoUpdates"), false);
+    assert.equal(
+      await p.locator("#checkUpdates").evaluate((b) =>
+        b.parentElement.previousElementSibling.textContent
+      ),
+      "Polka Hub",
+    );
     await p.click("#checkUpdates");
     await p.waitForSelector("#fields output a");
     assert.equal(checks, 2);

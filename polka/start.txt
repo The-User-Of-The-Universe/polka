@@ -8,6 +8,8 @@
 
 **Порядок и вид** можно настроить отдельно. В меню группы включите «Сначала часто открываемые в Полке». Чтобы вернуть ручной порядок, снимите галочку. В настройках выберите от 1 до 6 столбцов групп. На узком экране их будет меньше.
 
+В разделе «Настройки → JSON» доступны автосохранение, резервная копия и восстановление. Если после обновления Chrome не запрашивает доступ к закладкам, перезагрузите Полку на chrome://extensions и откройте новую вкладку.
+
 **Обновления** проверяются на GitHub раз в сутки при наличии сети. Нажмите «Отключить проверки» в уведомлении или снимите галочку в настройках. Установка вручную. Сначала сохраните резервную копию JSON, затем распакуйте архив в ту же папку. Если используете расширение, перезагрузите его на странице расширений без удаления.
 
 Чтобы сменить обложку, нажмите значок картинки на баннере и выберите миниатюру или «Загрузить свою картинку». Оставьте папку covers рядом с polka.html.
@@ -25,6 +27,8 @@ POLKA - QUICK START
 **Import bookmarks** from the arrow beside Add. Grant one-time bookmark access in the Chrome or Edge extension or choose an HTML export from your browser. Select a folder, decide whether to include subfolders and choose a group. Polka skips duplicates in this profile and shows the original folder below each link. The trash button deletes only the Polka copy.
 
 **Layout and order** are adjustable. Choose 1 to 6 group columns in settings. Narrow screens fit fewer columns. In the group editor, select **Most opened in Polka first**. Clear it to restore manual order.
+
+Settings → JSON groups autosave, backup and restore. If Chrome does not ask for bookmark access after updating, reload Polka at chrome://extensions and open a fresh tab.
 
 **Updates** are checked on GitHub daily when online. Use **Turn off checks** in the notice or disable checks in settings. Installation is manual. Save a JSON backup, extract the new ZIP to the same folder and reload the extension without uninstalling it if you use it.
 

@@ -83,6 +83,7 @@ async function run(engine) {
       }
       await p.click("#close");
       await p.click("#settings");
+      await p.click("#jsonMenu summary");
       await p.getByText(messages.sync[i], { exact: true }).click();
       assert.equal(await p.textContent("h2"), messages.sync[i]);
       await p.click("#close");

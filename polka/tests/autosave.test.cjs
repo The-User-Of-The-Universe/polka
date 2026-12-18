@@ -42,6 +42,7 @@ const path = require("node:path");
     const submit = () => p.click("#actions .primary");
     await p.goto("https://polka.test/");
     await p.click("#settings");
+    await p.click("#jsonMenu summary");
     await click("JSON autosave");
     await click("Create new JSON");
     await saved();

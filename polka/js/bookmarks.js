@@ -51,19 +51,86 @@ function bookmarkImport() {
     file.value = "";
     if (source) load(async () => htmlBookmarks(await source.text()));
   };
+  if (onlineHints.extension) browserReader(file, active);
+}
+
+// Open a regular extension document before the click that requests access.
+// New Tab overrides can have a different browser UI and permission context.
+function startBookmarkImport() {
   if (onlineHints.extension) {
-    const read = button(tr("readBrowser"), () =>
-      load(async () => {
-        const access = { permissions: ["bookmarks"] };
-        if (!await chrome.permissions.request(access)) throw Error();
+    location.assign(chrome.runtime.getURL("newtab/import.html"));
+  } else bookmarkImport();
+}
+
+function browserReader(file, active) {
+  const access = { permissions: ["bookmarks"] };
+  const pending = key + ".pendingBookmarkRead";
+  const read = button(tr("readBrowser"), () => run(false));
+  read.id = "readBrowser";
+  const status = document.createElement("small");
+  status.setAttribute("role", "status");
+  fields.prepend(read, status);
+
+  async function run(resume) {
+    if (read.disabled) return;
+    read.disabled = file.disabled = true;
+    $("#error").textContent = "";
+    status.textContent = tr("bookmarkWaiting");
+    let release = false;
+    let stage = "bookmarkAccess";
+    let items;
+    let cleanupFailed = false;
+    try {
+      const manifest = chrome.runtime.getManifest();
+      const required = manifest.permissions?.includes("bookmarks");
+      if (!required && !manifest.optional_permissions?.includes("bookmarks")) {
+        throw Error(tr("bookmarkReload"));
+      }
+      // Keep the permission request in the synchronous click handler.
+      const granted = required ||
+        (resume
+          ? await chrome.permissions.contains(access)
+          : await chrome.permissions.request(access));
+      if (!granted) throw Error(tr("bookmarkDenied"));
+      release = !required;
+      if (!active()) return;
+      stage = "bookmarkRead";
+      if (!chrome.bookmarks?.getTree && !resume) {
+        // Some extension contexts only expose newly granted APIs after a reload.
+        sessionStorage.setItem(pending, "1");
+        location.reload();
+        release = false;
+        return;
+      }
+      if (!chrome.bookmarks?.getTree) throw Error(tr("bookmarkReload"));
+      items = (await chrome.bookmarks.getTree())[0]?.children;
+      if (!Array.isArray(items)) throw Error(tr("bookmarkError"));
+    } catch (err) {
+      if (active()) $("#error").textContent = tr(stage) + " " + err.message;
+    } finally {
+      if (release) {
         try {
-          return (await chrome.bookmarks.getTree())[0].children;
-        } finally {
-          await chrome.permissions.remove(access);
+          cleanupFailed = !await chrome.permissions.remove(access);
+        } catch {
+          cleanupFailed = true;
         }
-      }));
-    read.id = "readBrowser";
-    fields.prepend(read);
+      }
+      read.disabled = file.disabled = false;
+      status.textContent = "";
+    }
+    if (!active()) return;
+    if (items) chooseFolder(items);
+    if (cleanupFailed) {
+      const warning = document.createElement("small");
+      warning.setAttribute("role", "alert");
+      warning.textContent = tr("bookmarkRevoke");
+      fields.append(warning);
+    }
+  }
+
+  if (sessionStorage.getItem(pending) === "1") {
+    sessionStorage.removeItem(pending);
+    run(true);
   }
 }
 

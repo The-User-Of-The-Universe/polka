@@ -102,6 +102,19 @@ async function run() {
       assert.deepEqual(await page.evaluate(() => recorded), []);
       await page.fill("#query", "");
     }
+    await page.click("#expand");
+    await page.click("#importBookmarks");
+    await page.waitForSelector("#readBrowser");
+    assert.equal(
+      await page.evaluate(() => location.pathname),
+      "/newtab/import.html",
+    );
+    await page.evaluate(() => {
+      chrome.permissions.request = async () => false;
+    });
+    await page.click("#readBrowser");
+    assert.match(await page.textContent("#error"), /access was not granted/);
+    assert(await page.isEnabled("#bookmarkFile"));
     await page.evaluate(() => {
       window.accessLog = [];
       chrome.permissions.request = async ({ permissions }) => {
@@ -110,7 +123,7 @@ async function run() {
       };
       chrome.permissions.remove = async ({ permissions }) => {
         accessLog.push("release " + permissions);
-        return true;
+        throw Error("Test removal failure");
       };
       Object.defineProperty(chrome, "bookmarks", {
         value: {
@@ -125,9 +138,9 @@ async function run() {
         },
       });
     });
-    await page.click("#expand");
-    await page.click("#importBookmarks");
     await page.click("#readBrowser");
+    await page.waitForSelector("#sourceFolder");
+    assert.match(await page.textContent("#fields"), /Could not revoke/);
     await page.selectOption("#sourceFolder", { label: "Bar" });
     await page.click("#actions .primary");
     assert.equal(await page.textContent(".bookmarkPath"), "Bar");
@@ -153,7 +166,73 @@ async function run() {
     await context.close();
   }
 }
-run().catch((e) => {
+// Seed only an isolated test profile. The fixture declares the permission
+// at install time so CI can exercise the browser's actual bookmark tree.
+async function testBookmarkTree() {
+  const tmp = fs.mkdtempSync(
+    path.join(require("node:os").tmpdir(), "polka-bookmarks-"),
+  );
+  const dir = path.join(tmp, "extension");
+  try {
+    fs.cpSync(path.resolve(process.argv[2]), dir, { recursive: true });
+    const file = path.join(dir, "manifest.json");
+    const manifest = JSON.parse(fs.readFileSync(file, "utf8"));
+    manifest.permissions = manifest.optional_permissions;
+    delete manifest.optional_permissions;
+    fs.writeFileSync(file, JSON.stringify(manifest));
+    const context = await chromium.launchPersistentContext("", {
+      channel: "chromium",
+      headless: true,
+      args: ["--disable-extensions-except=" + dir, "--load-extension=" + dir],
+    });
+    try {
+      const p = await context.newPage();
+      p.setDefaultTimeout(8000);
+      await p.route(/^https?:/, (r) => r.abort());
+      await p.goto("chrome://newtab/");
+      await p.waitForSelector("#query");
+      const id = await p.evaluate(async () => {
+        const folder = await chrome.bookmarks.create({ title: "Test folder" });
+        const entry = await chrome.bookmarks.create({
+          parentId: folder.id,
+          title: "Sample",
+          url: "https://sample.example/",
+        });
+        return entry.id;
+      });
+      await p.click("#expand");
+      await p.click("#importBookmarks");
+      await p.click("#readBrowser");
+      await p.waitForSelector("#sourceFolder");
+      const folder = await p.locator("#sourceFolder option").filter({
+        hasText: "Test folder",
+      }).textContent();
+      await p.selectOption("#sourceFolder", { label: folder });
+      await p.click("#actions .primary");
+      assert.equal(await p.textContent(".bookmarkPath"), folder);
+      assert.equal(
+        await p.getAttribute(".row a", "href"),
+        "https://sample.example/",
+      );
+      await p.click(".removeLink");
+      await p.click("#actions .primary");
+      assert.equal(await p.locator(".row").count(), 0);
+      assert.equal(
+        await p.evaluate(
+          async (id) => (await chrome.bookmarks.get(id))[0].title,
+          id,
+        ),
+        "Sample",
+      );
+      console.log("Real Chromium bookmark tree and independent copy PASS");
+    } finally {
+      await context.close();
+    }
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 3 });
+  }
+}
+run().then(testBookmarkTree).catch((e) => {
   console.error(e);
   process.exitCode = 1;
 });

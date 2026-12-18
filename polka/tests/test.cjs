@@ -395,6 +395,9 @@ const { chromium } = require("playwright"),
     await checkCover();
     await p.click("#settings");
     const json = p.waitForEvent("download");
+    assert.equal(await p.locator("#jsonMenu button:visible").count(), 0);
+    await p.click("#jsonMenu summary");
+    assert.equal(await p.locator("#jsonMenu button:visible").count(), 3);
     await p.getByText("Save JSON backup").click();
     const backup = await (await json).path();
     await p.click("#close");

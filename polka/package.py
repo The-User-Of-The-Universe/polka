@@ -40,6 +40,7 @@ with ZipFile(output / 'polka.zip', 'w', ZIP_DEFLATED) as archive:
     archive.writestr('polka.html', page)
     archive.writestr("manifest.json", json.dumps(manifest, indent=2))
     archive.writestr("newtab/index.html", tab)
+    archive.writestr("newtab/import.html", tab)
     archive.writestr("newtab/app.js", "\n;\n".join(scripts))
     archive.write(source / 'start.txt', 'start.txt')
     archive.writestr('covers/gallery.html', gallery.replace('"covers/', '"'))

@@ -712,6 +712,27 @@ function newTabGuide() {
   update();
   actions.append(button(tr("back"), settings));
 }
+function jsonMenu() {
+  const menu = document.createElement("details");
+  menu.id = "jsonMenu";
+  const title = document.createElement("summary");
+  title.innerHTML = "JSON" + icon("down", 16);
+  menu.append(
+    title,
+    button(tr("sync"), jsonSync.settings),
+    button(tr("backup"), () =>
+      download(
+        "polka.json",
+        "application/json",
+        JSON.stringify(state, null, 2),
+      )),
+    button(tr("import"), () => $("#file").click()),
+  );
+  menu.ontoggle = () => {
+    if (menu.open) menu.scrollIntoView({ block: "nearest" });
+  };
+  return menu;
+}
 function settings() {
   modal(
     tr("settings"),
@@ -719,20 +740,13 @@ function settings() {
   );
   fields.append(
     button(tr("banner"), () => banner.open()),
-    button("Polka Hub", () => window.polkaHub.settings()),
     button(tr("guide"), newTabGuide),
-    button(tr("sync"), jsonSync.settings),
     button(tr("cover"), coverSettings),
     button(tr("download"), portable),
-    button(tr("backup"), () =>
-      download(
-        "polka.json",
-        "application/json",
-        JSON.stringify(state, null, 2),
-      )),
-    button(tr("bookmarks"), bookmarkImport),
+    jsonMenu(),
+    button(tr("bookmarks"), startBookmarkImport),
+    button("Polka Hub", () => window.polkaHub.settings()),
     updates.settingsPanel(),
-    button(tr("import"), () => $("#file").click()),
   );
   const label = document.createElement("label");
   label.textContent = tr("appearance");
@@ -783,7 +797,7 @@ for (const b of document.querySelectorAll("[data-icon]")) {
 }
 $("#newlink").onclick = $("#add").onclick = () => linkForm();
 $("#newgroup").onclick = () => groupForm();
-$("#importBookmarks").onclick = bookmarkImport;
+$("#importBookmarks").onclick = startBookmarkImport;
 $("#newplugin").onclick = () => plugins.editor();
 $("#close").onclick = () => dialog.close();
 $("#settings").onclick = settings;
@@ -830,3 +844,9 @@ document.addEventListener("keydown", (e) => {
 });
 render();
 updates.auto();
+if (onlineHints.extension && location.pathname === "/newtab/import.html") {
+  bookmarkImport();
+  dialog.addEventListener("close", () => {
+    history.replaceState(null, "", "index.html");
+  }, { once: true });
+}
