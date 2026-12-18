@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.19
+## 0.1.20
 
 - Add optional Open Graph link previews on hover with an adjustable delay, local fallback and a temporary cache.
 

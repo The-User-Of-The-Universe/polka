@@ -79,8 +79,9 @@ async function test(browser, hosted) {
   await p.press("#url", "Enter");
   await p.locator("article a").waitFor();
   assert(await p.evaluate(() => localStorage.getItem("polka.v1.clean-1")?.includes("local.example")));
-  await p.goto("about:blank");
-  await p.goto(url);
+  // Reload the same file origin without crossing an opaque about:blank origin.
+  await p.reload();
+  assert(await p.evaluate(() => localStorage.getItem("polka.v1.clean-1")?.includes("local.example")));
   assert.equal(
     await p.locator("article a").getAttribute("href"),
     "https://local.example/",
