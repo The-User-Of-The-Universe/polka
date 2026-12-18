@@ -112,6 +112,7 @@ async function run() {
       await page.evaluate(() => location.protocol),
       "chrome-extension:",
     );
+    assert.equal(await page.evaluate(() => document.activeElement.id), "query");
     await page.click("#changeCover");
     await page.click(".coverGallery button[title=Office]");
     await page.waitForFunction(() =>

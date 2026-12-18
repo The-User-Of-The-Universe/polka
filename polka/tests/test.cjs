@@ -128,7 +128,15 @@ const { chromium } = require("playwright"),
     assert.equal(await p.locator("article a").count(), 1);
     assert.deepEqual(searches, []);
     await Promise.all([
-      p.waitForURL("https://www.google.com/search?q=Proxmox"),
+      p.waitForURL("https://192.168.1.10:8006/"),
+      p.press("#query", "Enter"),
+    ]);
+    await open("polka.html");
+    assert.equal(await p.evaluate(() => document.activeElement.id), "query");
+    await p.keyboard.type("Home");
+    assert(await p.locator("article a").count() > 1);
+    await Promise.all([
+      p.waitForURL("https://www.google.com/search?q=Home"),
       p.press("#query", "Enter"),
     ]);
     await open("polka.html");
@@ -151,7 +159,7 @@ const { chromium } = require("playwright"),
       await open("polka.html");
       assert.equal(await p.inputValue("#engine"), engine);
     }
-    assert.equal(searches.length, 3);
+    assert.equal(searches.length, 4);
     if (process.argv.includes("--webkit")) {
       console.log(
         "WebKit search PASS",

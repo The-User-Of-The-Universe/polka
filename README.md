@@ -18,7 +18,7 @@ Settings → JSON groups autosave, backup and restore. If Chrome does not ask fo
 
 **Change the cover** using the picture icon on the banner. Click a preview or **Upload your own image**. Keep `covers` beside `polka.html` for full resolution. Each profile remembers its cover. Switching profiles blends the backgrounds unless reduced motion is enabled.
 
-**Search** your current profile or the web. Use ↑ and ↓ to pick a bookmark, Enter to open it and Esc to dismiss suggestions. Enter without a selection searches the web with your selected engine. Suggestions are local.
+**Search** your current profile or the web. Use ↑ and ↓ to pick a bookmark, Enter to open it and Esc to dismiss suggestions. Enter opens the only matching bookmark URL. With zero or several matches it searches the web. The search arrow always uses the web. Polka focuses search on load when the browser allows it. If Chrome keeps keyboard focus in the address bar on a new tab, press **Ctrl+F6** on Windows to move focus to the page.
 
 ## Open Polka in every Chrome or Edge tab
 

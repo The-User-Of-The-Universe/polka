@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.12
+
+- Focus search when the dashboard opens and open the only matching bookmark URL on Enter.
+
 ## 0.1.11
 
 - Add a toolbar icon and a Save to Polka popup with profile selection, group creation, favorites and duplicate detection.

@@ -210,7 +210,7 @@ const suggest = (() => {
   field.addEventListener("click", open);
   field.addEventListener("blur", close);
   field.addEventListener("keydown", (e) => {
-    if (e.isComposing) return;
+    if (composing || e.isComposing) return;
     if (e.key === "Escape" && !list.hidden) {
       e.preventDefault();
       close();
@@ -218,8 +218,16 @@ const suggest = (() => {
     }
     if (e.key === "Enter") {
       e.preventDefault();
-      if (selected >= 0) list.children[selected].click();
-      else searchWeb();
+      if (selected >= 0) return list.children[selected].click();
+      if (!field.value.trim()) return;
+      // Include scrolled rows beyond the five suggestions. Repeated copies
+      // of the same destination count once. Use the first copy's link options.
+      const links = document.querySelectorAll("#groups .row > a");
+      const first = links[0];
+      if (first && Array.from(links).every(link => link.href === first.href)) {
+        close();
+        first.click();
+      } else searchWeb();
       return;
     }
     if (!["ArrowDown", "ArrowUp"].includes(e.key)) return;

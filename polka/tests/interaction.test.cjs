@@ -110,6 +110,18 @@ async function run(engine) {
     assert.equal(await p.inputValue("#query"), "Proxmox");
     assert.equal(await p.getAttribute("#query", "aria-expanded"), "false");
     assert.deepEqual(navigations, []);
+    // Duplicate copies still resolve to one URL. Intercept the click so we
+    // can check that explicit keyboard selection still works afterwards.
+    await p.evaluate(() => {
+      const row = document.querySelector("#groups .row");
+      row.after(row.cloneNode(true));
+      row.querySelector("a").addEventListener("click", e => {
+        e.preventDefault();
+        window.clickedLink = e.currentTarget.href;
+      }, { once: true });
+    });
+    await p.press("#query", "Enter");
+    assert.equal(await p.evaluate(() => window.clickedLink), "https://192.168.1.10:8006/");
     await p.press("#query", "ArrowDown");
     await p.press("#query", "Enter");
     await p.waitForURL("https://192.168.1.10:8006/");

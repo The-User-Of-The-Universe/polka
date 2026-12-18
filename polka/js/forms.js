@@ -861,6 +861,17 @@ document.addEventListener("keydown", (e) => {
 if (!quickSave) {
   render();
   updates.auto();
+  if (location.pathname !== "/newtab/import.html") {
+    const focusSearch = () => {
+      if (!dialog.open && document.activeElement === document.body) {
+        $("#query").focus({ preventScroll: true });
+      }
+    };
+    focusSearch();
+    if (!document.hasFocus()) {
+      window.addEventListener("focus", focusSearch, { once: true });
+    }
+  }
   if (onlineHints.extension) {
     // A toolbar save updates open dashboards without replacing an edit in progress.
     window.addEventListener("storage", (event) => {
