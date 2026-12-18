@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.22
+
+- Default to a per-user Hub installation for non-root accounts. Root still installs the system service.
+
 ## 0.1.21
 
 - Publish permanent download links for Polka and Hub and verify all three latest release assets against the tested files.

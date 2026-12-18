@@ -43,7 +43,11 @@ jobs:
           (
             export HOME="$(mktemp -d)"
             for pass in 1 2; do
-              sh hub-release/bootstrap-hub.sh --foreground &
+              if [ "$pass" = 1 ]; then
+                DBUS_SESSION_BUS_ADDRESS="unix:path=$HOME/no-bus" bash < hub-release/bootstrap-hub.sh &
+              else
+                sh hub-release/bootstrap-hub.sh --foreground &
+              fi
               pid=$!
               trap 'kill "$pid"' EXIT
               curl -sS --fail --retry 15 --retry-connrefused --retry-delay 2 http://127.0.0.1:8787/ -o /dev/null
