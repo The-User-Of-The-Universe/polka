@@ -36,7 +36,7 @@ async function run(engine) {
       );
     };
     await p.clock.setFixedTime(new Date("2026-06-21T08:12:00Z"));
-    await p.goto(pathToFileURL(path.join(__dirname, "../../dist/Polka.html")).href);
+    await p.goto(pathToFileURL(path.join(__dirname, "../../dist/polka.html")).href);
     assert.equal(await p.textContent("h1"), messages.morning[1]);
     assert(await p.isHidden("#clock"));
     await open();

@@ -56,6 +56,6 @@ if (
 const output = new URL(share ? "../dist/" : "../build/", import.meta.url);
 mkdirSync(output, { recursive: true });
 if (share) {
-  writePage("Polka.html");
+  writePage("polka.html");
   writePage("index.html");
-} else writePage("Polka.html");
+} else writePage("polka.html");

@@ -16,7 +16,7 @@ async function run(engine) {
     p.on("pageerror", (err) => errors.push(err.message));
     p.setDefaultTimeout(5000);
     await p.route(/^https?:/, (r) => r.abort());
-    await p.goto(pathToFileURL(path.join(__dirname, "../../dist/Polka.html")).href);
+    await p.goto(pathToFileURL(path.join(__dirname, "../../dist/polka.html")).href);
     assert.equal(await p.getAttribute("html", "lang"), "en");
     assert.equal(await p.textContent("#activeName"), messages.defaultProfile[1]);
     assert.equal(await p.textContent("#add"), messages.add[1]);

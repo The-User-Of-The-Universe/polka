@@ -13,9 +13,9 @@ git tag "$tag"
 git push origin "$tag"
 ```
 
-GitHub Actions повторяет тесты и публикует [релиз](https://github.com/The-User-Of-The-Universe/polka/releases/latest) только при их успешном завершении. Проверьте ссылки из README и контрольные суммы из SHA256SUMS.txt.
+GitHub Actions повторяет тесты и публикует [релиз](https://github.com/The-User-Of-The-Universe/polka/releases/latest) только при их успешном завершении. Проверьте ссылки из README и контрольные суммы из sha256sums.txt.
 
-- `python3 polka/package.py` создаёт release/Polka.zip со страницей, краткой инструкцией и 13 обложками.
+- `python3 polka/package.py` создаёт release/polka.zip со страницей, краткой инструкцией и 13 обложками.
 - bootstrap-hub.sh содержит Hub и сборщики. Установка на сервер выполняется отдельно.
 
-Для статического хостинга используйте только dist/index.html. Файл build/Polka.html предназначен для демонстрации.
+Для статического хостинга используйте только dist/index.html. Файл build/polka.html предназначен для демонстрации.

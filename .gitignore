@@ -40,7 +40,7 @@ id_ed25519*
 *.key
 hub.env
 
-!Polka-Covers.html
+!polka-covers.html
 !polka/covers/*.png
 .venv/
 venv/

@@ -66,7 +66,7 @@ const { chromium } = require("playwright"),
       }
       return route.abort("internetdisconnected");
     });
-    await open("Polka.html");
+    await open("polka.html");
     const checkNight = (night) =>
       p.waitForFunction(
         (expected) => document.body.classList.contains("night") === expected,
@@ -134,7 +134,7 @@ const { chromium } = require("playwright"),
       p.waitForURL("https://www.google.com/search?q=Proxmox"),
       p.press("#query", "Enter"),
     ]);
-    await open("Polka.html");
+    await open("polka.html");
     const phrase = "Где найти C++ & C#? 100%";
     await p.fill("#query", phrase);
     assert.equal(await p.locator("article a").count(), 0);
@@ -151,7 +151,7 @@ const { chromium } = require("playwright"),
       const expected = new URL(base);
       expected.searchParams.set(param, phrase);
       await Promise.all([p.waitForURL(expected.href), p.click("#webSearch")]);
-      await open("Polka.html");
+      await open("polka.html");
       assert.equal(await p.inputValue("#engine"), engine);
     }
     assert.equal(searches.length, 3);

@@ -505,7 +505,7 @@ function portable() {
     data: state,
   }).replaceAll("<", "\\u003c");
   download(
-    "Polka.html",
+    "polka.html",
     "text/html;charset=utf-8",
     "<!doctype html>\n" + page.outerHTML,
   );
@@ -702,7 +702,7 @@ function settings() {
     button(tr("download"), portable),
     button(tr("backup"), () =>
       download(
-        "Polka.json",
+        "polka.json",
         "application/json",
         JSON.stringify(state, null, 2),
       )),

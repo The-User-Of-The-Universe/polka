@@ -67,11 +67,14 @@ jobs:
       - name: Package and verify the user download
         run: |
           python3 polka/package.py
-          unzip -q release/Polka.zip -d "$RUNNER_TEMP/Polka"
-          cmp dist/Polka.html "$RUNNER_TEMP/Polka/Polka.html"
+          unzip -q release/polka.zip -d "$RUNNER_TEMP/polka"
+          test -f "$RUNNER_TEMP/polka/start.txt"
+          test -f "$RUNNER_TEMP/polka/covers/gallery.html"
+          test -z "$(find "$RUNNER_TEMP/polka" -name '*[A-Z]*' -print -quit)"
+          cmp dist/polka.html "$RUNNER_TEMP/polka/polka.html"
           cp hub-release/bootstrap-hub.sh release/
           python3 .github/check-text.py release
-          (cd release && sha256sum bootstrap-hub.sh Polka.zip > SHA256SUMS.txt)
+          (cd release && sha256sum bootstrap-hub.sh polka.zip > sha256sums.txt)
       - uses: actions/upload-artifact@v7
         with:
           name: release-assets
@@ -93,8 +96,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cd assets
-          sha256sum -c SHA256SUMS.txt
+          sha256sum -c sha256sums.txt
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "Polka $GITHUB_REF_NAME" \
-            --notes 'Download [Polka.zip](https://github.com/The-User-Of-The-Universe/polka/releases/latest/download/Polka.zip), extract it and open Polka.html. Includes 13 covers. / Скачайте Polka.zip, распакуйте архив и откройте Polka.html. Внутри 13 обложек.' \
-            bootstrap-hub.sh SHA256SUMS.txt Polka.zip
+            --notes 'Download [polka.zip](https://github.com/The-User-Of-The-Universe/polka/releases/latest/download/polka.zip), extract it and open polka.html. Includes 13 covers. / Скачайте polka.zip, распакуйте архив и откройте polka.html. Внутри 13 обложек.' \
+            bootstrap-hub.sh sha256sums.txt polka.zip

@@ -1,8 +1,12 @@
 # Changelog
 
+## 0.1.5
+
+- Lowercase filenames in downloads, gallery links and exports for case-sensitive filesystems.
+
 ## 0.1.4
 
-- One Polka.zip download includes Polka.html, a bilingual quick start and all 13 covers.
+- One polka.zip download includes polka.html, a bilingual quick start and all 13 covers.
 
 ## 0.1.3
 

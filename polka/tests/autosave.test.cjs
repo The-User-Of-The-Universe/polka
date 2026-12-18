@@ -15,12 +15,12 @@ const path = require("node:path");
       "**/*",
       (r) =>
         r.request().isNavigationRequest()
-          ? r.fulfill({ path: path.join(__dirname, "../../build/Polka.html") })
+          ? r.fulfill({ path: path.join(__dirname, "../../build/polka.html") })
           : r.abort(),
     );
     await p.addInitScript(() => {
       window.showSaveFilePicker = async () =>
-        (await navigator.storage.getDirectory()).getFileHandle("Polka.json", {
+        (await navigator.storage.getDirectory()).getFileHandle("polka.json", {
           create: true,
         });
       window.showOpenFilePicker = async () => [await showSaveFilePicker()];

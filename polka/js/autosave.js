@@ -228,8 +228,8 @@ const jsonSync = (() => {
         : await showSaveFilePicker({
           types,
           suggestedName: embedded.id === "clean-1"
-            ? "Polka-Bookmarks.json"
-            : "Polka.json",
+            ? "polka-bookmarks.json"
+            : "polka.json",
         });
       if (!/\.json$/i.test(handle.name)) {
         throw Error(tr("extension"));
@@ -292,7 +292,7 @@ const jsonSync = (() => {
         button(tr("retry"), retry),
         button(tr("localCopy"), () =>
           download(
-            "Polka-local.json",
+            "polka-local.json",
             "application/json",
             JSON.stringify(state, null, 2),
           )),
