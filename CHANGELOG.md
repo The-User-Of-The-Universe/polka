@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.10
+
+- Show the exact insertion point when dragging groups, including gaps and single-column layouts.
+
 ## 0.1.9
 
 - Request bookmark access on a regular extension page. Report permission errors separately and keep the folder list if permission cleanup fails.

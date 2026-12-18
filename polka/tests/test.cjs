@@ -279,6 +279,29 @@ const { chromium } = require("playwright"),
     assert(await rows(1).nth(1).locator(".on").isVisible());
     await rows(1).nth(1).dragTo(rows(0).first());
     assert.deepEqual(await urls(0), before);
+    // Check both sides of a card and the gap between two cards.
+    await p.locator(".top").first().dragTo(cards.last(), {
+      targetPosition: { x: 12, y: 18 },
+    });
+    assert.deepEqual(await titles(), [initial[1], initial[0], initial[2]]);
+    await p.locator(".top").nth(1).dragTo(cards.first(), {
+      targetPosition: { x: 12, y: 18 },
+    });
+    assert.deepEqual(await titles(), initial);
+    const handle = await p.locator(".top").last().boundingBox();
+    const middle = await cards.nth(1).boundingBox();
+    await p.mouse.move(handle.x + 40, handle.y + 20);
+    await p.mouse.down();
+    await p.mouse.move(middle.x - 5, middle.y + 18, { steps: 10 });
+    await p.mouse.move(middle.x - 5, middle.y + 19);
+    await p.waitForSelector("article.insertBefore");
+    assert.equal(await p.locator("article.dropTarget").count(), 0);
+    await p.mouse.up();
+    assert.deepEqual(await titles(), [initial[0], initial[2], initial[1]]);
+    await p.locator(".top").last().dragTo(cards.nth(1), {
+      targetPosition: { x: 12, y: 18 },
+    });
+    assert.deepEqual(await titles(), initial);
     await p.locator(".top").first().dragTo(p.locator("article").last());
     await p.reload();
     assert.deepEqual(await titles(), [initial[1], initial[2], initial[0]]);

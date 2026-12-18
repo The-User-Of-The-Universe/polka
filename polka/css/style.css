@@ -416,6 +416,35 @@ nav > button {
 .row[draggable] .badge {
   cursor: grab;
 }
+/* Extend group drop areas to the middle of the grid gap. */
+#groups:has(> article.dragging) > article:not(.dragging) {
+  position: relative;
+}
+#groups:has(> article.dragging) > article:not(.dragging)::before {
+  content: "";
+  position: absolute;
+  inset: -11px;
+  z-index: 1;
+}
+article:is(.insertBefore, .insertAfter)::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  z-index: 2;
+  border-radius: 3px;
+  background: var(--green);
+  inset-block: 0;
+  width: 3px;
+}
+article.insertBefore::after { left: -12px; }
+article.insertAfter::after { right: -12px; }
+article.stackedInsert::after {
+  inset: auto 0;
+  width: auto;
+  height: 3px;
+}
+article.stackedInsert.insertBefore::after { top: -12px; }
+article.stackedInsert.insertAfter::after { bottom: -12px; }
 .row.insertBefore {
   box-shadow: 0 -2px var(--green);
 }

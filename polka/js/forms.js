@@ -82,7 +82,7 @@ function sendGroup(group, profile) {
 }
 let drag = null;
 function clearTarget() {
-  drag?.target?.classList.remove("dropTarget", "insertBefore", "insertAfter");
+  drag?.target?.classList.remove("dropTarget", "insertBefore", "insertAfter", "stackedInsert");
   if (drag) drag.target = null;
 }
 function endDrag() {
@@ -109,6 +109,17 @@ function sortable(kind, handle, container, list, item) {
   function placement(e) {
     if (!drag) return;
     if (kind === "link" && drag.kind !== "link") return;
+    if (drag.kind === "group" && kind === "group") {
+      if (drag.item === item) return;
+      const rect = container.getBoundingClientRect();
+      const stacked = rect.width > container.parentElement.clientWidth / 2;
+      const position = stacked
+        ? (e.clientY - rect.top) / rect.height
+        : (e.clientX - rect.left) / rect.width;
+      // Match the link drag behavior at the center of the card.
+      const forward = list.indexOf(drag.item) < list.indexOf(item);
+      return position > (forward ? 0.4 : 0.6) ? "insertAfter" : "insertBefore";
+    }
     if (drag.kind === "link" && kind === "link") {
       e.stopPropagation();
       if (drag.item === item) return;
@@ -134,6 +145,10 @@ function sortable(kind, handle, container, list, item) {
       clearTarget();
       drag.target = container;
       container.classList.add(mark);
+      if (kind === "group" && drag.kind === "group") {
+        container.classList.toggle("stackedInsert",
+          container.offsetWidth > container.parentElement.clientWidth / 2);
+      }
     }
   };
   container.ondragleave = (e) => {
@@ -151,9 +166,10 @@ function sortable(kind, handle, container, list, item) {
     if (source.kind === "group" && kind === "profile") {
       return sendGroup(source.item, item);
     }
-    if (source.kind === "link") {
-      const target = kind === "group" ? item.links : list;
-      let index = kind === "group"
+    if (source.kind === "link" || source.kind === "group") {
+      const appendLink = source.kind === "link" && kind === "group";
+      const target = appendLink ? item.links : list;
+      let index = appendLink
         ? target.length
         : list.indexOf(item) + Number(mark === "insertAfter");
       if (source.list === target) {

@@ -147,7 +147,7 @@
   "keep": ["Ваши ссылки и группы останутся на месте.","Your own links and groups will stay.","Deine Links und Gruppen bleiben erhalten.","Vos liens et groupes seront conservés.","I tuoi link e gruppi resteranno invariati.","Se conservarán tus enlaces y grupos.","你的链接和分组将保留。"],
   "remove": ["Убрать","Remove","Entfernen","Retirer","Rimuovi","Quitar","移除"],
   "dragLink": ["Перетащите на другую строку или в другую группу","Drag to another row or group","In eine andere Zeile oder Gruppe ziehen","Déplacer vers une autre ligne ou un autre groupe","Trascina in un’altra riga o gruppo","Arrastra a otra fila o grupo","拖至其他行或分组"],
-  "dragGroup": ["Перетащите на другую группу или вкладку профиля","Drag onto a group or profile tab","Auf eine Gruppe oder einen Profilreiter ziehen","Déplacer sur un groupe ou un onglet de profil","Trascina su un gruppo o una scheda profilo","Arrastra a un grupo o pestaña de perfil","拖至其他分组或个人资料标签"],
+  "dragGroup": ["Перетащите между группами или на вкладку профиля","Drag between groups or onto a profile tab","Zwischen Gruppen oder auf einen Profilreiter ziehen","Glisser entre les groupes ou sur un onglet de profil","Trascina tra i gruppi o su una scheda profilo","Arrastra entre grupos o a una pestaña de perfil","拖到分组之间或个人资料标签上"],
   "dragProfile": ["Перетащите, чтобы изменить порядок","Drag to reorder","Zum Sortieren ziehen","Glisser pour réorganiser","Trascina per riordinare","Arrastra para reordenar","拖动排序"],
   "earlier": ["Раньше","Earlier","Vor","Avant","Prima","Antes","前移"],
   "later": ["Позже","Later","Zurück","Après","Dopo","Después","后移"],
