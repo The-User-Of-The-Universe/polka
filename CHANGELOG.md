@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.4
+
+- One Polka.zip download includes Polka.html, a bilingual quick start and all 13 covers.
+
 ## 0.1.3
 
 - Single Hub bootstrap for installation and upgrades, foreground operation and dedicated collectors. Consolidated English and Russian setup guides.

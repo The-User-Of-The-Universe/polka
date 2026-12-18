@@ -76,7 +76,8 @@ async function test(browser, hosted) {
   await p.press("#url", "Enter");
   await p.locator("article a").waitFor();
   assert(await p.evaluate(() => localStorage.getItem("polka.v1.clean-1")?.includes("local.example")));
-  await p.reload();
+  await p.goto("about:blank");
+  await p.goto(url);
   assert.equal(
     await p.locator("article a").getAttribute("href"),
     "https://local.example/",

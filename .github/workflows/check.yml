@@ -26,7 +26,6 @@ jobs:
           python3 hub/packaging/build-bootstrap.py
           sh -n hub-release/bootstrap-hub.sh
           sh hub-release/bootstrap-hub.sh --check
-          (cd hub-release && sha256sum bootstrap-hub.sh > SHA256SUMS.txt)
       - name: Test dashboard
         shell: bash
         run: npm test 2>&1 | tee "$RUNNER_TEMP/dashboard.log"
@@ -65,45 +64,18 @@ jobs:
               tail -22 "$log" | python3 -c 'import sys; print("::error::" + sys.stdin.read()[-2500:].replace("\r","").replace("%","%25").replace("\n","%0A"))'
             fi
           done
-      - name: Prepare gallery
+      - name: Package and verify the user download
         run: |
-          mkdir -p gallery/covers
-          cp polka/Polka-Covers.html gallery/
-          cp polka/covers/*.png gallery/covers/
+          python3 polka/package.py
+          unzip -q release/Polka.zip -d "$RUNNER_TEMP/Polka"
+          cmp dist/Polka.html "$RUNNER_TEMP/Polka/Polka.html"
+          cp hub-release/bootstrap-hub.sh release/
+          python3 .github/check-text.py release
+          (cd release && sha256sum bootstrap-hub.sh Polka.zip > SHA256SUMS.txt)
       - uses: actions/upload-artifact@v7
-        with:
-          name: Polka-Hub-Release
-          path: hub-release/
-          if-no-files-found: error
-      - uses: actions/upload-artifact@v7
-        with:
-          name: Polka-Covers
-          path: gallery/
-          if-no-files-found: error
-      - name: Package start page
-        run: |
-          mkdir release
-          cp dist/Polka.html polka/README-ru.txt polka/README-en.txt release/
-          cp docs/PLUGINS.md release/
-          cp -r polka/examples release/
-      - uses: actions/upload-artifact@v7
-        with:
-          name: Polka
-          path: release/
-          if-no-files-found: error
-      - name: Collect release files
-        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
-        run: |
-          cp dist/Polka.html hub-release/
-          (cd release && zip -qr ../hub-release/Polka.zip .)
-          (cd gallery && zip -qr ../hub-release/Polka-Covers.zip .)
-          python3 .github/check-text.py hub-release
-          (cd hub-release && sha256sum bootstrap-hub.sh Polka.html *.zip > SHA256SUMS.txt)
-      - uses: actions/upload-artifact@v7
-        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
         with:
           name: release-assets
-          path: hub-release/
+          path: release/
           if-no-files-found: error
   release:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
@@ -124,5 +96,5 @@ jobs:
           sha256sum -c SHA256SUMS.txt
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "Polka $GITHUB_REF_NAME" \
-            --notes 'Download and open Polka.html for a standalone dashboard. For optional Debian monitoring, download bootstrap-hub.sh and run sudo sh bootstrap-hub.sh or sh bootstrap-hub.sh --user. See the Hub installation guide in the repository.' \
-            bootstrap-hub.sh SHA256SUMS.txt Polka.html *.zip
+            --notes 'Download [Polka.zip](https://github.com/The-User-Of-The-Universe/polka/releases/latest/download/Polka.zip), extract it and open Polka.html. Includes 13 covers. / Скачайте Polka.zip, распакуйте архив и откройте Polka.html. Внутри 13 обложек.' \
+            bootstrap-hub.sh SHA256SUMS.txt Polka.zip
