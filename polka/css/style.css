@@ -995,6 +995,53 @@ h2 {
     display: none;
   }
 }
+dialog:has(#bookmarkReview:not([hidden])) {
+  width: min(740px, 96vw);
+  max-height: 94vh;
+}
+#fields:has(#bookmarkReview) { gap: 10px; }
+#fields:has(#bookmarkReview) input[type="checkbox"] { accent-color: var(--green); }
+@media (min-width: 611px) {
+  #fields:has(#bookmarkReview:not([hidden])) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #fields:has(#bookmarkReview) > * { grid-column: 1 / -1; }
+  #fields:has(#bookmarkReview:not([hidden])) > label:has(#sourceFolder) { grid-area: 1 / 1; }
+  #fields:has(#bookmarkReview:not([hidden])) > label:has(#targetGroup) { grid-area: 1 / 2; }
+}
+#bookmarkReview:not([hidden]) { display: grid; gap: 10px; min-width: 0; }
+.reviewControls { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
+#reviewRows {
+  max-height: min(34vh, 350px);
+  overflow: auto;
+  border-block: 1px solid var(--line);
+  overscroll-behavior: contain;
+}
+#reviewRows label {
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 4px;
+  cursor: pointer;
+}
+#reviewRows label + label { border-top: 1px solid var(--line); }
+#reviewRows label:hover { background: var(--wash); }
+#reviewRows input { accent-color: var(--green); width: 16px; height: 16px; }
+#reviewRows b, #bookmarkReview small {
+  display: block; white-space: normal; overflow-wrap: anywhere;
+}
+#bookmarkReview small { color: var(--muted); font-size: 12px; background: none; padding: 0; }
+#bookmarkReview select { min-width: 0; }
+.reviewControls label { min-width: 0; }
+.reviewStats { text-align: right; }
+#reviewPick { color: var(--green); font-weight: 600; }
+@media (max-width: 610px) {
+  #reviewRows label { grid-template-columns: auto minmax(0, 1fr); gap: 4px 8px; }
+  .reviewStats { grid-column: 2; text-align: left; }
+  dialog:has(#bookmarkReview) { padding: 14px; }
+  #reviewRows { max-height: 32vh; }
+}
 #jsonMenu {
   border: 1px solid var(--line);
   border-radius: 10px;

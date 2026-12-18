@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.15
+
+- Preview and select bookmarks before copying. Sort or select by the last opening date supplied by the bookmark source.
+
 ## 0.1.14
 
 - Keep search and its engine selector visible when scrolling past the cover, including when Hub is connected.

@@ -10,6 +10,8 @@ A bookmark start page that works offline in your browser. No installation, accou
 
 **Import bookmarks** from the arrow beside Add. Grant one-time bookmark access in the Chrome or Edge extension or choose an HTML export from your browser. Select a folder, decide whether to include subfolders and choose a group. Polka skips duplicates in this profile and shows the original folder below each link. The trash button deletes only the Polka copy.
 
+Review the list before copying. Quick selection can keep bookmarks opened in the last 30, 90, 180 or 365 days when dates are known. Polka does not request browsing history. HTML exports can supply dates through LAST_VISIT.
+
 **Layout and order** are adjustable. Choose 1 to 6 group columns in settings. Narrow screens fit fewer columns. In the group editor, select **Most opened in Polka first**. Clear it to restore manual order.
 
 Settings → JSON groups autosave, backup and restore. If Chrome does not ask for bookmark access after updating, reload Polka at chrome://extensions and open a fresh tab.

@@ -79,6 +79,11 @@ async function test(engine) {
     const submit = () => p.click("#actions .primary");
     await choose();
     assert.match(await p.textContent("#preview"), /2.*2/);
+    assert(await p.isDisabled("#reviewSort"));
+    await p.selectOption("#reviewPick", "none");
+    assert(await p.isDisabled("#actions .primary"));
+    await p.check("#reviewRows input");
+    assert.match(await p.textContent("#reviewPick option"), /1 of 2/);
     await p.uncheck("#nested");
     assert.match(await p.textContent("#preview"), /1.*1/);
     await p.check("#nested");

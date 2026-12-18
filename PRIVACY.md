@@ -18,7 +18,7 @@ The custom greeting, clock preference and daylight settings, including the selec
 
 The toolbar action uses temporary activeTab access when you invoke it. The popup reads the current page title and URL and saves a copy to the selected group only after you click Save. The URL may include query parameters and fragments. Connected JSON backups include the new link. The extension does not inject code into the page or request access to all tabs.
 
-The Chrome and Edge extension requests optional bookmark access when you choose browser import. It reads the folder tree locally and releases the permission after reading. Polka only copies HTTP and HTTPS links from your selection and includes the original folder paths in backups. It never changes browser bookmarks or reads browsing history. Counts of clicks in Polka are stored locally by URL hash, shared across profiles in this instance and excluded from backups.
+The Chrome and Edge extension requests optional bookmark access when you choose browser import. It reads the folder tree locally and releases the permission after reading. Polka only copies HTTP and HTTPS links from your selection and includes the original folder paths in backups. Polka never changes browser bookmarks. The import preview displays the last opening date if supplied. Polka does not request or read browsing history. Last-opened dates are temporary and excluded from imports and backups. Counts of clicks in Polka are stored locally by URL hash, shared across profiles in this instance and excluded from backups.
 
 ## Network activity
 

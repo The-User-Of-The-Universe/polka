@@ -78,7 +78,9 @@ async function run() {
   assert.deepEqual(manifest.permissions, ["activeTab"]);
   assert.equal(manifest.action.default_popup, "newtab/save.html");
   for (const size of [16, 24, 32, 48, 128]) {
-    const png = fs.readFileSync(path.join(dir, manifest.action.default_icon[size]));
+    const png = fs.readFileSync(
+      path.join(dir, manifest.action.default_icon[size]),
+    );
     assert.equal(png.readUInt32BE(16), size);
     assert.equal(png.readUInt32BE(20), size);
   }
@@ -205,7 +207,17 @@ async function run() {
             children: [{
               title: "Bar",
               children: [
-                { title: "Docs", url: "https://docs.example/" },
+                {
+                  title: "Old",
+                  url: "https://old.example/",
+                  dateLastUsed: Date.now() - 400 * 86400000,
+                },
+                {
+                  title: "Docs",
+                  url: "https://docs.example/",
+                  dateLastUsed: Date.now() - 86400000,
+                },
+                { title: "Unknown", url: "https://unknown.example/" },
               ],
             }],
           }],
@@ -216,12 +228,34 @@ async function run() {
     await page.waitForSelector("#sourceFolder");
     assert.match(await page.textContent("#fields"), /Could not revoke/);
     await page.selectOption("#sourceFolder", { label: "Bar" });
+    await page.selectOption("#reviewSort", "oldFirst");
+    assert.equal(await page.textContent("#reviewRows b"), "Old");
+    await page.selectOption("#reviewSort", "recentFirst");
+    assert.equal(await page.textContent("#reviewRows b"), "Docs");
+    assert.match(
+      await page.locator("#reviewRows label").last().innerText(),
+      /Date unknown/,
+    );
+    await page.selectOption("#reviewPick", "unknown");
+    assert(await page.locator("#reviewRows input").last().isChecked());
+    await page.selectOption("#reviewPick", "90");
+    assert.equal(await page.locator("#reviewRows input:checked").count(), 1);
     await page.click("#actions .primary");
     assert.equal(await page.textContent(".bookmarkPath"), "Bar");
     assert.deepEqual(await page.evaluate(() => accessLog), [
       "request bookmarks",
       "release bookmarks",
     ]);
+    assert.equal(await page.locator(".row").count(), 1);
+    assert.equal(
+      await page.getAttribute(".row a", "href"),
+      "https://docs.example/",
+    );
+    assert(
+      !await page.evaluate(() =>
+        /dateLastUsed|opened|old.example/.test(JSON.stringify(state))
+      ),
+    );
     const download = await page.evaluate(async () => {
       let html;
       const previous = window.download;

@@ -36,7 +36,7 @@ const doc = read("template.html")
       "<script>const coverPreviews = " + JSON.stringify(previews) + ";</script>\n" +
       "<script>const polkaVersion = " + JSON.stringify(JSON.parse(read("../package.json")).version) + ";</script>\n" +
       "<script>const messages = " + JSON.stringify(messages) + ";</script>\n" +
-      ["js/i18n.js", "js/hills.js", "js/plugins.js", "js/plugin-examples.js", "js/covers.js", "js/app.js", "js/autosave.js", "js/banner.js", "js/search.js", "js/bookmarks.js", "js/updates.js", "js/forms.js", "../hub/static/hub.js"].map((name) =>
+      ["js/i18n.js", "js/hills.js", "js/plugins.js", "js/plugin-examples.js", "js/covers.js", "js/app.js", "js/autosave.js", "js/banner.js", "js/search.js", "js/bookmark-review.js", "js/bookmarks.js", "js/updates.js", "js/forms.js", "../hub/static/hub.js"].map((name) =>
         "<script>\n" + read(name) + "\n</script>"
       ).join("\n"),
   );

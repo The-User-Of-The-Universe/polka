@@ -18,6 +18,7 @@ function htmlBookmarks(html) {
         children.push({
           title: el.textContent.trim(),
           url: el.getAttribute("href") || "",
+          dateLastUsed: Number(el.getAttribute("last_visit")) * 1000,
         });
       }
     }
@@ -163,6 +164,7 @@ function chooseFolder(items) {
       '<output id="preview" aria-live="polite"></output>',
     () => {
       const folder = folders[source.value];
+      const links = review.selected();
       if (!folder || !links.length) return;
       const destination = groups[target.value];
       const profile = current();
@@ -204,12 +206,13 @@ function chooseFolder(items) {
   );
   target.add(new Option(tr("newGroup"), ""));
   groups.forEach((g, i) => target.add(new Option(displayName(g), String(i))));
-  let links;
+  const review = bookmarkReview();
   function preview() {
-    links = [];
+    const links = [];
+    const byUrl = new Map();
     let skipped = 0;
     const selected = folders[source.value];
-    const seen = new Set(existing);
+    const now = Date.now();
     if (selected) {
       const subset = $("#nested").checked
         ? folders.slice(selected.start, selected.end)
@@ -219,16 +222,28 @@ function chooseFolder(items) {
           try {
             if (!/^https?:\/\//i.test(item.url)) throw Error();
             const url = urlOf(item.url);
-            if (seen.has(url)) {
+            const opened = item.dateLastUsed > 0 && item.dateLastUsed <= now
+              ? item.dateLastUsed
+              : null;
+            if (existing.has(url) || byUrl.has(url)) {
+              const previous = byUrl.get(url);
+              if (previous && opened > previous.opened) {
+                previous.opened = opened;
+              }
               skipped++;
               continue;
             }
-            seen.add(url);
-            links.push({
-              name: item.title.trim() || new URL(url).hostname,
-              url,
-              sourcePath: folder.path || folder.title,
-            });
+            const entry = {
+              selected: true,
+              opened,
+              link: {
+                name: item.title.trim() || new URL(url).hostname,
+                url,
+                sourcePath: folder.path || folder.title,
+              },
+            };
+            byUrl.set(url, entry);
+            links.push(entry);
           } catch {
             skipped++;
           }
@@ -238,7 +253,7 @@ function chooseFolder(items) {
     $("#preview").textContent = selected
       ? tr("copyCount", links.length, skipped)
       : "";
-    actions.querySelector("button.primary").disabled = !links.length;
+    review.reset(links);
   }
   source.onchange = $("#nested").onchange = preview;
   preview();
