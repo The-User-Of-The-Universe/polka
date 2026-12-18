@@ -78,14 +78,20 @@ async function test(engine) {
     }
     const submit = () => p.click("#actions .primary");
     await choose();
-    assert.match(await p.textContent("#preview"), /2.*2/);
+    assert.match(
+      await p.textContent("#preview"),
+      /New links 2 · Duplicates 1 · Unsupported addresses 1/,
+    );
     assert(await p.isDisabled("#reviewSort"));
     await p.selectOption("#reviewPick", "none");
     assert(await p.isDisabled("#actions .primary"));
     await p.check("#reviewRows input");
     assert.match(await p.textContent("#reviewPick option"), /1 of 2/);
     await p.uncheck("#nested");
-    assert.match(await p.textContent("#preview"), /1.*1/);
+    assert.match(
+      await p.textContent("#preview"),
+      /New links 1 · Duplicates 0 · Unsupported addresses 1/,
+    );
     await p.check("#nested");
     await submit();
     assert.deepEqual(await p.locator(".bookmarkPath").allTextContents(), [
@@ -119,6 +125,61 @@ async function test(engine) {
     await submit();
     await p.reload();
     assert.equal(await p.locator(".row").count(), 2);
+    await p.click("#expand");
+    await p.click("#newprofile");
+    await p.fill("#name", "Second");
+    await submit();
+    await choose();
+    assert.match(
+      await p.textContent("#preview"),
+      /New links 1 · Duplicates 2 · Unsupported addresses 1/,
+    );
+    await p.click("#close");
+    await p.evaluate(() => {
+      chooseFolder([{
+        title: "Folder",
+        children: [
+          {
+            title: "Already stored",
+            url: "https://TWO.example:443/?utm_source=test",
+          },
+          {
+            title: "Older",
+            url: "https://docs.example/path?b=2&a=1",
+            dateLastUsed: 1,
+          },
+          {
+            title: "Nested",
+            children: [
+              {
+                title: "Newest",
+                url: "https://docs.example/path?a=1&b=2&fbclid=ab",
+                dateLastUsed: 2,
+              },
+              { title: "Other page", url: "https://docs.example/path?a=2&b=2" },
+              {
+                title: "Section",
+                url: "https://docs.example/path?b=2&a=1#section",
+              },
+              { title: "Port", url: "https://two.example:8443/" },
+            ],
+          },
+        ],
+      }]);
+    });
+    await p.selectOption("#sourceFolder", { label: "Folder" });
+    assert.match(
+      await p.textContent("#preview"),
+      /New links 4 · Duplicates 2 · Unsupported addresses 0/,
+    );
+    await submit();
+    assert.equal(await p.locator(".row").count(), 4);
+    assert.match(await p.textContent(".row b"), /^Newest/);
+    assert.equal(
+      await p.getAttribute(".row a", "href"),
+      "https://docs.example/path?a=1&b=2&fbclid=ab",
+    );
+    assert.equal(await p.textContent(".bookmarkPath"), "Folder / Nested");
     assert.deepEqual(errors, []);
     console.log(
       engine.name(),

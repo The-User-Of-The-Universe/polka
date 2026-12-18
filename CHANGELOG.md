@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.16
+
+- Skip duplicate bookmarks across all profiles and selected folders during import. Count duplicates separately from unsupported URLs.
+
 ## 0.1.15
 
 - Preview and select bookmarks before copying. Sort or select by the last opening date supplied by the bookmark source.

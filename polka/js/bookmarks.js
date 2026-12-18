@@ -135,6 +135,25 @@ function browserReader(file, active) {
   }
 }
 
+// Normalize only the comparison key. Keep the original navigation URL intact.
+function importKey(href) {
+  const url = new URL(href);
+  const params = new URLSearchParams();
+  for (const [name, value] of url.searchParams) {
+    if (!/^(utm_.*|gclid|fbclid|msclkid|dclid|yclid)$/i.test(name)) {
+      params.append(name, value);
+    }
+  }
+  // Stable sort preserves the order of values under the same key.
+  params.sort();
+  return JSON.stringify([
+    url.origin,
+    url.pathname,
+    params.toString(),
+    url.hash,
+  ]);
+}
+
 function chooseFolder(items) {
   const folders = [];
   function visit(children, title, path) {
@@ -150,9 +169,12 @@ function chooseFolder(items) {
   }
   visit(items, tr("bookmarks"), "");
   const groups = current().groups.filter((g) => !g.plugin);
-  const existing = new Set(
-    current().groups.flatMap((g) => g.links.map((l) => l.url)),
-  );
+  const existing = new Set();
+  for (const profile of state.profiles) {
+    for (const group of profile.groups) {
+      for (const link of group.links) existing.add(importKey(link.url));
+    }
+  }
   modal(
     tr("bookmarks"),
     "<label>" + tr("folder") +
@@ -208,9 +230,8 @@ function chooseFolder(items) {
   groups.forEach((g, i) => target.add(new Option(displayName(g), String(i))));
   const review = bookmarkReview();
   function preview() {
-    const links = [];
     const byUrl = new Map();
-    let skipped = 0;
+    let duplicates = 0, unsupported = 0;
     const selected = folders[source.value];
     const now = Date.now();
     if (selected) {
@@ -225,45 +246,42 @@ function chooseFolder(items) {
             const opened = item.dateLastUsed > 0 && item.dateLastUsed <= now
               ? item.dateLastUsed
               : null;
-            if (existing.has(url) || byUrl.has(url)) {
-              const previous = byUrl.get(url);
-              if (previous && opened > previous.opened) {
-                previous.opened = opened;
-              }
-              skipped++;
-              continue;
+            const id = importKey(url);
+            const previous = byUrl.get(id);
+            if (existing.has(id) || previous) {
+              duplicates++;
+              if (!previous || !opened || opened <= previous.opened) continue;
             }
-            const entry = {
-              selected: true,
-              opened,
-              link: {
-                name: item.title.trim() || new URL(url).hostname,
-                url,
-                sourcePath: folder.path || folder.title,
-              },
+            // Keep the most recently opened copy and its actual folder.
+            const link = {
+              name: item.title.trim() || new URL(url).hostname,
+              url,
+              sourcePath: folder.path || folder.title,
             };
-            byUrl.set(url, entry);
-            links.push(entry);
+            byUrl.set(id, { selected: true, opened, link });
           } catch {
-            skipped++;
+            unsupported++;
           }
         }
       }
     }
     $("#preview").textContent = selected
-      ? tr("copyCount", links.length, skipped)
+      ? tr("copyCount", byUrl.size, duplicates, unsupported)
       : "";
-    review.reset(links);
+    review.reset([...byUrl.values()]);
   }
   source.onchange = $("#nested").onchange = preview;
   preview();
-  dialog.addEventListener("close", () => {
-    if (source.isConnected) {
-      $("form").onsubmit = null;
-      fields.replaceChildren();
-    }
-  }, { once: true });
 }
+
+// A delayed close event may belong to a previous dialog. Clear the folder
+// tree only once the current import has actually closed.
+dialog.addEventListener("close", () => {
+  if (!dialog.open && $("#sourceFolder")) {
+    $("form").onsubmit = null;
+    fields.replaceChildren();
+  }
+});
 
 // Keep counts local and separate from JSON autosave. Avoid retaining raw addresses.
 function usageKey(url) {
