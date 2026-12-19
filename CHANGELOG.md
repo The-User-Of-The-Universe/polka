@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.36
+
+- Set hue and saturation for each profile. Colors fade smoothly when switching profiles. Optionally apply the same colors to the cover.
+- Fixed a case where the remote lost the current Yandex Music track after pausing. It now recognizes the resume button.
+
 ## 0.1.35
 
 - Settings now have a sidebar. On narrow screens, switch sections at the top of the window.

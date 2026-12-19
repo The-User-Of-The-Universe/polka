@@ -544,6 +544,7 @@ async function portable() {
   page.querySelector(".searchDock").classList.remove("pinned");
   page.querySelector("body").style.removeProperty("--dusk");
   page.querySelector("body").classList.remove("twilight");
+  page.querySelector("body").classList.remove("profileFade", "samePhoto");
   page.querySelector("#clock").hidden = true;
   page.querySelector(".oldScene")?.remove();
   page.querySelector("#cover").removeAttribute("src");
@@ -791,6 +792,7 @@ function jsonMenu() {
   return menu;
 }
 function resetPreferences() {
+  if (dialog.classList.contains("preferences")) applyCurrentColors();
   dialog.classList.remove("preferences");
   dialog.querySelector(".prefRail")?.remove();
   dialog.querySelector("#prefBack")?.remove();
@@ -838,6 +840,84 @@ function prefChoice(id, title, options, selected, change) {
   return row;
 }
 
+function profileColors() {
+  const profile = current();
+  const box = document.createElement("div");
+  box.className = "profileColors";
+  const heading = document.createElement("div");
+  const name = document.createElement("b");
+  name.textContent = tr("profile") + " · " + displayName(profile);
+  name.title = name.textContent;
+  const reset = button(tr("resetColors"), () => {
+    hue.value = 0;
+    saturation.value = 100;
+    cover.checked = false;
+    save();
+  });
+  reset.id = "resetColors";
+  heading.append(name, reset);
+  box.append(heading);
+  function slider(key, min, max, value, unit) {
+    const label = document.createElement("label");
+    const output = document.createElement("output");
+    const input = document.createElement("input");
+    input.type = "range";
+    input.id = key;
+    input.min = min;
+    input.max = max;
+    input.value = value;
+    input.setAttribute("aria-label", tr(key));
+    output.htmlFor.add(key);
+    label.append(tr(key), output, input);
+    box.append(label);
+    input.show = () => {
+      output.value = input.value + unit;
+      input.setAttribute("aria-valuetext", output.value);
+    };
+    input.oninput = preview;
+    input.onchange = save;
+    return input;
+  }
+  const hue = slider("profileHue", -180, 180, profile.hue ?? 0, "°");
+  const saturation = slider("profileSaturation", 0, 200, profile.saturation ?? 100, "%");
+  const label = document.createElement("label");
+  const cover = document.createElement("input");
+  cover.type = "checkbox";
+  cover.id = "tintCover";
+  cover.checked = profile.tintCover === true;
+  cover.onchange = save;
+  label.append(cover, tr("tintCover"));
+  box.append(label);
+  function preview() {
+    hue.show();
+    saturation.show();
+    if (current() === profile) applyProfileColor(+hue.value, +saturation.value, cover.checked);
+  }
+  function save() {
+    if (current() !== profile) return;
+    const next = { ...profile, hue: +hue.value, saturation: +saturation.value };
+    if (cover.checked) next.tintCover = true;
+    else delete next.tintCover;
+    if (!next.hue) delete next.hue;
+    if (next.saturation === 100) delete next.saturation;
+    try {
+      saveLocal({ ...state, profiles: state.profiles.map(p => p === profile ? next : p) });
+      delete profile.tintCover;
+      delete profile.hue;
+      delete profile.saturation;
+      Object.assign(profile, next);
+      jsonSync.changed();
+      $("#error").textContent = "";
+    } catch (e) {
+      hue.value = profile.hue ?? 0;
+      saturation.value = profile.saturation ?? 100;
+      $("#error").textContent = e.message;
+    }
+    preview();
+  }
+  preview();
+  return box;
+}
 function prefAppearance() {
   const preview = document.createElement("div");
   preview.className = "prefPreview";
@@ -875,7 +955,7 @@ function prefAppearance() {
   const languageRow = languageSelector();
   languageRow.firstChild.textContent = tr("language");
   fields.append(
-    preview,
+    preview, profileColors(),
     prefChoice("themeMode", tr("appearance"), themes, themeMode, mode => {
       if (mode === "solar") return banner.open(true);
       if (mode === themeMode()) return;

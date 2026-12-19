@@ -121,6 +121,10 @@ function checkCover(cover) {
   ) throw Error(tr("badCover"));
 }
 function checkProfile(data) {
+  if (!Number.isInteger(data.hue) || Math.abs(data.hue) > 180) delete data.hue;
+  if (!Number.isInteger(data.saturation) || data.saturation < 0 || data.saturation > 200)
+    delete data.saturation;
+  if (data.tintCover !== true) delete data.tintCover;
   if (data.cover !== null) checkCover(data.cover);
   if (
     typeof data.name !== "string" || !data.name.trim() ||
@@ -332,6 +336,35 @@ function applyTheme() {
 systemTheme.addEventListener("change", () => {
   if (themeMode() === "auto") applyTheme();
 });
+function applyProfileColor(hue = 0, saturation = 100, tintCover = false) {
+  const body = document.body;
+  if (dialog?.classList.contains("preferences")) body.classList.remove("profileFade");
+  const custom = hue !== 0 || saturation !== 100;
+  body.classList.toggle("profileTone", custom);
+  body.style.setProperty("--tone", hue);
+  body.style.setProperty("--chroma", saturation / 100);
+  const filter = tintCover && custom
+    ? "hue-rotate(" + hue + "deg) saturate(" + saturation + "%)" : "none";
+  body.style.setProperty("--image-tone", filter);
+  // Keep the current scene unchanged while a new cover loads. Its clone
+  // carries its own filter during the transition between profiles.
+  if (!quickSave && (activeCover() || "") === requestedPicture) {
+    $("#scene").style.filter = filter;
+  }
+}
+let colorOwner, colorTimer;
+function applyCurrentColors() {
+  if (colorOwner !== current()) {
+    const fade = colorOwner && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document.body.classList.toggle("profileFade", !!fade);
+    document.body.classList.toggle("samePhoto", (activeCover() || "") === requestedPicture);
+    clearTimeout(colorTimer);
+    if (fade) colorTimer = setTimeout(() => document.body.classList.remove("profileFade"), 600);
+    colorOwner = current();
+  }
+  const { hue, saturation, tintCover } = current();
+  applyProfileColor(hue, saturation, tintCover);
+}
 function render() {
   if (quickSave) return;
   linkPreviews.hide();
@@ -339,6 +372,7 @@ function render() {
   updates.notice();
   $("main").style.setProperty("--columns", state.columns || 3);
   applyTheme();
+  applyCurrentColors();
   updateCover();
   $("#favorites").classList.toggle("selected", onlyFav);
   $("#favorites").setAttribute("aria-pressed", onlyFav);

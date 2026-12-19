@@ -527,6 +527,58 @@ async function testMusic(context, p) {
     await control("next").click();
     await other.waitForFunction(() => document.title === "1");
     assert(await control("shuffle").isDisabled());
+    if (domain === "music.yandex.ru") {
+      // After pausing, a hidden pause button precedes the visible resume button.
+      await other.evaluate(() => {
+        const root = document.querySelector(".PlayerBar_root__test");
+        const pause = document.createElement("button");
+        const resume = document.createElement("button");
+        pause.dataset.testId = "PAUSE_BUTTON";
+        pause.textContent = "Pause";
+        resume.ariaLabel = "Продолжить воспроизведение";
+        resume.textContent = "Resume";
+        resume.hidden = true;
+        pause.onclick = () => {
+          pause.hidden = true;
+          resume.hidden = false;
+          document.title = "paused";
+        };
+        resume.onclick = () => {
+          pause.hidden = false;
+          resume.hidden = true;
+          document.title = "playing";
+        };
+        root.append(pause, resume);
+      });
+      await control("toggle").click();
+      await other.waitForFunction(() => document.title === "paused");
+      await remote.getByRole("button", { name: "Play", exact: true }).click();
+      await other.waitForFunction(() => document.title === "playing");
+      await p.evaluate(async () => {
+        const [tab] = await chrome.tabs.query({ url: "https://music.yandex.ru/*" });
+        await chrome.scripting.executeScript({
+          target: { tabId: tab.id },
+          func: () => {
+            document.querySelector(".PlayerBar_root__test").replaceChildren();
+            for (const id of ["queued", "active"]) {
+              const audio = document.createElement("audio");
+              let paused = id !== "active";
+              Object.defineProperties(audio, {
+                readyState: { value: 4 },
+                paused: { get: () => paused },
+              });
+              audio.pause = () => { paused = true; document.title = id + "-paused"; };
+              audio.play = async () => { paused = false; document.title = id + "-playing"; };
+              document.body.append(audio);
+            }
+          },
+        });
+      });
+      await control("toggle").click();
+      await other.waitForFunction(() => document.title === "active-paused");
+      await remote.getByRole("button", { name: "Play", exact: true }).click();
+      await other.waitForFunction(() => document.title === "active-playing");
+    }
     await other.close();
   }
   await remote.hover();

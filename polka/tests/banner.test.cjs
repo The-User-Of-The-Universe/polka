@@ -118,6 +118,32 @@ async function run(engine) {
     assert(await p.isHidden("#clock"));
     assert.equal(await dim(), 0);
     assert.equal(await p.textContent("h1"), messages.afternoon[1]);
+    await p.click("#settings");
+    await p.fill("#profileHue", "115");
+    await p.fill("#profileSaturation", "0");
+    assert.equal(await p.isChecked("#tintCover"), false);
+    assert.equal(await p.evaluate(() => $("#scene").style.filter), "none");
+    await p.check("#tintCover");
+    await p.reload();
+    assert.deepEqual(await p.evaluate(() => {
+      const { hue, saturation, tintCover } = current();
+      return [hue, saturation, tintCover];
+    }), [115, 0, true]);
+    await p.evaluate(() => {
+      state.profiles.push({ name: "Untinted", groups: [] });
+      switchProfile(state.profiles.length - 1);
+    });
+    assert.equal(await p.evaluate(() => $("#scene").style.filter), "none");
+    await p.click("#settings");
+    assert.equal(await p.inputValue("#profileHue"), "0");
+    assert.equal(await p.inputValue("#profileSaturation"), "100");
+    await p.click("#close");
+    await p.evaluate(() => switchProfile(0));
+    await p.click("#settings");
+    assert.equal(await p.inputValue("#profileHue"), "115");
+    await p.click("#resetColors");
+    assert.equal(await p.isChecked("#tintCover"), false);
+    assert.equal(await p.inputValue("#profileSaturation"), "100");
     assert.deepEqual(errors, []);
     console.log(engine.name(), "banner PASS");
   } finally {

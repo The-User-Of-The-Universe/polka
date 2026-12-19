@@ -1,4 +1,28 @@
 {
+  "0.1.36": {
+    "features": [
+      [
+        "У каждого профиля свои цветовой тон и насыщенность. Цвета плавно меняются при переключении профилей. По желанию настройку можно применить к обложке.",
+        "Set hue and saturation for each profile. Colors fade smoothly when switching profiles. Optionally apply the same colors to the cover.",
+        "Farbton und Sättigung pro Profil einstellen. Beim Profilwechsel gehen die Farben sanft ineinander über. Auf Wunsch wird auch das Titelbild angepasst.",
+        "Réglez la teinte et la saturation de chaque profil. Les couleurs changent en douceur entre les profils. Vous pouvez aussi les appliquer à la couverture.",
+        "Regola tonalità e saturazione per ogni profilo. I colori cambiano gradualmente quando passi da un profilo all’altro. Puoi applicarli anche alla copertina.",
+        "Ajusta el tono y la saturación de cada perfil. Los colores cambian suavemente al cambiar de perfil. También puedes aplicarlos a la portada.",
+        "可为每个配置单独设置色相和饱和度。切换配置时颜色平滑过渡，也可选择将设置应用于封面。"
+      ]
+    ],
+    "fixes": [
+      [
+        "Исправлена ошибка, из-за которой после паузы пульт мог потерять текущий трек Яндекс Музыки. Теперь он распознаёт кнопку продолжения воспроизведения.",
+        "Fixed a case where the remote lost the current Yandex Music track after pausing. It now recognizes the resume button.",
+        "Nach einer Pause konnte die Fernbedienung den aktuellen Titel in Yandex Music verlieren. Sie erkennt jetzt die Taste zum Fortsetzen.",
+        "La télécommande pouvait perdre la piste en cours dans Yandex Music après une pause. Elle reconnaît désormais le bouton de reprise.",
+        "Dopo una pausa il telecomando poteva perdere la traccia corrente in Yandex Music. Ora riconosce il pulsante per riprendere la riproduzione.",
+        "El mando podía perder la pista actual de Yandex Music tras una pausa. Ahora reconoce el botón de reanudación.",
+        "修复了暂停后遥控器可能丢失 Yandex Music 当前曲目的问题。现在可以识别继续播放按钮。"
+      ]
+    ]
+  },
   "0.1.35": {
     "features": [
       [

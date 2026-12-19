@@ -49,7 +49,12 @@ function updateCover() {
   const scene = $("#scene");
   const image = new Image();
   function show(src) {
-    if (version !== coverVersion || displayedPicture === src) return;
+    if (version !== coverVersion) return;
+    const filter = document.body.style.getPropertyValue("--image-tone");
+    if (displayedPicture === src) {
+      scene.style.filter = filter;
+      return;
+    }
     const animate = displayedPicture !== undefined && scene.animate &&
       !matchMedia("(prefers-reduced-motion: reduce)").matches;
     $(".oldScene")?.remove();
@@ -73,6 +78,7 @@ function updateCover() {
       });
       fade.onfinish = fade.oncancel = () => old.remove();
     }
+    scene.style.filter = filter;
     displayedPicture = src;
     const photo = $("#cover");
     if (src) {

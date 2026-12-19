@@ -5,26 +5,26 @@
   font: 15px "Segoe UI", system-ui, sans-serif;
 }
 body {
-  --bg: #f7f8f5;
-  --paper: white;
-  --ink: #192e2a;
-  --muted: #62736e;
-  --line: #e1e6df;
-  --green: #176353;
-  --wash: #e3efe8;
+  --base-bg: #f7f8f5;
+  --base-paper: white;
+  --base-ink: #192e2a;
+  --base-muted: #62736e;
+  --base-line: #e1e6df;
+  --base-green: #176353;
+  --base-wash: #e3efe8;
   background: var(--bg);
   color: var(--ink);
   margin: 0;
 }
 body.night {
   color-scheme: dark;
-  --bg: #10191e;
-  --paper: #1a272e;
-  --ink: #eff8f3;
-  --muted: #adc0ba;
-  --line: #304149;
-  --green: #96d8bc;
-  --wash: #28483f;
+  --base-bg: #10191e;
+  --base-paper: #1a272e;
+  --base-ink: #eff8f3;
+  --base-muted: #adc0ba;
+  --base-line: #304149;
+  --base-green: #96d8bc;
+  --base-wash: #28483f;
 }
 nav button, #hub button, #groups :is(a, button) { scroll-margin-top: 78px; }
 main {
@@ -175,20 +175,20 @@ canvas {
 body.twilight {
   --on-green: white;
   --weight: calc(var(--dusk) * 100%);
-  --bg: color-mix(in srgb, #10191e var(--weight), #f7f8f5);
-  --paper: color-mix(in srgb, #1a272e max(var(--weight), min(calc(var(--weight) * 1.075), 68%)), white);
-  --line: color-mix(in srgb, #304149 var(--weight), #e1e6df);
-  --wash: color-mix(in srgb, #28483f var(--weight), #e3efe8);
+  --base-bg: color-mix(in srgb, #10191e var(--weight), #f7f8f5);
+  --base-paper: color-mix(in srgb, #1a272e max(var(--weight), min(calc(var(--weight) * 1.075), 68%)), white);
+  --base-line: color-mix(in srgb, #304149 var(--weight), #e1e6df);
+  --base-wash: color-mix(in srgb, #28483f var(--weight), #e3efe8);
   --contrast: min(100%, calc(var(--dusk) * 220%), calc((1 - var(--dusk)) * 300%));
-  --ink: color-mix(in srgb, black var(--contrast), #192e2a);
-  --muted: color-mix(in srgb, black var(--contrast), #62736e);
-  --green: color-mix(in srgb, #001711 var(--contrast), #176353);
+  --base-ink: color-mix(in srgb, black var(--contrast), #192e2a);
+  --base-muted: color-mix(in srgb, black var(--contrast), #62736e);
+  --base-green: color-mix(in srgb, #001711 var(--contrast), #176353);
 }
 body.twilight.night {
   --on-green: #10191e;
-  --ink: color-mix(in srgb, white var(--contrast), #eff8f3);
-  --muted: color-mix(in srgb, white var(--contrast), #adc0ba);
-  --green: color-mix(in srgb, #effff9 var(--contrast), #96d8bc);
+  --base-ink: color-mix(in srgb, white var(--contrast), #eff8f3);
+  --base-muted: color-mix(in srgb, white var(--contrast), #adc0ba);
+  --base-green: color-mix(in srgb, #effff9 var(--contrast), #96d8bc);
 }
 .twilight #hero {
   background: color-mix(in srgb, #1b3541 var(--weight), #edf3ed);
@@ -1437,3 +1437,69 @@ body:has(#updateNotice) #pref-updates:after {
   .preferences #fields>label select {min-width:0;max-width:100%}
 }
 @media(forced-colors:active){.preferences #fields input[type=checkbox]{appearance:auto}}
+
+/* Profile colors. Transform UI surfaces independently of the photo and favicons. */
+body {
+  --green:var(--base-green); --wash:var(--base-wash); --line:var(--base-line);
+  --bg:var(--base-bg); --paper:var(--base-paper); --ink:var(--base-ink);
+  --muted:var(--base-muted); --tone:0; --chroma:1;
+}
+body.profileTone {
+  --green:hsl(calc(168 + var(--tone)) calc(60% * var(--chroma)) 24%);
+  --wash:hsl(calc(160 + var(--tone)) calc(25% * var(--chroma)) 92%);
+}
+body.night.profileTone {
+  --green:hsl(calc(168 + var(--tone)) calc(52% * var(--chroma)) 74%);
+  --wash:hsl(calc(160 + var(--tone)) calc(24% * var(--chroma)) 21%);
+}
+@supports (color:oklch(from red l c h)) {
+  body.profileTone,body.night.profileTone {
+    --green:oklch(from var(--base-green) l calc(c * var(--chroma)) calc(h + var(--tone)));
+    --wash:oklch(from var(--base-wash) l calc(c * var(--chroma)) calc(h + var(--tone)));
+    --line:oklch(from var(--base-line) l calc(c * var(--chroma)) calc(h + var(--tone)));
+    --bg:oklch(from var(--base-bg) l calc(c * var(--chroma)) calc(h + var(--tone)));
+    --paper:oklch(from var(--base-paper) l calc(c * var(--chroma)) calc(h + var(--tone)));
+    --ink:oklch(from var(--base-ink) l calc(c * var(--chroma)) calc(h + var(--tone)));
+    --muted:oklch(from var(--base-muted) l calc(c * var(--chroma)) calc(h + var(--tone)));
+  }
+}
+.profileTone #fields #columns button[aria-pressed=true],
+.profileTone .preferences #fields input[type=checkbox]:checked {background:var(--green);color:var(--on-green,var(--paper))}
+.profileTone .preferences #fields input[type=checkbox]:checked:before {background:var(--on-green,var(--paper))}
+.prefPreview :is(canvas,img) {filter:var(--image-tone,none)}
+dialog.preferences {height:min(715px,94dvh)}
+.profileColors {display:grid;grid-template-columns:1fr 1fr;column-gap:26px;row-gap:11px;margin:15px 0 0}
+.profileColors>div,.profileColors>label:last-child {grid-column:1/-1;display:flex;align-items:center;gap:10px}
+.profileColors b {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+#fields #resetColors {margin-left:auto;flex:none;border:none;color:var(--green);font-size:13px;padding:3px 7px}
+.profileColors label {min-width:0;cursor:pointer;font-weight:500}
+.profileColors output {float:right;color:var(--muted);font-variant-numeric:tabular-nums}
+.preferences #fields .profileColors input[type=range] {
+  appearance:none;width:100%;height:22px;border:none;background:transparent;cursor:pointer;
+  padding:0;margin:3px 0 0;display:block;
+}
+#profileHue {--track:linear-gradient(90deg,#ee829f,#df9b50,#99b85f,#42b092,#51a1d7,#a68ce3,#ee829f)}
+#profileSaturation {--track:linear-gradient(90deg,#9a9a9a,hsl(calc(168 + var(--tone)) 100% 45%))}
+.profileColors input::-webkit-slider-runnable-track {height:7px;background:var(--track);border-radius:8px}
+.profileColors input::-moz-range-track {height:7px;background:var(--track);border-radius:8px}
+.profileColors input::-webkit-slider-thumb {appearance:none;background:var(--paper);box-sizing:border-box;border:2px solid var(--green);box-shadow:0 1px 4px #0003;width:17px;height:17px;border-radius:50%;margin-top:-5px}
+.profileColors input::-moz-range-thumb {appearance:none;background:var(--paper);box-sizing:border-box;border:2px solid var(--green);box-shadow:0 1px 4px #0003;width:17px;height:17px;border-radius:50%;}
+.preferences #fields .profileColors input[type=checkbox] {order:0}
+.preferences .prefPreview {height:138px}
+@media(max-width:590px){.profileColors{grid-template-columns:1fr;row-gap:8px}.preferences .prefPreview{height:113px}}
+
+@property --green {syntax:"<color>";inherits:true;initial-value:#176353}
+@property --wash {syntax:"<color>";inherits:true;initial-value:#e3efe8}
+@property --line {syntax:"<color>";inherits:true;initial-value:#e1e6df}
+@property --bg {syntax:"<color>";inherits:true;initial-value:#f7f8f5}
+@property --paper {syntax:"<color>";inherits:true;initial-value:white}
+@property --ink {syntax:"<color>";inherits:true;initial-value:#192e2a}
+@property --muted {syntax:"<color>";inherits:true;initial-value:#62736e}
+@media(prefers-reduced-motion:no-preference){
+  body.profileFade {
+    transition-property:--green,--wash,--line,--bg,--paper,--ink,--muted;
+    transition-duration:540ms;
+    transition-timing-function:ease-in-out;
+  }
+  body.profileFade.samePhoto #scene {transition:filter 540ms ease-in-out}
+}

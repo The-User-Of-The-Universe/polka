@@ -68,7 +68,7 @@ const musicRemote = (() => {
       ],
       "music.yandex.ru": [
         '[class*="PlayerBar_root"],[class*="PlayerBarDesktop_root"],.player-controls',
-        '.player-controls__btn_play,[data-test-id="PLAY_BUTTON"],[data-test-id="PAUSE_BUTTON"]',
+        '.player-controls__btn_play,[data-test-id="PLAY_BUTTON"],[data-test-id="PAUSE_BUTTON"],[data-test-id="PLAY_PAUSE_BUTTON"],[data-test-id="RESUME_BUTTON"],button[class*="PlayButton_root"]',
         '.player-controls__btn_prev,[data-test-id="PREVIOUS_TRACK_BUTTON"]',
         '.player-controls__btn_next,[data-test-id="NEXT_TRACK_BUTTON"]',
         '.player-controls__btn_shuffle,[data-test-id="SHUFFLE_BUTTON"]',
@@ -87,16 +87,25 @@ const musicRemote = (() => {
     };
     const [rootSel, playSel, prevSel, nextSel, mixSel, volSel, titleSel] =
       selectors[expected];
-    const root = q(rootSel);
+    const roots = [...document.querySelectorAll(rootSel)];
+    const root = roots.find(el => el.getClientRects().length &&
+      getComputedStyle(el).visibility !== "hidden") || roots[0];
     const media = [...document.querySelectorAll("audio,video")].filter((m) =>
       m.currentSrc || m.srcObject || m.readyState
     );
-    const track = media.find((m) => !m.paused) ||
-      (media.length === 1 ? media[0] : null);
+    // The site can preload a second track. Remember the playing element
+    // only in this tab's isolated world, never in the bookmark data.
+    const active = media.find(m => !m.paused && !m.ended);
+    const previous = globalThis.polkaPlayingElement?.deref();
+    if (active && active !== previous) {
+      globalThis.polkaPlayingElement = new WeakRef(active);
+    }
+    const track = active || (media.length === 1 ? media[0] :
+      media.includes(previous) && !previous.ended ? previous : null);
     const usable = (el) =>
       el &&
       !el.matches(':disabled,[aria-disabled="true"],[aria-hidden="true"]') &&
-      !!el.getClientRects().length;
+      !!el.getClientRects().length && getComputedStyle(el).visibility !== "hidden";
     const candidates = [
       ...(root?.querySelectorAll(
         "button,[role=button],tp-yt-paper-icon-button,yt-icon-button",
@@ -109,20 +118,22 @@ const musicRemote = (() => {
         el?.getAttribute("data-tooltip"),
         el?.getAttribute("aria-label"),
         el?.getAttribute("data-testid"),
+        el?.getAttribute("data-test-id"),
       ].join(" ");
     function control(sel, pattern, last = false) {
       const exact = [...(root?.querySelectorAll(sel) || [])];
-      if (apple && sel === ".skip__button" && exact.length !== 2) return null;
-      const hit = last
-        ? exact.at(-1)
-        : exact.find((el) => el.getAttribute("aria-hidden") !== "true");
-      const el = hit || candidates.find((el) => pattern.test(label(el)));
-      return usable(el) ? el : null;
+      if (apple && sel === ".skip__button") {
+        if (exact.length !== 2) return null;
+        const skip = last ? exact[1] : exact[0];
+        return usable(skip) ? skip : null;
+      }
+      return exact.find(usable) ||
+        candidates.find(el => pattern.test(label(el)) && usable(el)) || null;
     }
     const buttons = {
       toggle: control(
         playSel,
-        /play_button|pause_button|\b(play|pause)\b|воспроизвести|слушать|пауз/i,
+        /play_button|pause_button|\b(play|pause|resume)\b|воспроизвести|воспроизведение|слушать|пауз|продолжить|возобновить|играть|включить трек/i,
       ),
       prev: control(prevSel, /previous|предыдущ|назад/i),
       next: control(nextSel, /next|следующ|впер[её]д/i, apple),

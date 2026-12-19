@@ -1,4 +1,8 @@
 {
+  "profileHue": ["Цветовой тон", "Hue", "Farbton", "Teinte", "Tonalità", "Tono", "色相"],
+  "profileSaturation": ["Насыщенность", "Saturation", "Sättigung", "Saturation", "Saturazione", "Saturación", "饱和度"],
+  "tintCover": ["Применять к обложке", "Apply to cover", "Auch auf Titelbild anwenden", "Appliquer à la couverture", "Applica alla copertina", "Aplicar a la portada", "同时应用于封面"],
+  "resetColors": ["Сбросить цвет", "Reset colors", "Farben zurücksetzen", "Réinitialiser", "Ripristina colori", "Restablecer colores", "重置颜色"],
   "dateSize": ["Размер даты", "Date size", "Datumsgröße", "Taille de la date", "Dimensione data", "Tamaño de fecha", "日期大小"],
   "clockSize": ["Размер времени", "Clock size", "Uhrgröße", "Taille de l’heure", "Dimensione ora", "Tamaño de hora", "时间大小"],
   "accessDone": ["Готово", "Done", "Fertig", "Terminé", "Fine", "Listo", "完成"],
