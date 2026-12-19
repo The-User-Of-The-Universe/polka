@@ -1,5 +1,7 @@
 # Data and privacy
 
+For the Chrome Web Store and Microsoft Edge Add-ons editions, see the [store privacy policy](docs/STORE-PRIVACY.md).
+
 Standalone Polka runs in the browser. The optional self-hosted Hub provides monitoring. Neither edition includes analytics.
 
 ## Optional Hub
