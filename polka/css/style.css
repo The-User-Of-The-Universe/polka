@@ -1250,3 +1250,36 @@ main:has(#musicRemote) .searchDock .search {pointer-events:auto}
   #musicRemote input {width:24%}
   #musicRemote button {padding:4px}
 }
+
+/* The hit area and transport buttons stay in place while the card opens. */
+@media (hover:hover) and (pointer:fine) {
+  #musicRemote {
+    transition:background-color .14s, box-shadow .14s, border-color .14s;
+  }
+  #musicRemote:not(:hover):not(:has(:focus-visible)) {
+    background:transparent;
+    border-color:transparent;
+    box-shadow:none;
+    backdrop-filter:none;
+  }
+  #musicRemote:not(:hover):not(:has(:focus-visible)) :is(div:first-child,b,input) {
+    opacity:0;
+    pointer-events:none;
+  }
+  #musicRemote:not(:hover):not(:has(:focus-visible)) div:last-child button {
+    color:white;
+    border-radius:50%;
+    background:#132b31a6;
+    backdrop-filter:blur(7px);
+    box-shadow:0 1px 4px #0002;
+  }
+  #musicRemote:not(:hover):not(:has(:focus-visible)) div:last-child [data-command=toggle] {
+    background:#106753;
+  }
+  #musicRemote:not(:hover):not(:has(:focus-visible)) button[aria-pressed=true] {
+    color:#a1ffcf;
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  #musicRemote { transition:none }
+}

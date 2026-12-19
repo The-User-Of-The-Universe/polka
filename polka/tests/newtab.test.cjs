@@ -375,6 +375,34 @@ async function testMusic(context, p) {
     commit();
   });
   await p.waitForSelector("#cover:visible");
+  await p.waitForTimeout(700);
+  await p.mouse.move(2, 2);
+  await p.waitForTimeout(200);
+  const label = remote.locator("b");
+  const opacity = () => label.evaluate((el) => getComputedStyle(el).opacity);
+  if (
+    await p.evaluate(() =>
+      matchMedia("(hover:hover) and (pointer:fine)").matches
+    )
+  ) {
+    assert.equal(await opacity(), "0");
+    const position = await control("toggle").boundingBox();
+    if (process.env.POLKA_MUSIC_SHOT) {
+      await p.locator("#hero").screenshot({
+        path: process.env.POLKA_MUSIC_SHOT + ".compact.png",
+      });
+    }
+    await remote.hover();
+    assert.equal(await opacity(), "1");
+    assert.deepEqual(await control("toggle").boundingBox(), position);
+    await p.mouse.move(2, 2);
+    await p.keyboard.press("Tab");
+    await remote.locator("button").first().focus();
+    assert.equal(await opacity(), "1");
+  }
+  await p.evaluate(() => document.activeElement.blur());
+  await remote.hover();
+  await p.waitForTimeout(180);
   if (process.env.POLKA_MUSIC_SHOT) {
     await p.locator("#hero").screenshot({ path: process.env.POLKA_MUSIC_SHOT });
   }
@@ -419,6 +447,7 @@ async function testMusic(context, p) {
     console.log("Testing controls on", domain);
     await other.goto("https://" + domain + "/");
     await p.bringToFront();
+    await remote.hover();
     await remote.locator("button").first().click();
     await p.selectOption("#musicProvider", domain);
     await p.click("#actions .primary");
@@ -427,6 +456,7 @@ async function testMusic(context, p) {
     assert(await control("shuffle").isDisabled());
     await other.close();
   }
+  await remote.hover();
   await remote.locator("button").first().click();
   await p.selectOption("#musicProvider", "");
   await p.click("#actions .primary");

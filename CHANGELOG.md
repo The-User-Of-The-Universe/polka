@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.28
+
+- Show compact music controls over the cover. Hover or focus the remote to see the full panel and volume slider. Add a guide for browser sign-in exceptions.
+
 ## 0.1.27
 
 - Add an optional, asynchronous music remote for selected web players in the new tab extension.

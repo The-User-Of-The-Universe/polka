@@ -225,7 +225,19 @@ const musicRemote = (() => {
     select.add(new Option(tr("musicOff"), ""));
     for (const [domain, name] of services) select.add(new Option(name, domain));
     select.value = host || "";
-    fields.append(select);
+    const details = document.createElement("details");
+    const summary = document.createElement("summary");
+    summary.textContent = tr("musicSession");
+    const hint = document.createElement("p");
+    hint.textContent = tr("musicSessionNote");
+    const address = document.createElement("code");
+    select.onchange = () => {
+      details.hidden = !select.value;
+      address.textContent = "https://" + select.value;
+    };
+    select.onchange();
+    details.append(summary, hint, address);
+    fields.append(select, details);
   }
 
   function paint(info, text) {
