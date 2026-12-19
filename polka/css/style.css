@@ -114,7 +114,7 @@ svg {
   color: #ffcd7a;
 }
 #themeMenu .selected::after {
-  content: "✓";
+  content: "âœ“";
   margin-left: auto;
 }
 .themePicker {
@@ -1128,7 +1128,7 @@ dialog:has(.coverGallery) { width:min(860px, 94vw); max-height:90vh; }
   background:var(--wash); border-color:var(--green); color:var(--green);
 }
 .coverGallery [aria-pressed="true"]::after {
-  content:"✓"; position:absolute; top:9px; right:9px;
+  content:"âœ“"; position:absolute; top:9px; right:9px;
   width:22px; line-height:22px; border-radius:50%; font-weight:bold;
   background:var(--green); color:var(--paper);
 }
@@ -1225,9 +1225,10 @@ main:has(#musicRemote) .searchDock .search {pointer-events:auto}
 #musicRemote {
   position:absolute;right:6%;bottom:32px;width:305px;max-width:100%;
   border-radius:18px;padding:10px 15px 13px;
-  color:var(--ink);border:1px solid #ffffff59;
-  background:color-mix(in srgb,var(--paper) 88%,transparent);
-  backdrop-filter:blur(16px);box-shadow:0 4px 22px #11292224;
+  color:var(--ink);border:1px solid rgb(255 255 255 / calc(.4 * var(--music-alpha)));
+  background:color-mix(in srgb,var(--paper) calc(100% * var(--music-alpha)),transparent);
+  backdrop-filter:blur(calc(18px * var(--music-alpha)));
+  box-shadow:0 4px 22px rgb(17 41 34 / calc(.16 * var(--music-alpha)));
 }
 #musicRemote div {display:flex;align-items:center;gap:3px}
 #musicRemote div:first-child {justify-content:space-between}
@@ -1253,11 +1254,8 @@ main:has(#musicRemote) .searchDock .search {pointer-events:auto}
 
 /* The hit area and transport buttons stay in place while the card opens. */
 @media (hover:hover) and (pointer:fine) {
-  #musicRemote {
-    transition:background-color .14s, box-shadow .14s, border-color .14s;
-  }
   #musicRemote:not(:hover):not(:has(:focus-visible)) {
-    background:transparent;
+    background:none;
     border-color:transparent;
     box-shadow:none;
     backdrop-filter:none;
@@ -1268,18 +1266,15 @@ main:has(#musicRemote) .searchDock .search {pointer-events:auto}
   }
   #musicRemote:not(:hover):not(:has(:focus-visible)) div:last-child button {
     color:white;
-    border-radius:50%;
-    background:#132b31a6;
-    backdrop-filter:blur(7px);
-    box-shadow:0 1px 4px #0002;
+    background:none;
+    outline:none;
+    filter:drop-shadow(0 1px 2px #061a20) drop-shadow(0 0 1px #061a20);
   }
-  #musicRemote:not(:hover):not(:has(:focus-visible)) div:last-child [data-command=toggle] {
-    background:#106753;
+  #musicRemote:not(:hover):not(:has(:focus-visible)) div:last-child button[aria-pressed=true] {
+    color:#9fffd9;
   }
-  #musicRemote:not(:hover):not(:has(:focus-visible)) button[aria-pressed=true] {
-    color:#a1ffcf;
-  }
+  #musicRemote:not(:hover):not(:has(:focus-visible)) button svg {stroke-width:2.4}
 }
-@media (prefers-reduced-motion:reduce) {
-  #musicRemote { transition:none }
-}
+#musicTint output {float:right;font-variant-numeric:tabular-nums}
+#musicTint input {display:block;width:100%;padding:0;accent-color:var(--green)}
+#musicTint[hidden] {display:none}

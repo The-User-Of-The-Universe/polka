@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.29
+
+- Show only transport icons at rest and adjust the expanded music panel background from 0 to 100% transparency.
+
 ## 0.1.28
 
 - Show compact music controls over the cover. Hover or focus the remote to see the full panel and volume slider. Add a guide for browser sign-in exceptions.

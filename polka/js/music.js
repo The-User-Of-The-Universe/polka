@@ -189,6 +189,11 @@ const musicRemote = (() => {
     };
   }
 
+  const transparencyKey = pref + ".transparency";
+  function transparency() {
+    const n = Number(localStorage.getItem(transparencyKey) ?? 12);
+    return Number.isInteger(n) && n >= 0 && n <= 100 ? n : 12;
+  }
   function setting() {
     modal(tr("music"), tr("musicNote"), async () => {
       const selected = select.value, old = host, save = $("#actions .primary");
@@ -198,6 +203,7 @@ const musicRemote = (() => {
         if (selected && !await chrome.permissions.request(access(selected))) {
           throw Error();
         }
+        localStorage.setItem(transparencyKey, slider.value);
         localStorage.setItem(pref, selected);
         if (select.isConnected && dialog.open) dialog.close();
         init();
@@ -231,13 +237,29 @@ const musicRemote = (() => {
     const hint = document.createElement("p");
     hint.textContent = tr("musicSessionNote");
     const address = document.createElement("code");
+    const tint = document.createElement("label");
+    tint.id = "musicTint";
+    const percentage = document.createElement("output");
+    const slider = document.createElement("input");
+    slider.type = "range";
+    slider.id = "musicTransparency";
+    slider.min = "0";
+    slider.max = "100";
+    slider.value = transparency();
+    slider.oninput = () => {
+      percentage.value = slider.value + "%";
+      slider.setAttribute("aria-valuetext", percentage.value);
+    };
+    slider.oninput();
+    tint.append(tr("musicTransparency"), percentage, slider);
     select.onchange = () => {
+      tint.hidden = !select.value;
       details.hidden = !select.value;
       address.textContent = "https://" + select.value;
     };
     select.onchange();
     details.append(summary, hint, address);
-    fields.append(select, details);
+    fields.append(select, tint, details);
   }
 
   function paint(info, text) {
@@ -344,6 +366,7 @@ const musicRemote = (() => {
     }
     panel = document.createElement("section");
     panel.id = "musicRemote";
+    panel.style.setProperty("--music-alpha", String(1 - transparency() / 100));
     panel.setAttribute("aria-label", tr("music"));
     const pick = button(services.get(host), setting);
     pick.innerHTML = services.get(host) + icon("down", 14);
@@ -377,7 +400,7 @@ const musicRemote = (() => {
   }
   if (enabled) {
     window.addEventListener("storage", (e) => {
-      if (e.key === pref) init();
+      if (e.key === pref || e.key === transparencyKey) init();
     });
     document.addEventListener("visibilitychange", () => {
       if (!document.hidden) sync();

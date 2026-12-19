@@ -335,6 +335,8 @@ async function testMusic(context, p) {
   await p.click("#settings");
   await p.getByRole("button", { name: "Music", exact: true }).click();
   await p.selectOption("#musicProvider", "music.apple.com");
+  assert.equal(await p.inputValue("#musicTransparency"), "12");
+  await p.fill("#musicTransparency", "48");
   await p.evaluate(() => {
     chrome.permissions.request = async () => false;
   });
@@ -386,6 +388,13 @@ async function testMusic(context, p) {
     )
   ) {
     assert.equal(await opacity(), "0");
+    assert(
+      await remote.evaluate((el) =>
+        [el, ...el.querySelectorAll("button")].every((node) =>
+          getComputedStyle(node).backgroundColor === "rgba(0, 0, 0, 0)"
+        )
+      ),
+    );
     const position = await control("toggle").boundingBox();
     if (process.env.POLKA_MUSIC_SHOT) {
       await p.locator("#hero").screenshot({
@@ -412,6 +421,10 @@ async function testMusic(context, p) {
   await target.close();
   await p.reload();
   await remote.getByText("Open player", { exact: true }).waitFor();
+  assert.equal(
+    await remote.evaluate((el) => el.style.getPropertyValue("--music-alpha")),
+    "0.52",
+  );
   await p.fill("#query", "can still search");
   await p.fill("#query", "");
   for (
