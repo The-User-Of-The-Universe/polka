@@ -126,6 +126,8 @@ A green check in **Settings → Polka Hub** means the Hub responded, even with n
 
 ## Updates
 
+Open **What's new** in settings for features and fixes across skipped releases. Installed changes are available offline. Dismiss a release or mute notifications separately from daily checks. Manual checks remain available. This browser tracks installed versions starting with 0.1.32.
+
 Polka checks for releases once a day when online. An orange **!** on the settings icon marks an available update. Turn off automatic checks in Settings at any time.
 
 Save a JSON backup, [download the latest archive](https://github.com/The-User-Of-The-Universe/polka/releases/latest/download/polka.zip) and extract it into the same folder. Preserve your custom covers. Reload the extension without uninstalling it. [SHA-256 checksums](https://github.com/The-User-Of-The-Universe/polka/releases/latest/download/sha256sums.txt)

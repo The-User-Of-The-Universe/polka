@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.32
+
+- Show features and fixes across skipped versions, with offline notes after installation. Dismiss a release or mute notifications independently of daily checks.
+- Retry failed automatic update checks after an hour instead of waiting a day.
+
 ## 0.1.31
 
 - Set date and clock sizes independently. Open help links and confirm optional permissions from a regular extension page.

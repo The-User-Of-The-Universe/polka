@@ -44,6 +44,7 @@ hub.env
 
 !polka-covers.html
 !polka/previews.json
+!polka/changes.json
 !polka/artwork/*.png
 !polka/covers/*.webp
 .venv/

@@ -1,6 +1,16 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { argv } from "node:process";
 const read = (name) => readFileSync(new URL(name, import.meta.url), "utf8");
+const changes = JSON.parse(read("changes.json"));
+const buildVersion = JSON.parse(read("../package.json")).version;
+if (!changes[buildVersion]) throw Error("Add release notes for " + buildVersion);
+for(const [v, entry] of Object.entries(changes)){
+  const lines = [...(entry.features || []), ...(entry.fixes || [])];
+  if (!/^\d+\.\d+\.\d+$/.test(v) || !lines.length ||
+      lines.some(line => !Array.isArray(line) || line.length !== 7 || line.some(t=>typeof t !== "string" || !t.trim() || t.includes("<")))) {
+    throw Error("Invalid release notes for " + v);
+  }
+}
 const previews = JSON.parse(read("previews.json"));
 const messages = JSON.parse(read("locales/translations.json"));
 for (const [key, values] of Object.entries(messages)) {
@@ -34,7 +44,8 @@ const doc = read("template.html")
       "</script>\n" +
       "<script>\n" + demoSource + "\n</script>\n" +
       "<script>const coverPreviews = " + JSON.stringify(previews) + ";</script>\n" +
-      "<script>const polkaVersion = " + JSON.stringify(JSON.parse(read("../package.json")).version) + ";</script>\n" +
+      "<script>const bundledChanges = " + JSON.stringify(changes) + ";</script>\n" +
+      "<script>const polkaVersion = " + JSON.stringify(buildVersion) + ";</script>\n" +
       "<script>const messages = " + JSON.stringify(messages) + ";</script>\n" +
       ["js/i18n.js", "js/hills.js", "js/plugins.js", "js/plugin-examples.js", "js/covers.js", "js/app.js", "js/autosave.js", "js/banner.js", "js/search.js", "js/link-previews.js", "js/bookmark-review.js", "js/bookmarks.js", "js/updates.js", "js/music.js", "js/forms.js", "../hub/static/hub.js"].map((name) =>
         "<script>\n" + read(name) + "\n</script>"

@@ -69,3 +69,13 @@ with ZipFile(output / 'polka.zip', 'w', ZIP_DEFLATED) as archive:
     archive.writestr('covers/gallery.html', gallery.replace('"covers/', '"'))
     for name in covers:
         archive.write(source / 'covers' / name, 'covers/' + name)
+
+# Share the same user-facing notes with people running older builds.
+entry = json.loads((source / "changes.json").read_text(encoding="utf8"))[manifest["version"]]
+notes = ["Latest downloads / Последняя версия · [polka.zip](https://github.com/The-User-Of-The-Universe/polka/releases/latest/download/polka.zip) · [bootstrap-hub.sh](https://github.com/The-User-Of-The-Universe/polka/releases/latest/download/bootstrap-hub.sh) · [SHA-256](https://github.com/The-User-Of-The-Universe/polka/releases/latest/download/sha256sums.txt)"]
+for language, features, fixes in [(1, "New features", "Bug fixes"), (0, "Новое", "Исправления")]:
+    for category, heading in [("features", features), ("fixes", fixes)]:
+        if entry.get(category):
+            notes.extend(["", "## " + heading, ""])
+            notes.extend("- " + row[language] for row in entry[category])
+(output / "notes.md").write_text("\n".join(notes) + "\n", encoding="utf8")

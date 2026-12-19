@@ -1,0 +1,35 @@
+{
+  "0.1.32": {
+    "features": [
+      [
+        "В настройках можно посмотреть изменения во всех пропущенных версиях и отключить уведомления отдельно от ежедневной проверки.",
+        "See what changed across skipped releases and mute notifications separately from daily checks.",
+        "Änderungen aller übersprungenen Versionen anzeigen und Hinweise unabhängig von der täglichen Prüfung abschalten.",
+        "Consultez toutes les versions manquées et désactivez les notifications sans arrêter les vérifications quotidiennes.",
+        "Consulta le versioni saltate e disattiva le notifiche senza interrompere i controlli giornalieri.",
+        "Consulta los cambios de las versiones omitidas y desactiva los avisos sin cancelar las comprobaciones diarias.",
+        "查看所有跳过版本的更新，可单独关闭通知并保留每日检查。"
+      ],
+      [
+        "После обновления список изменений доступен без интернета.",
+        "Read installed release notes offline.",
+        "Installierte Versionshinweise sind offline verfügbar.",
+        "Les notes installées sont disponibles hors ligne.",
+        "Le note delle versioni installate sono disponibili offline.",
+        "Las notas instaladas se pueden leer sin conexión.",
+        "更新后可离线阅读更新说明。"
+      ]
+    ],
+    "fixes": [
+      [
+        "После сетевой ошибки Полка повторит проверку через час вместо ожидания целых суток.",
+        "After a network error, Polka retries in an hour instead of waiting a full day.",
+        "Nach einem Netzwerkfehler prüft Polka nach einer Stunde erneut statt nach einem Tag.",
+        "Après une erreur réseau, Polka réessaie après une heure au lieu de 24 heures.",
+        "Dopo un errore di rete Polka riprova dopo un’ora anziché un giorno.",
+        "Tras un error de red, Polka vuelve a intentarlo al cabo de una hora en vez de un día.",
+        "网络错误后，Polka 会在一小时后重试，无需等待一天。"
+      ]
+    ]
+  }
+}

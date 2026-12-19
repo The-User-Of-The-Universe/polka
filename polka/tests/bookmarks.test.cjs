@@ -14,7 +14,7 @@ async function test(engine) {
     p.setDefaultTimeout(5000);
     const errors = [];
     p.on("pageerror", (e) => errors.push(e.message));
-    let checks = 0;
+    let checks = 0, requests = 0;
     await p.route(/^https?:/, (r) => {
       if (
         r.request().url() ===
@@ -24,6 +24,23 @@ async function test(engine) {
         return r.fulfill({
           json: { tag_name: "v0.100.1" },
           headers: { "access-control-allow-origin": "*" },
+        });
+      }
+      if (
+        r.request().url() ===
+          "https://raw.githubusercontent.com/The-User-Of-The-Universe/polka/v0.100.1/polka/changes.json"
+      ) {
+        requests++;
+        return r.fulfill({
+          headers: { "access-control-allow-origin": "*" },
+          json: {
+            "0.1.0": { features: [["", "old"]] },
+            "0.99.9": { features: [["", "intermediate"]] },
+            "0.100.0": { fixes: [["", "<img src=x>"]] },
+            "0.100.1": { fixes: [["", "fixed"]] },
+            "0.100.2": { features: [["", "future"]] },
+            "0.100.1-rc": { features: [["", "preview"]] },
+          },
         });
       }
       return r.abort();
@@ -47,7 +64,26 @@ async function test(engine) {
       await p.getAttribute("#updateInfo a", "href"),
       "https://github.com/The-User-Of-The-Universe/polka/releases/tag/v0.100.1",
     );
-    await p.click("#updateInfo button");
+    assert.equal(requests, 0);
+    await p.click("#updateInfo summary");
+    await p.waitForSelector("#updateInfo li");
+    assert.deepEqual(await p.locator("#updateInfo li").allTextContents(), [
+      "fixed",
+      "<img src=x>",
+      "intermediate",
+    ]);
+    assert.equal(await p.locator("#updateInfo img").count(), 0);
+    await p.uncheck("#notifyUpdates");
+    assert.equal(await p.locator("#updateNotice").count(), 0);
+    assert(await p.isChecked("#autoUpdates"));
+    await p.reload();
+    await p.click("#settings");
+    assert(!await p.isChecked("#notifyUpdates"));
+    await p.check("#notifyUpdates");
+    await p.click("#updateInfo summary");
+    await p.waitForSelector("#updateInfo li");
+    assert.equal(requests, 1);
+    await p.click("#updateInfo button:first-of-type");
     assert.equal(await p.isChecked("#autoUpdates"), false);
     assert.equal(await p.locator("#updateNotice").count(), 0);
     assert.equal(
@@ -72,6 +108,9 @@ async function test(engine) {
     assert.equal(checks, 2);
     await p.check("#autoUpdates");
     await p.waitForSelector("#updateNotice");
+    await p.click("#updateInfo button:last-of-type");
+    assert.equal(await p.locator("#updateNotice").count(), 0);
+    assert(await p.isChecked("#autoUpdates"));
     await p.selectOption("#columns", "6");
     await p.reload();
     assert.equal(checks, 3);
@@ -242,6 +281,30 @@ async function test(engine) {
       (await p.getAttribute(".row a", "title")).split("\n")[1],
       "Folder / Nested",
     );
+    // Offline upgrade from a build that already tracks the installed version.
+    await p.evaluate(() => {
+      localStorage.setItem(
+        key + ".updates",
+        JSON.stringify({ enabled: false }),
+      );
+      localStorage.setItem(
+        key + ".updates.history",
+        JSON.stringify({ build: "0.1.31" }),
+      );
+    });
+    await p.reload();
+    await p.waitForSelector("#updateNotice");
+    await p.click("#settings");
+    await p.click("#updateInfo summary");
+    await p.waitForSelector("#updateInfo li");
+    assert.equal(
+      await p.locator("#updateInfo strong").first().textContent(),
+      "v" + require("../../package.json").version,
+    );
+    assert.equal(requests, 1);
+    await p.click("#updateInfo button:last-of-type");
+    await p.reload();
+    assert.equal(await p.locator("#updateNotice").count(), 0);
     assert.deepEqual(errors, []);
     console.log(
       engine.name(),

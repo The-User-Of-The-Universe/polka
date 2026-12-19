@@ -113,7 +113,7 @@ jobs:
           sha256sum -c sha256sums.txt
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --latest \
             --title "Polka $GITHUB_REF_NAME" \
-            --notes "Latest downloads / Последняя версия · [polka.zip](https://github.com/The-User-Of-The-Universe/polka/releases/latest/download/polka.zip) · [bootstrap-hub.sh](https://github.com/The-User-Of-The-Universe/polka/releases/latest/download/bootstrap-hub.sh) · [SHA-256](https://github.com/The-User-Of-The-Universe/polka/releases/latest/download/sha256sums.txt)" \
+            --notes-file notes.md \
             bootstrap-hub.sh sha256sums.txt polka.zip
       - name: Verify permanent download links
         run: |

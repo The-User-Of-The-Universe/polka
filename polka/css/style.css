@@ -651,6 +651,14 @@ b {
   flex-wrap: wrap;
   gap: 6px;
 }
+.releaseNotes { width:100%; font-size:14px; margin-top:6px; }
+.releaseNotes summary { cursor:pointer; color:var(--green); font-weight:600; padding:6px 0; }
+.releaseNotes > div { max-height:min(42vh,340px); overflow:auto; overflow-wrap:anywhere; }
+.releaseNotes section { background:var(--wash); padding:12px 14px; border-radius:12px; margin:5px 0; }
+.releaseNotes small { display:block; margin:6px 0 2px; color:var(--green); font-weight:600; }
+.releaseNotes ul { padding-left:18px; margin:0; }
+.releaseNotes li + li { margin-top:4px; }
+#fields .releaseNotes a { white-space:normal; display:block; }
 #updateInfo a:hover { text-decoration: underline; }
 #updateInfo button { color: var(--muted); font-size: 13px; }
 em {

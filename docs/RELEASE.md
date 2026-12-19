@@ -19,3 +19,5 @@ GitHub Actions repeats the tests before publishing the [release](https://github.
 - bootstrap-hub.sh contains the Hub and collectors. Server installation is separate.
 
 For static hosting deploy dist/index.html and dist/covers/ together. The development build at build/polka.html includes sample data.
+
+Add the exact version without v to polka/changes.json. Keep older entries. Use features and fixes arrays with one row per change in the same seven-language order as translations.json. The build checks this file.

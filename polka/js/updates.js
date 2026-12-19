@@ -10,21 +10,61 @@ const updates = (() => {
       return {};
     }
   }
-  function newer(tag) {
-    if (typeof tag !== "string" || !version.test(tag)) return false;
-    const latest = tag.match(version);
-    const current = polkaVersion.match(version);
+  const historyKey = pref + ".history";
+  const cacheKey = pref + ".notes";
+  function compare(a, b) {
+    const left = a.match(version), right = b.match(version);
     for (let i = 1; i <= 3; i++) {
-      const diff = Number(latest[i]) - Number(current[i]);
-      if (diff) return diff > 0;
+      const diff = Number(left[i]) - Number(right[i]);
+      if (diff) return diff;
     }
-    return false;
+    return 0;
+  }
+  function valid(v) {
+    return typeof v === "string" && version.test(v);
+  }
+  function newer(tag) {
+    return valid(tag) && compare(tag, polkaVersion) > 0;
+  }
+  function historyState() {
+    try {
+      return JSON.parse(localStorage.getItem(historyKey)) || {};
+    } catch {
+      return {};
+    }
+  }
+  function remember(build) {
+    try {
+      const h = historyState();
+      if (valid(h.build) && compare(h.build, build) >= 0) return;
+      // Legacy installations have no recorded build. Only announce this release.
+      const previous = valid(h.build) ? h.build : null;
+      const since = previous && h.unread && valid(h.since) ? h.since : previous;
+      const unread = !!previous ||
+        (!!localStorage.getItem(pref) && !!read().enabled);
+      localStorage.setItem(
+        historyKey,
+        JSON.stringify({ ...h, build, since, unread }),
+      );
+    } catch {}
   }
   function notice() {
     const gear = $("#settings");
     const { tag, enabled } = read();
+    const h = historyState();
     const toggle = $("#autoUpdates");
-    if (!enabled || !newer(tag)) {
+    const remote = enabled && newer(tag);
+    const target = remote ? tag : "v" + polkaVersion;
+    const installed = h.build === polkaVersion && h.unread;
+    const localPanel = $("#installedNotes");
+    if (localPanel) {
+      localPanel.hidden = !!(installed && !remote && !h.muted &&
+        !(valid(h.dismissed) && compare(h.dismissed, target) >= 0));
+    }
+    if (
+      h.muted || (!remote && !installed) ||
+      (valid(h.dismissed) && compare(h.dismissed, target) >= 0)
+    ) {
       $("#updateNotice")?.remove();
       $("#updateInfo")?.remove();
       delete gear.dataset.update;
@@ -32,7 +72,9 @@ const updates = (() => {
       gear.removeAttribute("aria-label");
       return;
     }
-    const message = tr("available", tag);
+    const message = remote
+      ? tr("available", tag)
+      : tr("whatsNew") + " · " + target;
     gear.removeAttribute("title");
     gear.dataset.update = message;
     gear.setAttribute("aria-label", tr("settings") + " · " + message);
@@ -43,16 +85,134 @@ const updates = (() => {
       badge.textContent = "!";
       gear.append(badge);
     }
-    if (toggle && $("#updateInfo")?.dataset.tag !== tag) {
+    if (toggle && $("#updateInfo")?.dataset.tag !== target) {
       $("#updateInfo")?.remove();
       const info = document.createElement("div");
       info.id = "updateInfo";
-      info.dataset.tag = tag;
+      info.dataset.tag = target;
+      if (remote) {
+        info.append(
+          releaseLink(tag),
+          button(tr("disableChecks"), () => toggle.click()),
+        );
+      }
       info.append(
-        releaseLink(tag),
-        button(tr("disableChecks"), () => toggle.click()),
+        notesPanel(target),
+        button(tr("hideRelease"), () => {
+          try {
+            const next = { ...historyState(), dismissed: target };
+            if (!remote) {
+              next.unread = false;
+            }
+            localStorage.setItem(historyKey, JSON.stringify(next));
+            notice();
+          } catch {
+            $("#error").textContent = tr("updateFailed");
+          }
+        }),
       );
       fields.prepend(info);
+    }
+  }
+  function notesPanel(tag) {
+    const details = document.createElement("details");
+    details.className = "releaseNotes";
+    const summary = document.createElement("summary");
+    const body = document.createElement("div");
+    const h = historyState();
+    const remote = newer(tag);
+    const since = remote
+      ? polkaVersion
+      : h.build === polkaVersion && valid(h.since)
+      ? h.since
+      : null;
+    summary.textContent = tr("whatsNew") + " · " +
+      (since ? "v" + since + " → " : "") + tag;
+    details.append(summary, body);
+    let loaded = false;
+    details.ontoggle = async () => {
+      if (!details.open || loaded) return;
+      loaded = true;
+      body.textContent = "…";
+      try {
+        const data = remote ? await fetchNotes(tag) : bundledChanges;
+        const versions = Object.keys(data).filter((v) =>
+          valid(v) && compare(v, tag) <= 0 &&
+          (since ? compare(v, since) > 0 : compare(v, tag) === 0)
+        ).sort((a, b) => compare(b, a));
+        if (!versions.length || compare(versions[0], tag) !== 0) throw Error();
+        const fragment = document.createDocumentFragment();
+        for (const v of versions) {
+          const section = document.createElement("section");
+          const heading = document.createElement("strong");
+          heading.textContent = "v" + v;
+          section.append(heading);
+          for (
+            const [kind, label] of [["features", "releaseFeatures"], [
+              "fixes",
+              "releaseFixes",
+            ]]
+          ) {
+            const lines = data[v][kind];
+            if (!lines?.length) continue;
+            const title = document.createElement("small");
+            title.textContent = tr(label);
+            const list = document.createElement("ul");
+            for (const line of lines) {
+              const item = document.createElement("li");
+              if (!Array.isArray(line) || typeof line[1] !== "string") {
+                throw Error();
+              }
+              item.textContent = typeof line[column] === "string"
+                ? line[column]
+                : line[1];
+              list.append(item);
+            }
+            section.append(title, list);
+          }
+          if (section.children.length === 1) throw Error();
+          fragment.append(section);
+        }
+        body.replaceChildren(fragment);
+      } catch {
+        const link = releaseLink(tag);
+        link.href = "https://github.com/" + repo + "/blob/" + tag +
+          "/CHANGELOG.md";
+        link.textContent = tr("notesFailed");
+        body.replaceChildren(link);
+        loaded = false;
+      }
+    };
+    return details;
+  }
+  async function fetchNotes(tag) {
+    try {
+      const cached = JSON.parse(localStorage.getItem(cacheKey));
+      if (cached?.tag === tag) return cached.data;
+    } catch {}
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 7000);
+    try {
+      const res = await fetch(
+        "https://raw.githubusercontent.com/" + repo + "/" + tag +
+          "/polka/changes.json",
+        {
+          credentials: "omit",
+          referrerPolicy: "no-referrer",
+          signal: controller.signal,
+        },
+      );
+      if (!res.ok) throw Error();
+      const text = await res.text();
+      if (text.length > 1000000) throw Error();
+      const data = JSON.parse(text);
+      if (!data?.[tag.replace(/^v/, "")]) throw Error();
+      try {
+        localStorage.setItem(cacheKey, JSON.stringify({ tag, data }));
+      } catch {}
+      return data;
+    } finally {
+      clearTimeout(timeout);
     }
   }
   function releaseLink(tag) {
@@ -96,10 +256,14 @@ const updates = (() => {
   function auto() {
     const data = read();
     if (
-      !data.enabled || Date.now() - data.time < 86400000 || !navigator.onLine
+      !data.enabled || Date.now() - data.time < 86400000 ||
+      Date.now() - data.attempt < 3600000 || !navigator.onLine
     ) return;
     try {
-      localStorage.setItem(pref, JSON.stringify({ ...data, time: Date.now() }));
+      localStorage.setItem(
+        pref,
+        JSON.stringify({ ...data, attempt: Date.now() }),
+      );
     } catch {
       return;
     }
@@ -120,6 +284,7 @@ const updates = (() => {
         try {
           const tag = await checkLatest();
           result.append(newer(tag) ? releaseLink(tag) : tr("latest"));
+          if (newer(tag) && !$("#updateInfo")) result.append(notesPanel(tag));
         } catch {
           result.textContent = tr("updateFailed");
         } finally {
@@ -143,14 +308,38 @@ const updates = (() => {
       }
     };
     panel.prepend(check);
-    panel.append(result);
+    const label = document.createElement("label");
+    const notify = document.createElement("input");
+    notify.id = "notifyUpdates";
+    notify.type = "checkbox";
+    notify.checked = !historyState().muted;
+    notify.onchange = () => {
+      try {
+        localStorage.setItem(
+          historyKey,
+          JSON.stringify({ ...historyState(), muted: !notify.checked }),
+        );
+        notice();
+      } catch {
+        notify.checked = !notify.checked;
+        result.textContent = tr("updateFailed");
+      }
+    };
+    label.append(notify, tr("notifyUpdates"));
+    const localPanel = notesPanel("v" + polkaVersion);
+    localPanel.id = "installedNotes";
+    panel.append(label, result, localPanel);
     return panel;
   }
   if (quickSave) return {};
+  remember(polkaVersion);
   setInterval(auto, 3600000);
   window.addEventListener("online", auto);
   window.addEventListener("storage", (e) => {
-    if (e.key === pref) {
+    if (e.key === pref || e.key === historyKey) {
+      if ($("#notifyUpdates")) {
+        $("#notifyUpdates").checked = !historyState().muted;
+      }
       notice();
       if ($("#autoUpdates")) $("#autoUpdates").checked = !!read().enabled;
     }
