@@ -4,7 +4,7 @@ Chrome Web Store and Microsoft Edge Add-ons editions. Published by The-User-Of-T
 
 Polka replaces the new tab page with a personal bookmark dashboard. It works without a Polka account. The publisher operates no collection server for these editions and receives no analytics, ads, tracking data or automatic reports. Polka does not sell personal information or use it for advertising, credit decisions or unrelated profiling.
 
-Polka limits use of data obtained through browser APIs to providing the features described below. It does not transfer that data to advertising networks, data brokers or resellers. The Chrome edition follows the [Chrome Web Store User Data Policy](https://developer.chrome.com/docs/webstore/program-policies/user-data), including its Limited Use requirements.
+Polka limits use of data obtained through browser APIs to providing the features described below. It does not transfer that data to advertising networks, data brokers or resellers. The Chrome edition follows the Chrome Web Store User Data Policy, including its [Limited Use requirements](https://developer.chrome.com/docs/webstore/program-policies/limited-use).
 
 ## What stays on your device
 
