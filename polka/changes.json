@@ -1,4 +1,17 @@
 {
+  "0.1.34": {
+    "features": [
+      [
+        "В настройках видны все пропущенные изменения на языке Полки. Полная история доступна офлайн.",
+        "Settings show all skipped changes in your language. The full history is available offline.",
+        "Die Einstellungen zeigen alle verpassten Änderungen in Ihrer Sprache. Der gesamte Verlauf ist offline verfügbar.",
+        "Les réglages affichent les changements manqués dans votre langue. L’historique complet est disponible hors ligne.",
+        "Le impostazioni mostrano le modifiche perse nella tua lingua. La cronologia completa è disponibile offline.",
+        "Los ajustes muestran los cambios pendientes en tu idioma. El historial completo está disponible sin conexión.",
+        "设置会以当前语言显示错过的更新。可离线查看完整历史记录。"
+      ]
+    ]
+  },
   "0.1.33": {
     "fixes": [
       [
@@ -42,6 +55,422 @@
         "Dopo un errore di rete Polka riprova dopo un’ora anziché un giorno.",
         "Tras un error de red, Polka vuelve a intentarlo al cabo de una hora en vez de un día.",
         "网络错误后，Polka 会在一小时后重试，无需等待一天。"
+      ]
+    ]
+  },
+  "0.1.31": {
+    "features": [
+      [
+        "Отдельные размеры даты и часов, ссылки в подсказках и экран разрешений.",
+        "Independent date and clock sizes, help links and a permissions page.",
+        "Getrennte Datums- und Uhrgrößen, Hilfelinks und Berechtigungsseite.",
+        "Tailles de date et d’heure indépendantes, liens d’aide et page des autorisations.",
+        "Dimensioni separate per data e ora, link di aiuto e pagina dei permessi.",
+        "Tamaños de fecha y hora independientes, enlaces de ayuda y página de permisos.",
+        "分别调整日期和时间大小，新增帮助链接及权限页。"
+      ]
+    ]
+  },
+  "0.1.30": {
+    "features": [
+      [
+        "Alt+Shift+F открывает вкладку с активным поиском. Под кнопками пульта появился размытый фон.",
+        "Alt+Shift+F opens focused search. Player icons now blur the background.",
+        "Alt+Shift+F öffnet die Suche. Weichzeichnung hinter den Tasten.",
+        "Alt+Maj+F active la recherche. Flou derrière les commandes.",
+        "Alt+Maiusc+F apre la ricerca. Sfocatura dietro i comandi.",
+        "Alt+Mayús+F abre la búsqueda. Fondo difuminado bajo los botones.",
+        "Alt+Shift+F 打开并聚焦搜索框，播放器按钮背景虚化。"
+      ]
+    ]
+  },
+  "0.1.29": {
+    "features": [
+      [
+        "Настраиваемая прозрачность пульта и кнопки без подложки.",
+        "Adjustable player transparency and controls without a backdrop.",
+        "Einstellbare Transparenz und Tasten ohne Hintergrund.",
+        "Transparence réglable et boutons sans fond.",
+        "Trasparenza regolabile e pulsanti senza sfondo.",
+        "Transparencia ajustable y controles sin fondo.",
+        "可调整面板透明度，隐藏按钮底色。"
+      ]
+    ]
+  },
+  "0.1.28": {
+    "features": [
+      [
+        "Компактный пульт раскрывается при наведении или фокусе.",
+        "Compact player expands on hover or focus.",
+        "Kompakte Steuerung öffnet sich bei Mauszeiger oder Fokus.",
+        "Le lecteur compact se déploie au survol ou au focus.",
+        "Il lettore compatto si espande al passaggio o al focus.",
+        "El reproductor se amplía al pasar el ratón o recibir el foco.",
+        "悬停或聚焦时展开迷你播放器。"
+      ]
+    ]
+  },
+  "0.1.27": {
+    "features": [
+      [
+        "Управление музыкой в соседней вкладке из расширения.",
+        "Control a web player in another tab from the extension.",
+        "Webplayer in einem anderen Tab steuern.",
+        "Contrôlez un lecteur dans un autre onglet.",
+        "Controlla un lettore in un’altra scheda.",
+        "Controla un reproductor en otra pestaña.",
+        "从扩展控制其他标签页的播放器。"
+      ]
+    ]
+  },
+  "0.1.26": {
+    "features": [
+      [
+        "Статус Hub в настройках и подтверждение новых SSH-ключей хостов.",
+        "Hub status in settings and confirmation of new SSH host keys.",
+        "Hub-Status in den Einstellungen und Bestätigung neuer SSH-Hostschlüssel.",
+        "État du Hub et confirmation des nouvelles clés SSH des hôtes.",
+        "Stato Hub nelle impostazioni e conferma delle nuove chiavi SSH degli host.",
+        "Estado del Hub en ajustes y confirmación de nuevas claves SSH de host.",
+        "设置显示 Hub 状态，支持确认新主机的 SSH 密钥。"
+      ]
+    ]
+  },
+  "0.1.25": {
+    "features": [
+      [
+        "Семь новых обложек и компактный JSON с локальными ссылками на WebP.",
+        "Seven covers and compact JSON with local WebP paths.",
+        "Sieben Titelbilder und kompaktes JSON mit lokalen WebP-Pfaden.",
+        "Sept couvertures et JSON compact avec chemins WebP locaux.",
+        "Sette copertine e JSON compatto con percorsi WebP locali.",
+        "Siete portadas y JSON compacto con rutas WebP locales.",
+        "新增七张封面，精简 JSON 并支持本地 WebP 路径。"
+      ]
+    ]
+  },
+  "0.1.24": {
+    "fixes": [
+      [
+        "Исправлена установка Hub на Debian без ensurepip.",
+        "Fixed Hub installation on Debian without ensurepip.",
+        "Hub-Installation unter Debian ohne ensurepip korrigiert.",
+        "Installation du Hub corrigée sur Debian sans ensurepip.",
+        "Corretta l’installazione di Hub su Debian senza ensurepip.",
+        "Corregida la instalación de Hub en Debian sin ensurepip.",
+        "修复 Debian 缺少 ensurepip 时的 Hub 安装问题。"
+      ]
+    ]
+  },
+  "0.1.23": {
+    "fixes": [
+      [
+        "Уточнена проверка запуска Hub в LXC без systemd.",
+        "Improved Hub startup testing in LXC without systemd.",
+        "Hub-Starttest für LXC ohne systemd verbessert.",
+        "Test du démarrage Hub amélioré en LXC sans systemd.",
+        "Migliorato il test di avvio di Hub in LXC senza systemd.",
+        "Mejorada la prueba de inicio de Hub en LXC sin systemd.",
+        "改进无 systemd 的 LXC 中的 Hub 启动测试。"
+      ]
+    ]
+  },
+  "0.1.22": {
+    "features": [
+      [
+        "Установка Hub от обычного пользователя по умолчанию без root.",
+        "Hub defaults to a per-user install for non-root users.",
+        "Hub wird ohne Root für den aktuellen Benutzer installiert.",
+        "Installation par utilisateur pour les comptes sans privilèges root.",
+        "Installazione Hub per utente senza privilegi root.",
+        "Instalación de Hub por usuario para cuentas sin root.",
+        "非 root 用户默认按用户安装 Hub。"
+      ]
+    ]
+  },
+  "0.1.21": {
+    "features": [
+      [
+        "Постоянные ссылки на последнюю Полку и установщик Hub.",
+        "Stable download links for Polka and the Hub installer.",
+        "Feste Downloadlinks für Polka und den Hub-Installer.",
+        "Liens permanents pour Polka et le programme d’installation Hub.",
+        "Link permanenti per Polka e il programma di installazione Hub.",
+        "Enlaces permanentes para Polka y el instalador de Hub.",
+        "Polka 和 Hub 安装程序的固定下载链接。"
+      ]
+    ]
+  },
+  "0.1.20": {
+    "fixes": [
+      [
+        "Добавлена проверка сохранности закладок при перезагрузке.",
+        "Added a bookmark persistence test on reload.",
+        "Speichertest für Lesezeichen beim Neuladen hinzugefügt.",
+        "Test de conservation des favoris après rechargement.",
+        "Test di persistenza dei preferiti alla ricarica.",
+        "Prueba de conservación de marcadores al recargar.",
+        "新增重新加载后书签保留测试。"
+      ]
+    ]
+  },
+  "0.1.19": {
+    "features": [
+      [
+        "Превью ссылок при наведении с настраиваемой задержкой.",
+        "Optional hover previews with adjustable delay.",
+        "Linkvorschau mit einstellbarer Verzögerung.",
+        "Aperçus au survol avec délai réglable.",
+        "Anteprime al passaggio del mouse con ritardo regolabile.",
+        "Vistas previas al pasar el ratón con retardo ajustable.",
+        "可调整延迟的悬停预览。"
+      ]
+    ]
+  },
+  "0.1.18": {
+    "features": [
+      [
+        "Одинаковая высота закладок, исходный путь в подсказке.",
+        "Uniform bookmark heights and original folder paths in tooltips.",
+        "Einheitliche Zeilenhöhe und Ordnerpfade im Tooltip.",
+        "Hauteur uniforme des favoris et dossier d’origine en infobulle.",
+        "Preferiti della stessa altezza e percorsi nei suggerimenti.",
+        "Marcadores de altura uniforme y rutas en la ayuda emergente.",
+        "书签等高，悬停显示原文件夹路径。"
+      ]
+    ]
+  },
+  "0.1.17": {
+    "features": [
+      [
+        "Индикатор обновлений на значке настроек.",
+        "Update badge on the settings icon.",
+        "Updatehinweis am Einstellungssymbol.",
+        "Indicateur de mise à jour sur les réglages.",
+        "Indicatore aggiornamenti sulle impostazioni.",
+        "Indicador de actualización en ajustes.",
+        "设置图标显示更新提示。"
+      ]
+    ]
+  },
+  "0.1.16": {
+    "features": [
+      [
+        "Импорт пропускает дубликаты во всех профилях.",
+        "Import skips duplicates across profiles.",
+        "Import überspringt Duplikate in allen Profilen.",
+        "Import sans doublons entre profils.",
+        "Importazione senza duplicati tra profili.",
+        "La importación omite duplicados entre perfiles.",
+        "导入时跨资料去重。"
+      ]
+    ]
+  },
+  "0.1.15": {
+    "features": [
+      [
+        "Отбор закладок по дате открытия без доступа к истории.",
+        "Filter imports by last opening date without reading browsing history.",
+        "Import nach letztem Aufruf ohne Zugriff auf den Verlauf.",
+        "Filtrage par dernière ouverture sans lire l’historique.",
+        "Filtra per ultima apertura senza leggere la cronologia.",
+        "Filtra por última apertura sin leer el historial.",
+        "按上次打开日期筛选，不读取浏览历史。"
+      ]
+    ]
+  },
+  "0.1.14": {
+    "fixes": [
+      [
+        "Исправлено перекрытие поиска панелью Hub.",
+        "Fixed Hub controls overlapping sticky search.",
+        "Überlagerung der Suche durch Hub korrigiert.",
+        "Correction du chevauchement entre Hub et recherche.",
+        "Corretto il pannello Hub che copriva la ricerca.",
+        "Se corrigió la superposición de Hub y la búsqueda.",
+        "修复 Hub 控件遮挡搜索栏的问题。"
+      ]
+    ]
+  },
+  "0.1.13": {
+    "features": [
+      [
+        "Закреплённый поиск, Ctrl+Enter и подсказка при переносе профилей.",
+        "Sticky search, Ctrl+Enter and profile drop indicators.",
+        "Fixierte Suche, Ctrl+Enter und Einfügemarkierung für Profile.",
+        "Recherche fixe, Ctrl+Entrée et repères de déplacement des profils.",
+        "Ricerca fissa, Ctrl+Invio e indicatori per i profili.",
+        "Búsqueda fija, Ctrl+Intro e indicadores al mover perfiles.",
+        "固定搜索栏、Ctrl+Enter 和资料拖放提示。"
+      ]
+    ]
+  },
+  "0.1.12": {
+    "features": [
+      [
+        "Фокус поиска и открытие единственной найденной закладки по Enter.",
+        "Focus search and open a unique bookmark match with Enter.",
+        "Suchfokus und Öffnen eines einzelnen Treffers mit Enter.",
+        "Recherche active et ouverture du seul favori trouvé avec Entrée.",
+        "Ricerca attiva e apertura del risultato unico con Invio.",
+        "Foco en la búsqueda y apertura de la única coincidencia con Intro.",
+        "聚焦搜索框，按回车打开唯一匹配的书签。"
+      ]
+    ]
+  },
+  "0.1.11": {
+    "features": [
+      [
+        "Сохранение страницы с панели браузера с выбором профиля и группы.",
+        "Save the current tab to a profile and group from the toolbar.",
+        "Tab über die Symbolleiste in Profil und Gruppe speichern.",
+        "Enregistrement dans un profil et un groupe depuis la barre d’outils.",
+        "Salva la scheda in un profilo e gruppo dalla barra degli strumenti.",
+        "Guarda la pestaña en un perfil y grupo desde la barra de herramientas.",
+        "从工具栏将当前页保存到指定资料和分组。"
+      ]
+    ]
+  },
+  "0.1.10": {
+    "features": [
+      [
+        "При перетаскивании группы видно место вставки.",
+        "See where a dragged group will land.",
+        "Einfügeposition beim Ziehen einer Gruppe sichtbar.",
+        "Position d’insertion visible lors du déplacement d’un groupe.",
+        "Posizione visibile durante il trascinamento di un gruppo.",
+        "Se muestra dónde se insertará el grupo al arrastrarlo.",
+        "拖动分组时显示插入位置。"
+      ]
+    ]
+  },
+  "0.1.9": {
+    "fixes": [
+      [
+        "Исправлен запрос доступа к закладкам. Операции JSON собраны в меню.",
+        "Fixed bookmark permissions and grouped JSON actions in one menu.",
+        "Lesezeichenberechtigung korrigiert und JSON-Aktionen gebündelt.",
+        "Accès aux favoris corrigé et actions JSON regroupées.",
+        "Corretto l’accesso ai preferiti e riunite le azioni JSON.",
+        "Se corrigió el acceso a marcadores y se agruparon las acciones JSON.",
+        "修复书签权限请求，合并 JSON 操作菜单。"
+      ]
+    ]
+  },
+  "0.1.8": {
+    "features": [
+      [
+        "Импорт папок, сортировка по частоте, до шести столбцов и проверка обновлений.",
+        "Import folders, sort by usage, choose up to six columns and check for updates.",
+        "Ordnerimport, Sortierung nach Nutzung, bis zu sechs Spalten und Updateprüfung.",
+        "Import de dossiers, tri par fréquence, jusqu’à six colonnes et recherche de mises à jour.",
+        "Importazione cartelle, ordine per frequenza, fino a sei colonne e controllo aggiornamenti.",
+        "Importación de carpetas, orden por uso, hasta seis columnas y búsqueda de actualizaciones.",
+        "导入文件夹、按使用频率排序、最多六列及检查更新。"
+      ]
+    ]
+  },
+  "0.1.7": {
+    "features": [
+      [
+        "Расширение новой вкладки для Chrome и Edge и поисковые подсказки.",
+        "New tab extension for Chrome and Edge with search suggestions.",
+        "Neuer Tab für Chrome und Edge mit Suchvorschlägen.",
+        "Extension de nouvel onglet pour Chrome et Edge avec suggestions.",
+        "Nuova scheda per Chrome ed Edge con suggerimenti di ricerca.",
+        "Nueva pestaña para Chrome y Edge con sugerencias de búsqueda.",
+        "Chrome 和 Edge 新标签页扩展及搜索建议。"
+      ]
+    ]
+  },
+  "0.1.6": {
+    "features": [
+      [
+        "Галерея WebP, плавная смена обложек и подсказки закладок.",
+        "WebP gallery, cover transitions and bookmark suggestions.",
+        "WebP-Galerie, sanfte Bildwechsel und Lesezeichenvorschläge.",
+        "Galerie WebP, fondus et suggestions de favoris.",
+        "Galleria WebP, dissolvenze e suggerimenti dei preferiti.",
+        "Galería WebP, transiciones y sugerencias de marcadores.",
+        "WebP 图库、封面淡入淡出和书签建议。"
+      ]
+    ]
+  },
+  "0.1.5": {
+    "fixes": [
+      [
+        "Имена файлов переведены в нижний регистр для Linux.",
+        "Lowercase filenames for Linux compatibility.",
+        "Kleingeschriebene Dateinamen für Linux.",
+        "Noms de fichiers en minuscules pour Linux.",
+        "Nomi dei file in minuscolo per Linux.",
+        "Nombres de archivo en minúsculas para Linux.",
+        "文件名统一小写以兼容 Linux。"
+      ]
+    ]
+  },
+  "0.1.4": {
+    "features": [
+      [
+        "Страница и 13 обложек в одном архиве.",
+        "Dashboard and 13 covers in one download.",
+        "Startseite und 13 Titelbilder in einem Archiv.",
+        "Page et 13 couvertures dans une archive.",
+        "Pagina e 13 copertine in un archivio.",
+        "Página y 13 portadas en un archivo.",
+        "主页和 13 张封面打包下载。"
+      ]
+    ]
+  },
+  "0.1.3": {
+    "features": [
+      [
+        "Один скрипт для установки и обновления Hub и сборщиков.",
+        "One installer for Hub, upgrades and collectors.",
+        "Ein Installationsskript für Hub, Updates und Datensammler.",
+        "Un seul script pour le Hub, les mises à jour et les collecteurs.",
+        "Un solo programma per Hub, aggiornamenti e agenti.",
+        "Un instalador para Hub, actualizaciones y agentes.",
+        "用一个脚本安装和更新 Hub 与采集器。"
+      ]
+    ]
+  },
+  "0.1.2": {
+    "fixes": [
+      [
+        "Унифицированы дефисы в интерфейсе и документации.",
+        "Consistent hyphens in the interface and guides.",
+        "Einheitliche Bindestriche in Oberfläche und Anleitungen.",
+        "Traits d’union harmonisés dans l’interface et les guides.",
+        "Trattini uniformi in interfaccia e guide.",
+        "Guiones uniformes en la interfaz y las guías.",
+        "统一界面和文档中的连字符。"
+      ]
+    ]
+  },
+  "0.1.1": {
+    "features": [
+      [
+        "Исходники Полки и Hub разделены.",
+        "Separate source folders for Polka and Hub.",
+        "Getrennte Quellordner für Polka und Hub.",
+        "Dossiers sources distincts pour Polka et Hub.",
+        "Sorgenti di Polka e Hub in cartelle separate.",
+        "Carpetas de código separadas para Polka y Hub.",
+        "Polka 和 Hub 的源代码分开存放。"
+      ]
+    ]
+  },
+  "0.1.0": {
+    "features": [
+      [
+        "Профили, группы, поиск, резервные копии и дополнительный Hub.",
+        "Profiles, groups, search, backups and optional Hub.",
+        "Profile, Gruppen, Suche, Backups und optionaler Hub.",
+        "Profils, groupes, recherche, sauvegardes et Hub facultatif.",
+        "Profili, gruppi, ricerca, backup e Hub opzionale.",
+        "Perfiles, grupos, búsqueda, copias de seguridad y Hub opcional.",
+        "个人资料、分组、搜索、备份和可选的 Hub。"
       ]
     ]
   }

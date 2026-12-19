@@ -97,7 +97,7 @@ const updates = (() => {
         );
       }
       info.append(
-        notesPanel(target),
+        notesPanel(target, false, true),
         button(tr("hideRelease"), () => {
           try {
             const next = { ...historyState(), dismissed: target };
@@ -114,7 +114,7 @@ const updates = (() => {
       fields.prepend(info);
     }
   }
-  function notesPanel(tag) {
+  function notesPanel(tag, all = false, expanded = false) {
     const details = document.createElement("details");
     details.className = "releaseNotes";
     const summary = document.createElement("summary");
@@ -126,7 +126,7 @@ const updates = (() => {
       : h.build === polkaVersion && valid(h.since)
       ? h.since
       : null;
-    summary.textContent = tr("whatsNew") + " · " +
+    summary.textContent = all ? tr("allReleases") : tr("whatsNew") + " · " +
       (since ? "v" + since + " → " : "") + tag;
     details.append(summary, body);
     let loaded = false;
@@ -138,7 +138,7 @@ const updates = (() => {
         const data = remote ? await fetchNotes(tag) : bundledChanges;
         const versions = Object.keys(data).filter((v) =>
           valid(v) && compare(v, tag) <= 0 &&
-          (since ? compare(v, since) > 0 : compare(v, tag) === 0)
+          (all || (since ? compare(v, since) > 0 : compare(v, tag) === 0))
         ).sort((a, b) => compare(b, a));
         if (!versions.length || compare(versions[0], tag) !== 0) throw Error();
         const fragment = document.createDocumentFragment();
@@ -183,6 +183,7 @@ const updates = (() => {
         loaded = false;
       }
     };
+    details.open = expanded;
     return details;
   }
   async function fetchNotes(tag) {
@@ -284,7 +285,9 @@ const updates = (() => {
         try {
           const tag = await checkLatest();
           result.append(newer(tag) ? releaseLink(tag) : tr("latest"));
-          if (newer(tag) && !$("#updateInfo")) result.append(notesPanel(tag));
+          if (newer(tag) && !$("#updateInfo")) {
+            result.append(notesPanel(tag, false, true));
+          }
         } catch {
           result.textContent = tr("updateFailed");
         } finally {
@@ -328,7 +331,12 @@ const updates = (() => {
     label.append(notify, tr("notifyUpdates"));
     const localPanel = notesPanel("v" + polkaVersion);
     localPanel.id = "installedNotes";
-    panel.append(label, result, localPanel);
+    panel.append(
+      label,
+      result,
+      localPanel,
+      notesPanel("v" + polkaVersion, true),
+    );
     return panel;
   }
   if (quickSave) return {};

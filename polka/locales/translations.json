@@ -40,6 +40,7 @@
   "copyCount": ["Новых ссылок {0} · Дубликатов {1} · Неподдерживаемых адресов {2}", "New links {0} · Duplicates {1} · Unsupported addresses {2}", "Neue Links {0} · Duplikate {1} · Nicht unterstützte Adressen {2}", "Nouveaux liens {0} · Doublons {1} · Adresses non prises en charge {2}", "Nuovi link {0} · Duplicati {1} · Indirizzi non supportati {2}", "Enlaces nuevos {0} · Duplicados {1} · Direcciones no admitidas {2}", "新链接 {0} · 重复项 {1} · 不支持的地址 {2}"],
   "byUsage": ["Сначала часто открываемые в Полке", "Most opened in Polka first", "In Polka meistgenutzte zuerst", "Les plus ouverts dans Polka en premier", "Prima i più aperti in Polka", "Primero los más abiertos en Polka", "优先显示在 Polka 中常用的链接"],
   "groupColumns": ["Столбцы групп", "Group columns", "Gruppenspalten", "Colonnes de groupes", "Colonne di gruppi", "Columnas de grupos", "分组列数"],
+  "allReleases": ["Все версии","All versions","Alle Versionen","Toutes les versions","Tutte le versioni","Todas las versiones","所有版本"],
   "whatsNew": ["Что нового","What's new","Was ist neu?","Nouveautés","Novità","Novedades","更新内容"],
   "notifyUpdates": ["Уведомлять о новых версиях и изменениях","Notify me about releases and changes","Über Versionen und Änderungen informieren","Signaler les versions et les changements","Avvisami di versioni e modifiche","Avisarme de versiones y cambios","通知我新版本和更新内容"],
   "releaseFeatures": ["Новое","New features","Neu","Nouveautés","Novità","Novedades","新功能"],

@@ -126,7 +126,7 @@ A green check in **Settings → Polka Hub** means the Hub responded, even with n
 
 ## Updates
 
-Open **What's new** in settings for features and fixes across skipped releases. Installed changes are available offline. Dismiss a release or mute notifications separately from daily checks. Manual checks remain available. This browser tracks installed versions starting with 0.1.32.
+When an update is available, settings show **What's new** across skipped releases in your language. **All versions** includes the history from 0.1.0. Installed changes are available offline. Dismiss a release or mute notifications separately from daily checks. Manual checks remain available. This browser tracks installed versions starting with 0.1.32.
 
 Polka checks for releases once a day when online. An orange **!** on the settings icon marks an available update. Turn off automatic checks in Settings at any time.
 

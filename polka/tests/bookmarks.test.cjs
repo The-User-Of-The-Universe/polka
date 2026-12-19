@@ -64,8 +64,6 @@ async function test(engine) {
       await p.getAttribute("#updateInfo a", "href"),
       "https://github.com/The-User-Of-The-Universe/polka/releases/tag/v0.100.1",
     );
-    assert.equal(requests, 0);
-    await p.click("#updateInfo summary");
     await p.waitForSelector("#updateInfo li");
     assert.deepEqual(await p.locator("#updateInfo li").allTextContents(), [
       "fixed",
@@ -80,7 +78,6 @@ async function test(engine) {
     await p.click("#settings");
     assert(!await p.isChecked("#notifyUpdates"));
     await p.check("#notifyUpdates");
-    await p.click("#updateInfo summary");
     await p.waitForSelector("#updateInfo li");
     assert.equal(requests, 1);
     await p.click("#updateInfo button:first-of-type");
@@ -295,7 +292,6 @@ async function test(engine) {
     await p.reload();
     await p.waitForSelector("#updateNotice");
     await p.click("#settings");
-    await p.click("#updateInfo summary");
     await p.waitForSelector("#updateInfo li");
     assert.equal(
       await p.locator("#updateInfo strong").first().textContent(),
@@ -303,6 +299,26 @@ async function test(engine) {
     );
     assert.equal(requests, 1);
     await p.click("#updateInfo button:last-of-type");
+    const changes = require("../changes.json");
+    for (
+      const [index, lang] of ["ru", "en", "de", "fr", "it", "es", "zh-CN"]
+        .entries()
+    ) {
+      await p.selectOption("#language", lang);
+      const history = p.locator("#installedNotes + details");
+      await history.locator("summary").click();
+      await history.locator("li").first().waitFor();
+      assert.equal(
+        await history.locator("section").count(),
+        Object.keys(changes).length,
+      );
+      const first = changes[require("../../package.json").version];
+      assert.equal(
+        await history.locator("li").first().textContent(),
+        (first.features || first.fixes)[0][index],
+      );
+    }
+    assert.equal(requests, 1);
     await p.reload();
     assert.equal(await p.locator("#updateNotice").count(), 0);
     assert.deepEqual(errors, []);

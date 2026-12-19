@@ -73,9 +73,12 @@ with ZipFile(output / 'polka.zip', 'w', ZIP_DEFLATED) as archive:
 # Share the same user-facing notes with people running older builds.
 entry = json.loads((source / "changes.json").read_text(encoding="utf8"))[manifest["version"]]
 notes = ["Latest downloads / Последняя версия · [polka.zip](https://github.com/The-User-Of-The-Universe/polka/releases/latest/download/polka.zip) · [bootstrap-hub.sh](https://github.com/The-User-Of-The-Universe/polka/releases/latest/download/bootstrap-hub.sh) · [SHA-256](https://github.com/The-User-Of-The-Universe/polka/releases/latest/download/sha256sums.txt)"]
-for language, features, fixes in [(1, "New features", "Bug fixes"), (0, "Новое", "Исправления")]:
-    for category, heading in [("features", features), ("fixes", fixes)]:
+labels = json.loads((source / "locales/translations.json").read_text(encoding="utf8"))
+names = ["Русский", "English", "Deutsch", "Français", "Italiano", "Español", "简体中文"]
+for language in [1, 0, 2, 3, 4, 5, 6]:
+    notes.extend(["", "## " + names[language]])
+    for category, label in [("features", "releaseFeatures"), ("fixes", "releaseFixes")]:
         if entry.get(category):
-            notes.extend(["", "## " + heading, ""])
+            notes.extend(["", "### " + labels[label][language], ""])
             notes.extend("- " + row[language] for row in entry[category])
 (output / "notes.md").write_text("\n".join(notes) + "\n", encoding="utf8")

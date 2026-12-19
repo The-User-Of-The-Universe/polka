@@ -6,6 +6,7 @@ const buildVersion = JSON.parse(read("../package.json")).version;
 if (!changes[buildVersion]) throw Error("Add release notes for " + buildVersion);
 for(const [v, entry] of Object.entries(changes)){
   const lines = [...(entry.features || []), ...(entry.fixes || [])];
+  if (Object.keys(entry).some(k => !["features","fixes"].includes(k) || !Array.isArray(entry[k]))) throw Error("Invalid release categories for " + v);
   if (!/^\d+\.\d+\.\d+$/.test(v) || !lines.length ||
       lines.some(line => !Array.isArray(line) || line.length !== 7 || line.some(t=>typeof t !== "string" || !t.trim() || t.includes("<")))) {
     throw Error("Invalid release notes for " + v);

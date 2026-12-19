@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.34
+
+- Show the changes since the installed version when settings open. Publish release notes in all seven languages and provide the full offline history.
+
 ## 0.1.33
 
 - Fix the confirmation button revoking access after enabling link previews or search suggestions.
