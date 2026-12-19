@@ -30,16 +30,28 @@ const linkPreviews = (() => {
     const note = panel.querySelector("p");
     const opts = options();
     toggle.checked = opts.enabled;
+    if (toggle.checked && onlineHints.extension) {
+      chrome.permissions.contains(access).then((ok) => {
+        if (!ok && !toggle.disabled) {
+          toggle.checked = false;
+          delay.parentElement.hidden = true;
+        }
+      }).catch((err) => grantError(note, err));
+    }
     delay.value = opts.delay;
     delay.parentElement.hidden = !toggle.checked;
     note.textContent = tr("hoverNote");
     toggle.onchange = async () => {
       toggle.disabled = true;
       try {
-        if (
-          toggle.checked && onlineHints.extension &&
-          !await chrome.permissions.request(access)
-        ) throw Error();
+        if (toggle.checked && onlineHints.extension) {
+          if (location.pathname === "/newtab/permissions.html") {
+            if (!await chrome.permissions.request(access)) throw Error();
+          } else if (!await chrome.permissions.contains(access)) {
+            toggle.checked = false;
+            return permissionPage("preview");
+          }
+        }
         localStorage.setItem(
           pref,
           JSON.stringify({ ...options(), enabled: toggle.checked }),
@@ -50,11 +62,14 @@ const linkPreviews = (() => {
           if (onlineHints.extension) await chrome.permissions.remove(access);
         }
         note.textContent = tr("hoverNote");
-      } catch {
-        toggle.checked = options().enabled;
-        note.textContent = tr("hoverDenied");
+      } catch (err) {
+        toggle.checked = false;
+        if (onlineHints.extension && err.name !== "QuotaExceededError") {
+          grantError(note, err);
+        } else note.textContent = tr("hoverDenied");
       } finally {
         toggle.disabled = false;
+        toggle.dispatchEvent(new Event("accessDone"));
         delay.parentElement.hidden = !toggle.checked;
       }
     };

@@ -150,6 +150,9 @@ async function run() {
     await page.fill("#query", "");
     await page.click("#settings");
     assert.equal(await page.isChecked("#enablePreviews"), false);
+    await page.click("#enablePreviews");
+    await page.waitForURL("**/permissions.html?feature=preview");
+    await page.waitForSelector("#enablePreviews");
     await page.evaluate(() => {
       window.previewPermissions = [];
       chrome.permissions.request = async ({ origins }) => {
@@ -165,7 +168,8 @@ async function run() {
     await page.click("#enablePreviews");
     await page.waitForSelector("#enablePreviews:enabled");
     assert.equal(await page.isChecked("#enablePreviews"), false);
-    await page.check("#enablePreviews");
+    await page.waitForSelector(".hintSettings .helpLink");
+    await page.click("#actions .primary");
     await page.waitForSelector("#previewDelay:visible");
     await page.uncheck("#enablePreviews");
     assert.deepEqual(
@@ -351,11 +355,23 @@ async function testMusic(context, p) {
   await p.selectOption("#musicProvider", "music.apple.com");
   assert.equal(await p.inputValue("#musicTransparency"), "12");
   await p.fill("#musicTransparency", "48");
+  await p.evaluate(() => chrome.permissions.contains = async () => false);
+  await p.click("#actions .primary");
+  await p.waitForURL("**/permissions.html?feature=music*");
+  await p.waitForSelector("#musicProvider");
+  assert.equal(
+    await p.getAttribute('a[href^="chrome://settings"]', "href"),
+    "chrome://settings/content/siteData",
+  );
+  assert.equal(
+    await p.getAttribute('a[href^="https://music.apple"]', "href"),
+    "https://music.apple.com",
+  );
   await p.evaluate(() => {
     chrome.permissions.request = async () => false;
   });
   await p.click("#actions .primary");
-  await p.waitForSelector("#error:not(:empty)");
+  await p.waitForSelector('#error .helpLink[href^="chrome://extensions/"]');
   assert.equal(await p.locator("#musicRemote").count(), 0);
   await p.evaluate(() => {
     chrome.permissions.request = (access) =>

@@ -36,11 +36,15 @@ async function run(engine) {
       );
     };
     await p.clock.setFixedTime(new Date("2026-06-21T08:12:00Z"));
-    await p.goto(pathToFileURL(path.join(__dirname, "../../dist/polka.html")).href);
+    await p.goto(
+      pathToFileURL(path.join(__dirname, "../../dist/polka.html")).href,
+    );
     assert.equal(await p.textContent("h1"), messages.morning[1]);
     assert(await p.isHidden("#clock"));
     await open();
     await p.check("#showTime");
+    await p.fill("#dateSize", "125");
+    await p.fill("#clockSize", "200");
     await p.check("#sunlight");
     await save();
     assert(await p.isVisible("#office"));
@@ -101,6 +105,12 @@ async function run(engine) {
     }
     await open();
     await p.fill("#greeting", "");
+    assert.equal(await p.inputValue("#dateSize"), "125");
+    assert.equal(await p.inputValue("#clockSize"), "200");
+    assert.equal(
+      await p.evaluate(() => document.querySelector("#clock").style.fontSize),
+      "200%",
+    );
     await p.uncheck("#showTime");
     await p.uncheck("#sunlight");
     await save();

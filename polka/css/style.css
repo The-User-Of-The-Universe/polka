@@ -864,7 +864,8 @@ h2 {
   color: var(--green);
   font-weight: 600;
 }
-#steps a {
+#steps a, .helpLink {
+  overflow-wrap:anywhere;
   display: inline;
   padding: 0;
   color: var(--green);
@@ -1287,6 +1288,7 @@ main:has(#musicRemote) .searchDock .search {pointer-events:auto}
   }
   #musicRemote:not(:hover):not(:has(:focus-visible)) button svg {stroke-width:2.4}
 }
-#musicTint output {float:right;font-variant-numeric:tabular-nums}
-#musicTint input {display:block;width:100%;padding:0;accent-color:var(--green)}
+#sizePreview {padding:0;overflow-wrap:anywhere}
+#sizeSliders output, #musicTint output {float:right;font-variant-numeric:tabular-nums}
+#sizeSliders input, #musicTint input {display:block;width:100%;padding:0;accent-color:var(--green)}
 #musicTint[hidden] {display:none}

@@ -45,25 +45,38 @@ const onlineHints = (() => {
     note.id = "hintNotice";
     note.textContent = tr(hosted ? "hostHintNotice" : "hintNotice", name);
     input.setAttribute("aria-describedby", note.id);
+    if (input.checked && extension) {
+      chrome.permissions.contains(permission(engine)).then((ok) => {
+        if (!ok && !input.disabled) input.checked = false;
+      }).catch((err) => grantError(note, err));
+    }
     input.onchange = async () => {
       input.disabled = true;
       try {
-        if (
-          input.checked && extension &&
-          !await chrome.permissions.request(permission(engine))
-        ) {
-          input.checked = false;
+        if (input.checked && extension) {
+          if (location.pathname === "/newtab/permissions.html") {
+            if (!await chrome.permissions.request(permission(engine))) {
+              throw Error();
+            }
+          } else if (!await chrome.permissions.contains(permission(engine))) {
+            input.checked = false;
+            return permissionPage("hints", { engine });
+          }
         }
+        note.textContent = tr(hosted ? "hostHintNotice" : "hintNotice", name);
         if (input.checked) localStorage.setItem(preference(engine), "1");
         else {
           localStorage.removeItem(preference(engine));
           if (extension) await chrome.permissions.remove(permission(engine));
         }
-      } catch {
+      } catch (err) {
         input.checked = false;
-        note.textContent = tr("hintUnavailable");
+        if (extension && err.name !== "QuotaExceededError") {
+          grantError(note, err);
+        } else note.textContent = tr("hintUnavailable");
       } finally {
         input.disabled = false;
+        input.dispatchEvent(new Event("accessDone"));
       }
     };
     box.append(label, note);
@@ -145,7 +158,9 @@ function shortcutSetting() {
   const input = box.querySelector("input");
   input.checked = state.ctrlOpen === true;
   function describe() {
-    box.querySelector("p").textContent = tr(input.checked ? "ctrlHint" : "searchHint");
+    box.querySelector("p").textContent = tr(
+      input.checked ? "ctrlHint" : "searchHint",
+    );
   }
   describe();
   input.onchange = () => {
@@ -183,7 +198,10 @@ const suggest = (() => {
     return first;
   }
   function open() {
-    field.setAttribute("aria-label", tr(state.ctrlOpen === true ? "ctrlHint" : "searchHint"));
+    field.setAttribute(
+      "aria-label",
+      tr(state.ctrlOpen === true ? "ctrlHint" : "searchHint"),
+    );
     close();
     const q = field.value.trim();
     if (!q || document.activeElement !== field) return;

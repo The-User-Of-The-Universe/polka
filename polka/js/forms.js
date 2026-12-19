@@ -1,3 +1,35 @@
+function helpLink(url) {
+  const a=document.createElement("a");
+  a.href=a.textContent=url;
+  a.className="helpLink";
+  a.target="_blank";
+  a.rel="noopener noreferrer";
+  if (/^(chrome|edge):/.test(url)) a.onclick=async e=>{
+    e.preventDefault();
+    try {
+      if (onlineHints.extension) {
+        await chrome.tabs.create({url});
+        return;
+      }
+    } catch {}
+    try {
+      await navigator.clipboard.writeText(url);
+      a.textContent=tr("copied");
+      setTimeout(()=>a.textContent=url,1800);
+    } catch { window.prompt(tr("press","Ctrl+C"),url); }
+  };
+  return a;
+}
+function grantError(node,err) {
+  const url="chrome://extensions/?id="+chrome.runtime.id;
+  node.replaceChildren(tr("grantFailed")+" ",helpLink(url));
+  if(err?.message) node.append(document.createElement("br"),err.message);
+}
+function permissionPage(feature,values={}) {
+  const url=new URL(chrome.runtime.getURL("newtab/permissions.html"));
+  url.search=new URLSearchParams({feature,...values});
+  location.assign(url.href);
+}
 function modal(title, html, save, label = tr("save"), remove) {
   closeMenus();
   $("h2").textContent = title;
@@ -723,6 +755,9 @@ function newTabGuide() {
           tr("apple"),
         )
         : "");
+    for(const code of $("#steps").querySelectorAll("code")){
+      if(/^(chrome|edge):\/\/extensions$/.test(code.textContent))code.replaceWith(helpLink(code.textContent));
+    }
   }
   browser.value = initial;
   browser.onchange = update;
@@ -901,4 +936,25 @@ if (onlineHints.extension && location.pathname === "/newtab/import.html") {
   dialog.addEventListener("close", () => {
     history.replaceState(null, "", "index.html");
   }, { once: true });
+}
+
+if (onlineHints.extension && location.pathname === "/newtab/permissions.html") {
+  const params=new URLSearchParams(location.search);
+  const feature=params.get("feature");
+  if(feature==="music") musicRemote.setting(params);
+  else if(feature==="preview" || feature==="hints"){
+    const preview=feature==="preview";
+    if(!preview && engines.has(params.get("engine"))) $("#engine").value=params.get("engine");
+    modal(tr("grantAccess"),"");
+    fields.append(preview?linkPreviews.settingsControl():onlineHints.settingsControl());
+    const toggle=$(preview?"#enablePreviews":"#onlineHints");
+    const allow=button(tr("grantAccess"),()=>toggle.click(),"","primary");
+    actions.append(allow);
+    toggle.addEventListener("change",()=>allow.disabled=true,true);
+    toggle.addEventListener("accessDone",()=>{
+      allow.hidden=toggle.checked;
+      allow.disabled=false;
+    });
+  }
+  dialog.addEventListener("close",()=>history.replaceState(null,"","index.html"),{once:true});
 }

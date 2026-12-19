@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.31
+
+- Set date and clock sizes independently. Open help links and confirm optional permissions from a regular extension page.
+
 ## 0.1.30
 
 - Open a focused search tab with Alt+Shift+F and soften the cover directly behind idle music controls.

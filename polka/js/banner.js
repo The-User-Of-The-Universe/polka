@@ -41,6 +41,9 @@ const banner = (() => {
     Москва: [55.75, 37.62],
     "Санкт-Петербург": [59.94, 30.32],
   }));
+  function scale(n) {
+    return Number.isInteger(n) && n >= 80 && n <= 300 ? n : 100;
+  }
   function read() {
     try {
       return JSON.parse(localStorage.getItem(storageKey)) || {};
@@ -105,6 +108,9 @@ const banner = (() => {
       day: "numeric",
       month: "long",
     });
+    for (const id of ["date", "clock"]) {
+      $("#" + id).style.fontSize = scale(prefs[id + "Size"]) + "%";
+    }
     $("#clock").hidden = !prefs.clock;
     $("#clock").textContent = prefs.clock
       ? now.toLocaleTimeString(language, {
@@ -137,6 +143,8 @@ const banner = (() => {
         tr("byTime")
       }"></label>
       <label><input type="checkbox" id="showTime"> ${tr("showTime")}</label>
+      <div class="dateline" id="sizePreview" aria-hidden="true"><span></span><span></span></div>
+      <div id="sizeSliders"></div>
       <label><input type="checkbox" id="sunlight"> ${tr("sunlight")}</label>
       <div id="solarOptions">
         <label>${tr("office")}<select id="office"></select></label>
@@ -165,6 +173,36 @@ const banner = (() => {
       enabled = $("#sunlight");
     $("#greeting").value = prefs.text ?? "";
     $("#showTime").checked = !!prefs.clock;
+    for (const id of ["date", "clock"]) {
+      const name = id + "Size", label = document.createElement("label");
+      const range = document.createElement("input"),
+        out = document.createElement("output");
+      range.id = name;
+      range.type = "range";
+      range.min = "80";
+      range.max = "300";
+      range.step = "5";
+      range.value = scale(prefs[name]);
+      const sample = $("#sizePreview").children[id === "date" ? 0 : 1];
+      sample.textContent = $("#" + id).textContent ||
+        new Date().toLocaleTimeString(language, {
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+      range.oninput = () => {
+        out.value = sample.style.fontSize = range.value + "%";
+        range.setAttribute("aria-valuetext", out.value);
+      };
+      range.oninput();
+      label.append(tr(name), out, range);
+      $("#sizeSliders").append(label);
+    }
+    $("#showTime").onchange = () => {
+      $("#clockSize").disabled = $("#sizePreview").lastElementChild.hidden = !$(
+        "#showTime",
+      ).checked;
+    };
+    $("#showTime").onchange();
     enabled.checked = enableSolar === true || !!prefs.enabled;
     city.add(new Option(tr("cityPrompt"), ""));
     city.add(new Option(tr("manualCoords"), "custom"));
@@ -177,6 +215,8 @@ const banner = (() => {
       const value = {
         text: $("#greeting").value.trim(),
         clock: $("#showTime").checked,
+        dateSize: $("#dateSize").valueAsNumber,
+        clockSize: $("#clockSize").valueAsNumber,
         enabled: enabled.checked,
         city: city.value,
       };

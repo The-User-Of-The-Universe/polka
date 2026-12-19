@@ -9,7 +9,8 @@ const musicRemote = (() => {
     ["soundcloud.com", "SoundCloud"],
   ]);
   const enabled = onlineHints.extension && !quickSave &&
-    ["/newtab/index.html", "/newtab/import.html"].includes(location.pathname);
+    ["/newtab/index.html", "/newtab/import.html", "/newtab/permissions.html"]
+      .includes(location.pathname);
   const pref = key + ".musicHost";
   const access = (host) => ({
     permissions: ["scripting"],
@@ -194,15 +195,27 @@ const musicRemote = (() => {
     const n = Number(localStorage.getItem(transparencyKey) ?? 12);
     return Number.isInteger(n) && n >= 0 && n <= 100 ? n : 12;
   }
-  function setting() {
+  function setting(params) {
+    const confirm = params instanceof URLSearchParams;
     modal(tr("music"), tr("musicNote"), async () => {
       const selected = select.value, old = host, save = $("#actions .primary");
       if (selected && !services.has(selected)) return;
       save.disabled = true;
+      let granting = true;
       try {
-        if (selected && !await chrome.permissions.request(access(selected))) {
-          throw Error();
+        if (selected) {
+          if (confirm) {
+            if (!await chrome.permissions.request(access(selected))) {
+              throw Error();
+            }
+          } else if (!await chrome.permissions.contains(access(selected))) {
+            return permissionPage("music", {
+              host: selected,
+              tint: slider.value,
+            });
+          }
         }
+        granting = false;
         localStorage.setItem(transparencyKey, slider.value);
         localStorage.setItem(pref, selected);
         if (select.isConnected && dialog.open) dialog.close();
@@ -219,24 +232,31 @@ const musicRemote = (() => {
             () => {},
           );
         }
-      } catch {
-        if (select.isConnected) $("#error").textContent = tr("musicAccess");
+      } catch (err) {
+        if (select.isConnected) {
+          if (granting) grantError($("#error"), err);
+          else $("#error").textContent = tr("notSaved", err.message);
+        }
       } finally {
         save.disabled = false;
       }
-    });
+    }, confirm ? tr("grantAccess") : tr("save"));
     const select = document.createElement("select");
     select.id = "musicProvider";
     select.setAttribute("aria-label", tr("music"));
     select.add(new Option(tr("musicOff"), ""));
     for (const [domain, name] of services) select.add(new Option(name, domain));
-    select.value = host || "";
+    select.value = confirm && services.has(params.get("host"))
+      ? params.get("host")
+      : host || "";
     const details = document.createElement("details");
     const summary = document.createElement("summary");
     summary.textContent = tr("musicSession");
     const hint = document.createElement("p");
-    hint.textContent = tr("musicSessionNote");
-    const address = document.createElement("code");
+    const url = "chrome://settings/content/siteData";
+    const [before, after] = tr("musicSessionNote").split(url);
+    hint.append(before, helpLink(url), after || "");
+    const address = document.createElement("span");
     const tint = document.createElement("label");
     tint.id = "musicTint";
     const percentage = document.createElement("output");
@@ -245,7 +265,9 @@ const musicRemote = (() => {
     slider.id = "musicTransparency";
     slider.min = "0";
     slider.max = "100";
-    slider.value = transparency();
+    slider.value = confirm && params.has("tint")
+      ? params.get("tint")
+      : transparency();
     slider.oninput = () => {
       percentage.value = slider.value + "%";
       slider.setAttribute("aria-valuetext", percentage.value);
@@ -255,7 +277,9 @@ const musicRemote = (() => {
     select.onchange = () => {
       tint.hidden = !select.value;
       details.hidden = !select.value;
-      address.textContent = "https://" + select.value;
+      address.replaceChildren(
+        ...(select.value ? [helpLink("https://" + select.value)] : []),
+      );
     };
     select.onchange();
     details.append(summary, hint, address);
@@ -266,6 +290,9 @@ const musicRemote = (() => {
     const title = panel.querySelector("b");
     title.textContent = info?.title || text || services.get(host);
     title.title = title.textContent;
+    if (text === tr("musicAccess")) {
+      title.replaceChildren(button(text, setting));
+    }
     for (const el of panel.querySelectorAll("[data-command]")) {
       const cmd = el.dataset.command;
       const name = cmd === "toggle" ? (info?.playing ? "pause" : "play") : cmd;

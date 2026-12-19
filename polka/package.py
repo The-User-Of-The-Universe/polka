@@ -57,6 +57,7 @@ with ZipFile(output / 'polka.zip', 'w', ZIP_DEFLATED) as archive:
     archive.writestr("manifest.json", json.dumps(manifest, indent=2))
     archive.writestr("newtab/index.html", tab)
     archive.writestr("newtab/import.html", tab)
+    archive.writestr("newtab/permissions.html", tab)
     archive.writestr("newtab/app.js", "\n;\n".join(scripts))
     for icon in icons.values():
         archive.write(source / icon, icon)
