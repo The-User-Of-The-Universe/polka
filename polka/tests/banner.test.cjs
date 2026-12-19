@@ -20,7 +20,8 @@ async function run(engine) {
     await p.route(/^https?:/, (r) => r.abort());
     const open = async () => {
       await p.click("#settings");
-      await p.getByText(messages.banner[1], { exact: true }).click();
+      assert((await p.innerText("#prefBanner")).includes(messages.banner[1]));
+      await p.click("#prefBanner");
     };
     const save = () => p.click("#actions .primary");
     const dim = () =>

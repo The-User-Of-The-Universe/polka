@@ -67,6 +67,7 @@ async function run(engine) {
     await p.waitForTimeout(900);
     assert.deepEqual(requests, []);
     await p.click("#settings");
+    await p.click("#pref-search");
     assert.equal(await p.isChecked("#enablePreviews"), false);
     await p.check("#enablePreviews");
     assert.equal(await p.inputValue("#previewDelay"), "800");
@@ -103,6 +104,7 @@ async function run(engine) {
     await p.waitForSelector("#linkPreview img");
     assert.equal(requests.length, 3);
     await p.click("#settings");
+    await p.click("#pref-search");
     assert.equal(await p.inputValue("#previewDelay"), "300");
     await p.uncheck("#enablePreviews");
     await p.click("#close");

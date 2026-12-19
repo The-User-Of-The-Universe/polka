@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.35
+
+- Settings now have a sidebar. On narrow screens, switch sections at the top of the window.
+- Preview the current profile’s cover and greeting in Appearance. Change the theme and column count without closing settings.
+- Choose a search engine and manage suggestions, previews and Ctrl+Enter in Search & links. Find import and export in Data & backups.
+
 ## 0.1.34
 
 - Show the changes since the installed version when settings open. Publish release notes in all seven languages and provide the full offline history.

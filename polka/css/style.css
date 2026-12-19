@@ -1300,3 +1300,140 @@ main:has(#musicRemote) .searchDock .search {pointer-events:auto}
 #sizeSliders output, #musicTint output {float:right;font-variant-numeric:tabular-nums}
 #sizeSliders input, #musicTint input {display:block;width:100%;padding:0;accent-color:var(--green)}
 #musicTint[hidden] {display:none}
+
+/* Settings center */
+dialog.preferences {
+  width:min(914px,96vw); height:min(620px,94vh); height:min(620px,94dvh);
+  max-height:96dvh; border-radius:24px; padding:0; overflow:hidden;
+  box-shadow:0 24px 84px #0d211d36,0 4px 14px #152e2717;
+}
+.preferences form {
+  height:100%; display:grid;
+  grid-template-columns:248px minmax(0,1fr);
+  grid-template-rows:auto minmax(0,1fr) auto;
+}
+.preferences header {grid-column:2;margin:0;padding:24px 26px 20px 34px}
+.preferences h2 {font-size:25px;letter-spacing:-.035em}
+.preferences #actions,.preferences #error:empty {display:none}
+.preferences #error {grid-column:2;margin:8px 32px 16px}
+.prefRail {
+  grid-row:1/-1;display:flex;flex-direction:column;padding:26px 16px 20px;
+  background:var(--bg);border-right:1px solid var(--line);overflow:auto;
+}
+.prefRail>div:first-child {
+  display:flex;align-items:center;gap:11px;font-size:21px;font-weight:700;
+  letter-spacing:-.035em;margin:0 10px 28px;
+}
+.prefRail svg {flex:none}
+.prefRail>div:first-child svg {width:33px;height:33px}
+.prefRail small {margin-top:auto;padding:20px 12px 0;color:var(--muted)}
+.prefRail :is(button,#hubSettings) {
+  font-size:15px;font-weight:500;color:var(--ink);width:100%;min-height:47px;
+  padding:11px 14px;gap:14px;justify-content:flex-start;text-align:left;margin:3px 0;
+}
+.prefRail button svg {color:var(--muted)}
+.prefRail button:is(:hover,[aria-current]) {background:var(--wash);color:var(--green)}
+.prefRail button[aria-current] {font-weight:650}
+.prefRail button[aria-current] svg {color:inherit}
+.prefRail #hubSettings:before {margin:0 2.5px;flex:none}
+.prefRail :is(#pref-data,#pref-help) {margin-top:30px;position:relative}
+.prefRail :is(#pref-data,#pref-help):before {
+  content:"";position:absolute;top:-15px;left:10px;right:10px;height:1px;background:var(--line)
+}
+body:has(#updateNotice) #pref-updates:after {
+  content:"!";margin-left:auto;background:#e58136;color:white;
+  border-radius:50%;width:18px;text-align:center;font-weight:700
+}
+.preferences #fields {
+  grid-column:2;display:block;overflow:auto;overscroll-behavior:contain;
+  padding:0 34px 22px;scrollbar-width:thin;font-size:15px;
+}
+.prefPreview {
+  display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;
+  height:154px;border-radius:16px;padding:0 24px;position:relative;
+  overflow:hidden;isolation:isolate;background:var(--wash);
+}
+.prefPreview :is(canvas,img),.prefPreview:before {
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:right center;z-index:-2;
+}
+.prefPreview:before {
+  content:"";z-index:-1;background:linear-gradient(90deg,#f5f7eff5,#f8f5e5b8 35%,transparent 72%);
+}
+.night .prefPreview:before {background:linear-gradient(90deg,#122827f5,#1a302bbd 39%,#182e2c22)}
+.prefPreview b {font-size:25px;letter-spacing:-.035em;line-height:1.2}
+.prefPreview span {font-size:13px;font-weight:500}
+.prefPreview :is(b,span) {max-width:67%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.preferences #fields .prefPreview button {
+  position:absolute;right:14px;bottom:14px;background:#fffffff2;color:#203732;
+  font-size:13px;padding:9px 12px;box-shadow:0 2px 12px #0002;border:none;
+}
+#fields .prefPreview button:hover {background:white}
+.prefChoice,.preferences #fields>label,.preferences #fields #prefBanner {
+  display:flex;align-items:center;justify-content:space-between;font-size:15px;font-weight:550;
+  min-height:67px;gap:10px;padding:12px 0;color:var(--ink);width:100%;
+  background:none;border:0;border-radius:0;border-bottom:1px solid var(--line);text-align:left;
+}
+.preferences #fields>label:last-child {border:0}
+#fields #prefBanner:hover {color:var(--green)}
+#prefBanner span {margin-left:auto;color:var(--muted);font-size:13px;white-space:nowrap}
+#prefBanner svg {transform:rotate(-90deg);color:var(--muted)}
+#prefBack {transform:rotate(90deg)}
+#prefBack+h2 {margin-right:auto}
+.preferences #fields>label select {margin:0;width:auto;max-width:56%;min-width:145px;color:var(--ink);font-weight:400}
+.prefChoice:has(#themeMode) {display:block;padding:19px 0 7px;border:0}
+.prefChoice>div {display:flex;padding:4px;gap:3px;border-radius:13px;background:var(--bg);border:1px solid var(--line)}
+#themeMode {margin-top:9px}
+.preferences #fields .prefChoice button {
+  border:none;flex:1;font-size:14px;min-height:35px;padding:7px 5px;gap:6px;
+}
+.prefChoice svg {flex:none}
+#fields .prefChoice button:hover {background:var(--wash)}
+#fields .prefChoice button[aria-pressed=true] {background:var(--paper);color:var(--green);box-shadow:0 1px 4px #112c2924}
+.preferences #fields #columns button {min-width:35px}
+#fields #columns button[aria-pressed=true] {background:#176c59;color:white}
+#fields .prefUpdates {display:grid;gap:14px}
+#fields .prefUpdates output:empty,.preferences .hintSettings:empty {display:none}
+.preferences #fields .hintSettings,.preferences #fields .prefUpdates>label {
+  background:none;border-radius:0;border-bottom:1px solid var(--line);padding:17px 0
+}
+.preferences #fields .hintSettings label:has(input[type=checkbox]),.preferences #fields .prefUpdates>label {
+  display:flex;align-items:center;gap:12px;justify-content:space-between;font-size:15px;font-weight:550;cursor:pointer;
+}
+.preferences #fields input[type=checkbox] {
+  appearance:none;order:1;flex:none;width:41px;height:24px;border-radius:24px;
+  padding:3px;margin:0;background:#92a29d;cursor:pointer;
+}
+.preferences input[type=checkbox]:before {content:"";display:block;background:white;width:18px;height:18px;border-radius:50%;box-shadow:0 1px 3px #0002}
+.preferences #fields input[type=checkbox]:checked {background:#18795f}
+.preferences input[type=checkbox]:checked:before {transform:translateX(17px)}
+.preferences input:disabled {opacity:.55}
+.preferences .hintSettings p {font-size:14px;margin-right:48px}
+.preferences #fields>p {background:var(--bg);padding:16px;border-radius:14px;color:var(--muted);margin:0 0 15px}
+.preferences #fields>button:not(#prefBanner),.preferences #jsonMenu {width:100%;margin:0 0 12px}
+.preferences #updateInfo {margin:0 0 16px}
+.preferences :focus-visible {outline:2px solid var(--green);outline-offset:1px}
+@media(max-width:830px){
+  .preferences form {grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto}
+  .preferences :is(header,#fields,#error),.preferences #fields,.preferences #error {grid-column:1}
+  .preferences header {grid-row:1;padding:15px 18px}
+  .preferences h2 {font-size:21px}
+  .prefRail {grid-row:2;padding:6px 10px;overflow:hidden;border:none}
+  .prefRail>div:first-child,.prefRail small,.prefRail :is(#pref-data,#pref-help):before {display:none}
+  .prefRail>div:last-of-type {display:flex;overflow:auto;gap:6px;scrollbar-width:thin}
+  .prefRail :is(button,#hubSettings,#pref-data,#pref-help) {min-height:36px;margin:2px 0;padding:9px;gap:6px;white-space:nowrap;font-size:13px;width:auto}
+  .preferences #fields {padding:14px 17px 24px}
+}
+@media(max-width:590px){
+  #prefBanner span {display:none}
+  .prefPreview {height:130px;padding:0 16px}
+  .prefPreview b {font-size:20px}
+  .prefPreview :is(b,span) {max-width:95%}
+  .preferences #fields .prefPreview button {font-size:0;gap:0;padding:8px;bottom:9px;right:9px}
+  .preferences #fields #themeMode button {font-size:12px;flex-direction:column;padding:5px 1px}
+  .prefChoice:has(#columns) {flex-wrap:wrap}
+  #columns {width:100%}
+  .preferences #fields #columns button {min-width:0}
+  .preferences #fields>label {flex-wrap:wrap}
+  .preferences #fields>label select {min-width:0;max-width:100%}
+}
+@media(forced-colors:active){.preferences #fields input[type=checkbox]{appearance:auto}}

@@ -79,7 +79,8 @@ const { chromium } = require("playwright"),
     await p.reload();
     await checkNight(false);
     await p.click("#settings");
-    await p.selectOption("#themeMode", "auto");
+    await p.click('#themeMode [value="auto"]');
+    assert.equal(await p.getAttribute('#themeMode [value="auto"]', "aria-pressed"), "true");
     await checkNight(true);
     await p.reload();
     await checkNight(true);
@@ -97,6 +98,7 @@ const { chromium } = require("playwright"),
     await p.click('[data-theme="auto"]');
     await checkNight(false);
     await p.click("#settings");
+    await p.click("#pref-help");
     await p.getByText("Open Polka in new tabs").click();
     for (const browser of ["chrome", "edge", "safari", "firefox"]) {
       await p.selectOption("#guideBrowser", browser);
@@ -141,6 +143,7 @@ const { chromium } = require("playwright"),
     ]);
     await open("polka.html");
     await p.click("#settings");
+    await p.click("#pref-search");
     assert.equal(await p.isChecked("#ctrlOpen"), false);
     await p.check("#ctrlOpen");
     await p.click("#close");
@@ -451,6 +454,7 @@ const { chromium } = require("playwright"),
     await p.press("#activeName", "ArrowLeft");
     await checkCover();
     await p.click("#settings");
+    await p.click("#pref-data");
     const json = p.waitForEvent("download");
     assert.equal(await p.locator("#jsonMenu button:visible").count(), 0);
     await p.click("#jsonMenu summary");
@@ -466,6 +470,7 @@ const { chromium } = require("playwright"),
     await p.click("#actions .primary");
     assert.equal(await p.locator("article a").count(), 0);
     await p.click("#settings");
+    await p.click("#pref-data");
     await p.setInputFiles("#file", backup);
     await p.click("#actions .primary");
     await checkCover();

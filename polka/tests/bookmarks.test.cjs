@@ -60,6 +60,7 @@ async function test(engine) {
     );
     const top = await p.locator("#hero").boundingBox();
     await p.click("#settings");
+    await p.click("#pref-updates");
     assert.equal(
       await p.getAttribute("#updateInfo a", "href"),
       "https://github.com/The-User-Of-The-Universe/polka/releases/tag/v0.100.1",
@@ -76,6 +77,7 @@ async function test(engine) {
     assert(await p.isChecked("#autoUpdates"));
     await p.reload();
     await p.click("#settings");
+    await p.click("#pref-updates");
     assert(!await p.isChecked("#notifyUpdates"));
     await p.check("#notifyUpdates");
     await p.waitForSelector("#updateInfo li");
@@ -85,7 +87,7 @@ async function test(engine) {
     assert.equal(await p.locator("#updateNotice").count(), 0);
     assert.equal(
       await p.getAttribute("#settings", "title"),
-      "Data and settings",
+      "Settings",
     );
     await p.click("#close");
     assert.equal((await p.locator("#hero").boundingBox()).y, top.y);
@@ -93,10 +95,11 @@ async function test(engine) {
     assert.equal(checks, 1);
     assert.equal(await p.locator("#updateNotice").count(), 0);
     await p.click("#settings");
+    await p.click("#pref-updates");
     assert.equal(await p.isChecked("#autoUpdates"), false);
     assert.equal(
-      await p.locator("#checkUpdates").evaluate((b) =>
-        b.parentElement.previousElementSibling.textContent
+      await p.locator("#pref-updates").evaluate((b) =>
+        b.previousElementSibling.textContent
       ),
       "Polka Hub",
     );
@@ -108,7 +111,8 @@ async function test(engine) {
     await p.click("#updateInfo button:last-of-type");
     assert.equal(await p.locator("#updateNotice").count(), 0);
     assert(await p.isChecked("#autoUpdates"));
-    await p.selectOption("#columns", "6");
+    await p.click("#pref-appearance");
+    await p.click('#columns [value="6"]');
     await p.reload();
     assert.equal(checks, 3);
     const cols = () =>
@@ -292,6 +296,7 @@ async function test(engine) {
     await p.reload();
     await p.waitForSelector("#updateNotice");
     await p.click("#settings");
+    await p.click("#pref-updates");
     await p.waitForSelector("#updateInfo li");
     assert.equal(
       await p.locator("#updateInfo strong").first().textContent(),
@@ -304,7 +309,9 @@ async function test(engine) {
       const [index, lang] of ["ru", "en", "de", "fr", "it", "es", "zh-CN"]
         .entries()
     ) {
+      await p.click("#pref-appearance");
       await p.selectOption("#language", lang);
+      await p.click("#pref-updates");
       const history = p.locator("#installedNotes + details");
       await history.locator("summary").click();
       await history.locator("li").first().waitFor();

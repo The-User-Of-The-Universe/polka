@@ -23,6 +23,7 @@ async function testQuickSave(context, page, manifest) {
   await page.fill("#name", "Projects");
   await page.click("#actions .primary");
   await page.click("#settings");
+  await page.click("#pref-data");
   await page.click("#jsonMenu summary");
   await page.getByText("JSON autosave", { exact: true }).click();
   await page.getByText("Create new JSON", { exact: true }).click();
@@ -149,6 +150,7 @@ async function run() {
     assert.deepEqual(calls, ["api.github.com"]);
     await page.fill("#query", "");
     await page.click("#settings");
+    await page.click("#pref-search");
     assert.equal(await page.isChecked("#enablePreviews"), false);
     await page.click("#enablePreviews");
     await page.waitForURL("**/permissions.html?feature=preview");
@@ -177,6 +179,7 @@ async function run() {
     assert.equal(await page.evaluate(() => previewPermissions.length), 2);
     await page.evaluate(() => chrome.permissions.contains = async () => true);
     await page.click("#settings");
+    await page.click("#pref-search");
     await page.waitForSelector("#enablePreviews:enabled");
     assert(await page.isChecked("#enablePreviews"));
     assert.equal(await page.inputValue("#previewDelay"), "950");
@@ -239,6 +242,7 @@ async function run() {
     ) {
       await page.selectOption("#engine", engine);
       await page.click("#settings");
+      await page.click("#pref-search");
       assert.equal(await page.isChecked("#onlineHints"), false);
       await page.check("#onlineHints");
       await page.waitForSelector("#onlineHints:enabled");

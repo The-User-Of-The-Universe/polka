@@ -1,5 +1,11 @@
 const $ = (s) => document.querySelector(s);
 const icons = {
+  prefPaint: "M12 3a9 9 0 1 0 0 18c4 0-1-6 4-6h2c5 0 4-12-6-12Z M7 12h.2 M9 8h.2 M14 7h.2 M17 10h.2",
+  prefSun: "M2 17h20M5 21h14M6 17a6 6 0 0 1 12 0 M12 2v5M3 8l2 2M21 8l-2 2",
+  prefMusic: "M9 18V6l11-3v12 M9 18a3 2 0 1 1-6 0 3 2 0 1 1 6 0 M20 15a3 2 0 1 1-6 0 3 2 0 1 1 6 0",
+  prefDisk: "M3 6q0-5 9-5t9 5q0 4-9 4T3 6v12q0 4 9 4t9-4V6M3 12q0 4 9 4t9-4",
+  prefUpdate: "M20 10A8 8 0 0 0 6 6L3 9m0-6v6h6 M4 14a8 8 0 0 0 14 4l3-3m0 6v-6h-6",
+  prefHelp: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M9 9a3 3 0 1 1 4 3q-1 .5-1 2 M12 17h.1",
   photo:
     "M3 5h18v15H3zM3 17l6-6 5 5 3-3 4 4M17 9a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0",
   person: "M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21v-2a8 5 0 0 1 16 0v2",

@@ -1,4 +1,35 @@
 {
+  "0.1.35": {
+    "features": [
+      [
+        "В настройках появились разделы с боковым меню. На узком экране разделы переключаются вверху окна.",
+        "Settings now have a sidebar. On narrow screens, switch sections at the top of the window.",
+        "Die Einstellungen haben jetzt eine Seitenleiste. Auf schmalen Bildschirmen wechseln Sie oben zwischen den Bereichen.",
+        "Les réglages disposent désormais d’un menu latéral. Sur les écrans étroits, les rubriques sont accessibles en haut de la fenêtre.",
+        "Le impostazioni hanno un menu laterale. Sugli schermi stretti puoi cambiare sezione in alto nella finestra.",
+        "Los ajustes ahora tienen un menú lateral. En pantallas estrechas puedes cambiar de sección en la parte superior de la ventana.",
+        "设置新增侧边栏。在窄屏上，可在窗口顶部切换设置分类。"
+      ],
+      [
+        "В разделе «Оформление» видны обложка и приветствие текущего профиля. Меняйте тему и число столбцов, не закрывая настройки.",
+        "Preview the current profile’s cover and greeting in Appearance. Change the theme and column count without closing settings.",
+        "Unter „Darstellung“ sehen Sie das Titelbild und die Begrüßung des aktuellen Profils. Ändern Sie Design und Spaltenzahl, ohne die Einstellungen zu schließen.",
+        "La rubrique Apparence affiche la couverture et le message d’accueil du profil actif. Modifiez le thème et le nombre de colonnes sans fermer les réglages.",
+        "In Aspetto puoi vedere la copertina e il saluto del profilo attivo. Cambia tema e numero di colonne senza chiudere le impostazioni.",
+        "En Apariencia puedes ver la portada y el saludo del perfil activo. Cambia el tema y el número de columnas sin cerrar los ajustes.",
+        "在“外观”中预览当前配置的封面和问候语。无需关闭设置即可更改主题和列数。"
+      ],
+      [
+        "В разделе «Поиск и ссылки» можно выбрать поисковик, настроить подсказки, превью и действие Ctrl+Enter. Импорт и экспорт собраны в разделе «Данные и копии».",
+        "Choose a search engine and manage suggestions, previews and Ctrl+Enter in Search & links. Find import and export in Data & backups.",
+        "Unter „Suche & Links“ wählen Sie die Suchmaschine und konfigurieren Vorschläge, Vorschauen und Strg+Enter. Import und Export finden Sie unter „Daten & Sicherungen“.",
+        "Dans Recherche et liens, choisissez le moteur de recherche et réglez les suggestions, les aperçus et Ctrl+Entrée. L’import et l’export se trouvent dans Données et sauvegardes.",
+        "In Ricerca e link puoi scegliere il motore di ricerca e configurare suggerimenti, anteprime e Ctrl+Invio. Trovi importazione ed esportazione in Dati e backup.",
+        "En Búsqueda y enlaces puedes elegir el buscador y configurar sugerencias, vistas previas y Ctrl+Enter. Las opciones de importación y exportación están en Datos y copias.",
+        "在“搜索和链接”中选择搜索引擎，并设置搜索建议、链接预览和 Ctrl+Enter 快捷键。导入和导出功能位于“数据与备份”中。"
+      ]
+    ]
+  },
   "0.1.34": {
     "features": [
       [

@@ -32,6 +32,7 @@ function permissionPage(feature,values={}) {
 }
 function modal(title, html, save, label = tr("save"), remove) {
   closeMenus();
+  leavePreferences();
   $("h2").textContent = title;
   fields.innerHTML = html;
   actions.replaceChildren();
@@ -566,6 +567,10 @@ async function portable() {
       "h2",
     ]
   ) page.querySelector(s).replaceChildren();
+  page.querySelector(".prefRail")?.remove();
+  page.querySelector("#prefBack")?.remove();
+  page.querySelector("dialog").classList.remove("preferences");
+  delete page.querySelector("dialog").dataset.section;
   page.querySelector("dialog").removeAttribute("open");
   page.querySelector("#snapshot").textContent = JSON.stringify({
     id: crypto.randomUUID(),
@@ -762,7 +767,7 @@ function newTabGuide() {
   browser.value = initial;
   browser.onchange = update;
   update();
-  actions.append(button(tr("back"), settings));
+  if (!$("#prefBack")) actions.append(button(tr("back"), settings));
 }
 function jsonMenu() {
   const menu = document.createElement("details");
@@ -785,45 +790,194 @@ function jsonMenu() {
   };
   return menu;
 }
-function settings() {
-  modal(
-    tr("settings"),
-    tr("about"),
-  );
-  fields.append(
-    button(tr("banner"), () => banner.open()),
-    ...(musicRemote.enabled ? [button(tr("music"), musicRemote.setting)] : []),
-    button(tr("guide"), newTabGuide),
-    button(tr("cover"), coverSettings),
-    button(tr("download"), portable),
-    jsonMenu(),
-    button(tr("bookmarks"), startBookmarkImport),
-    window.polkaHub.settingsButton(),
-    updates.settingsPanel(),
-  );
-  const label = document.createElement("label");
-  label.textContent = tr("appearance");
-  const select = document.createElement("select");
-  select.id = "themeMode";
-  for (const item of document.querySelectorAll("#themeMenu button")) {
-    select.add(new Option(item.textContent, item.dataset.theme));
+function resetPreferences() {
+  dialog.classList.remove("preferences");
+  dialog.querySelector(".prefRail")?.remove();
+  dialog.querySelector("#prefBack")?.remove();
+  delete dialog.dataset.section;
+}
+function leavePreferences() {
+  const section = dialog.dataset.section || $("#prefBack")?.dataset.returnTo;
+  resetPreferences();
+  if (!section || !dialog.open) return;
+  const back = button(tr("back"), () => settings(section), "down");
+  back.id = "prefBack";
+  back.dataset.returnTo = section;
+  dialog.querySelector("header").prepend(back);
+}
+dialog.addEventListener("close", () => {
+  if (!dialog.open) resetPreferences();
+});
+
+function prefChoice(id, title, options, selected, change) {
+  const row = document.createElement("div");
+  row.className = "prefChoice";
+  const group = document.createElement("div");
+  group.id = id;
+  group.setAttribute("role", "group");
+  group.setAttribute("aria-label", title);
+  row.append(title, group);
+  function mark(value) {
+    for (const b of group.children)
+      b.setAttribute("aria-pressed", String(b.value === String(value)));
   }
-  select.value = themeMode();
-  select.onchange = () => setTheme(select.value);
-  label.append(select);
-  const columnsLabel = document.createElement("label");
-  columnsLabel.textContent = tr("groupColumns");
-  const columns = document.createElement("select");
-  columns.id = "columns";
-  for (let n = 1; n <= 6; n++) columns.add(new Option(n, n));
-  columns.value = state.columns || 3;
-  columns.onchange = () => {
-    state.columns = Number(columns.value);
-    commit();
-  };
-  columnsLabel.append(columns);
-  fields.prepend(languageSelector(), label, columnsLabel, shortcutSetting(), onlineHints.settingsControl(), linkPreviews.settingsControl());
-  updates.notice();
+  for (const [value, name, symbol] of options) {
+    const b = button(name, () => {
+      try {
+        change(value);
+        if (group.isConnected) mark(selected());
+      } catch (e) {
+        $("#error").textContent = e.message;
+      }
+    });
+    b.value = value;
+    if (symbol) b.insertAdjacentHTML("afterbegin", icon(symbol, 17));
+    group.append(b);
+  }
+  mark(selected());
+  return row;
+}
+
+function prefAppearance() {
+  const preview = document.createElement("div");
+  preview.className = "prefPreview";
+  const photo = $("#cover");
+  const layer = document.createElement("canvas");
+  const scene = $("#scene canvas");
+  layer.width = scene.width;
+  layer.height = scene.height;
+  layer.getContext("2d").drawImage(scene, 0, 0);
+  preview.append(layer);
+  const src = activeCover();
+  if (src) {
+    const img = new Image();
+    img.alt = "";
+    img.onerror = () => img.remove();
+    img.src = !photo.hidden && displayedPicture === src ? photo.src : coverUrl(src);
+    preview.append(img);
+  }
+  const date = document.createElement("span"), greeting = document.createElement("b");
+  date.textContent = [$("#date").textContent, $("#clock").textContent].join("  ");
+  greeting.textContent = $("h1").textContent;
+  const cover = button(tr("cover"), coverSettings);
+  cover.insertAdjacentHTML("afterbegin", icon("photo", 17));
+  preview.append(date, greeting, cover);
+  const themes = Array.from(document.querySelectorAll("#themeMenu button"), b => [
+    b.dataset.theme, b.dataset.theme === "auto" ? tr("prefSystem") : b.textContent,
+    b.dataset.theme === "solar" ? "prefSun" : b.dataset.icon,
+  ]);
+  const bannerButton = button(tr("banner"), () => banner.open());
+  bannerButton.id = "prefBanner";
+  const clock = document.createElement("span");
+  clock.textContent = $("#clock").hidden ? tr("prefNoClock") : $("#clock").textContent;
+  bannerButton.append(clock);
+  bannerButton.insertAdjacentHTML("beforeend", icon("down", 17));
+  const languageRow = languageSelector();
+  languageRow.firstChild.textContent = tr("language");
+  fields.append(
+    preview,
+    prefChoice("themeMode", tr("appearance"), themes, themeMode, mode => {
+      if (mode === "solar") return banner.open(true);
+      if (mode === themeMode()) return;
+      const next = { ...state, theme: mode };
+      if (mode === "auto") delete next.night;
+      else next.night = mode === "dark";
+      savePreference(next, themeMode() === "solar");
+    }),
+    prefChoice("columns", tr("groupColumns"),
+      Array.from({length: 6}, (_, i) => [i + 1, String(i + 1)]),
+      () => state.columns || 3, columns => savePreference({ ...state, columns })),
+    bannerButton, languageRow,
+  );
+}
+
+function savePreference(next, disableSolar = false) {
+  saveLocal(next);
+  state = next;
+  if (disableSolar) banner.disable();
+  jsonSync.changed();
+  render();
+}
+
+function settings(start = "appearance") {
+  resetPreferences();
+  modal(tr("settings"), "");
+  dialog.classList.add("preferences");
+  const rail = document.createElement("aside");
+  rail.className = "prefRail";
+  const brand = document.createElement("div");
+  brand.append($("main header strong svg").cloneNode(true), tr("settings"));
+  const version = document.createElement("small");
+  version.textContent = "Polka · v" + polkaVersion;
+  const links = document.createElement("div");
+  rail.append(brand, links, version);
+  $("form").prepend(rail);
+  function section(id, name, symbol, populate) {
+    const b = button(name, () => {
+      for (const item of links.children) item.removeAttribute("aria-current");
+      b.setAttribute("aria-current", "page");
+      dialog.dataset.section = id;
+      $("h2").textContent = name;
+      fields.replaceChildren();
+      fields.scrollTop = 0;
+      $("#error").textContent = "";
+      populate();
+      updates.notice();
+      if (links.scrollWidth > links.clientWidth)
+        b.scrollIntoView({ block: "nearest", inline: "nearest" });
+    });
+    b.id = "pref-" + id;
+    b.insertAdjacentHTML("afterbegin", icon(symbol));
+    links.append(b);
+  }
+  section("appearance", tr("prefLook"), "prefPaint", prefAppearance);
+  section("search", tr("prefSearch"), "search", () => {
+    const engine = $("#engine");
+    const label = document.createElement("label");
+    label.textContent = tr("engine");
+    const choice = engine.cloneNode(true);
+    choice.id = "prefEngine";
+    choice.value = engine.value;
+    choice.onchange = () => {
+      try {
+        onlineHints.cancel();
+        if (engine.querySelector('[value="browser"]')) {
+          engine.value = choice.value;
+          render();
+        } else savePreference({ ...state, engine: choice.value });
+        $("#prefHints").replaceChildren(onlineHints.settingsControl());
+      } catch (err) {
+        choice.value = engine.value;
+        $("#error").textContent = err.message;
+      }
+    };
+    label.append(choice);
+    const hints = document.createElement("div");
+    hints.id = "prefHints";
+    hints.append(onlineHints.settingsControl());
+    fields.append(label, shortcutSetting(), hints, linkPreviews.settingsControl());
+  });
+  if (musicRemote.enabled) {
+    const music = button(tr("music"), musicRemote.setting);
+    music.insertAdjacentHTML("afterbegin", icon("prefMusic"));
+    links.append(music);
+  }
+  section("data", tr("prefData"), "prefDisk", () => {
+    const note = document.createElement("p");
+    note.textContent = tr("about");
+    fields.append(note, jsonMenu(), button(tr("bookmarks"), startBookmarkImport),
+      button(tr("download"), portable));
+  });
+  links.append(window.polkaHub.settingsButton());
+  section("updates", tr("prefUpdates"), "prefUpdate", () => {
+    const panel = updates.settingsPanel();
+    panel.className = "prefUpdates";
+    fields.append(panel);
+  });
+  section("help", tr("prefHelp"), "prefHelp", () => fields.append(button(tr("guide"), newTabGuide)));
+  const first = document.getElementById("pref-" + start) || $("#pref-appearance");
+  first.click();
+  first.focus({preventScroll:true});
 }
 $("#file").onchange = async (e) => {
   const f = e.target.files[0];
@@ -854,7 +1008,7 @@ $("#newgroup").onclick = () => groupForm();
 $("#importBookmarks").onclick = startBookmarkImport;
 $("#newplugin").onclick = () => plugins.editor();
 $("#close").onclick = () => dialog.close();
-$("#settings").onclick = settings;
+$("#settings").onclick = () => settings();
 function setTheme(mode) {
   closeMenus();
   if (mode === themeMode()) return;

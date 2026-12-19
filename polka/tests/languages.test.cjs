@@ -31,7 +31,7 @@ async function run(engine) {
       const lang = codes[i];
       await p.click("#settings");
       await p.selectOption("#language", lang);
-      assert.equal(await p.textContent("h2"), messages.settings[i]);
+      assert.equal(await p.textContent("h2"), messages.prefLook[i]);
       await p.reload();
       assert.equal(await p.getAttribute("html", "lang"), lang);
       const greeting = await p.textContent("h1");
@@ -70,6 +70,7 @@ async function run(engine) {
         await p.click("#close");
       }
       await p.click("#settings");
+      await p.click("#pref-help");
       await p.getByText(messages.guide[i], { exact: true }).click();
       for (const browser of ["chrome", "edge", "safari", "firefox"]) {
         await p.selectOption("#guideBrowser", browser);
@@ -83,6 +84,7 @@ async function run(engine) {
       }
       await p.click("#close");
       await p.click("#settings");
+      await p.click("#pref-data");
       await p.click("#jsonMenu summary");
       await p.getByText(messages.sync[i], { exact: true }).click();
       assert.equal(await p.textContent("h2"), messages.sync[i]);

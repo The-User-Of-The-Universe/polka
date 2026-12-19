@@ -49,6 +49,7 @@ async function test(engine, context, hosted) {
   let previous;
   if (hosted) {
     await p.click("#settings");
+    await p.click("#pref-data");
     await p.click("#jsonMenu summary");
     await p.getByText("JSON autosave", { exact: true }).click();
     await p.getByText("Create new JSON").click();
@@ -87,6 +88,7 @@ async function test(engine, context, hosted) {
     "https://local.example/",
   );
   await p.click("#settings");
+  await p.click("#pref-data");
   await p.setInputFiles("#file", {
     name: "Other.json",
     mimeType: "application/json",
