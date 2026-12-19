@@ -1219,3 +1219,34 @@ dialog:has(.coverGallery) { width:min(860px, 94vw); max-height:90vh; }
 #linkPreview b { font-weight: 650; }
 #linkPreview > :not(img) + * { margin-top: 5px; }
 #linkPreview p { color: var(--muted); margin: 0; font-size: 13px; -webkit-line-clamp: 3; }
+
+main:has(#musicRemote) .searchDock:not(.pinned) {pointer-events:none}
+main:has(#musicRemote) .searchDock .search {pointer-events:auto}
+#musicRemote {
+  position:absolute;right:6%;bottom:32px;width:305px;max-width:100%;
+  border-radius:18px;padding:10px 15px 13px;
+  color:var(--ink);border:1px solid #ffffff59;
+  background:color-mix(in srgb,var(--paper) 88%,transparent);
+  backdrop-filter:blur(16px);box-shadow:0 4px 22px #11292224;
+}
+#musicRemote div {display:flex;align-items:center;gap:3px}
+#musicRemote div:first-child {justify-content:space-between}
+#musicRemote button {display:flex;align-items:center;gap:5px;padding:6px;color:inherit}
+#musicRemote div:first-child button {font-size:13px;color:var(--green);padding:4px}
+#musicRemote b {display:block;margin:6px 4px 11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:16px}
+#musicRemote [data-command=toggle] {color:var(--paper);background:var(--green);border-radius:50%;padding:9px}
+#musicRemote [aria-pressed=true] {background:var(--wash);color:var(--green);outline:1px solid currentColor}
+#musicRemote :disabled {opacity:.4;cursor:default}
+#musicRemote [data-command=mute] {margin-left:auto;flex:none;padding:4px}
+#musicRemote input {width:30%;min-width:40px;padding:0;margin:0 0 0 4px;accent-color:var(--green)}
+#hero:has(#musicRemote) h1 {max-width:54%}
+@media(max-width:950px){
+  #musicRemote {position:static;margin:0 0 16px;width:min(100%,320px)}
+  #hero:has(#musicRemote) h1 {max-width:95%;margin-bottom:10px}
+}
+@media(max-width:400px){
+  #musicRemote {padding:9px}
+  #musicRemote div {gap:0}
+  #musicRemote input {width:24%}
+  #musicRemote button {padding:4px}
+}

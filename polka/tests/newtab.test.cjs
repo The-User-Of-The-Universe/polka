@@ -84,7 +84,7 @@ async function run() {
     assert.equal(png.readUInt32BE(16), size);
     assert.equal(png.readUInt32BE(20), size);
   }
-  assert.deepEqual(manifest.optional_permissions, ["bookmarks"]);
+  assert.deepEqual(manifest.optional_permissions, ["bookmarks", "scripting"]);
   assert.equal(manifest.optional_host_permissions.length, 4);
   assert(manifest.optional_host_permissions.includes("https://*/*"));
   const context = await chromium.launchPersistentContext("", {
@@ -313,6 +313,129 @@ async function run() {
     await context.close();
   }
 }
+// Pregrant only in the temporary extension fixture. All music pages are local
+// responses intercepted by Playwright and use no accounts or live requests.
+async function testMusic(context, p) {
+  const target = await context.newPage();
+  await target.route(
+    /^https?:/,
+    (route) =>
+      route.fulfill({
+        contentType: "text/html",
+        body:
+          '<title>Night train</title><div class="playback-controls"><button class="skip__button" onclick="document.title=1">Previous</button>' +
+          '<button class="playback-play__pause" onclick="this.className=\'playback-play__play\'">Pause</button>' +
+          '<button class="skip__button" onclick="document.title=2">Next</button>' +
+          '<button class="shuffle__button" aria-pressed="false" onclick="this.setAttribute(\'aria-pressed\',true)">Shuffle</button></div>' +
+          '<div class="chrome-volume"><input type="range" value="50"></div><div class="lcd-meta__primary">Night train</div>',
+      }),
+  );
+  await target.goto("https://music.apple.com/");
+  await p.bringToFront();
+  await p.click("#settings");
+  await p.getByRole("button", { name: "Music", exact: true }).click();
+  await p.selectOption("#musicProvider", "music.apple.com");
+  await p.evaluate(() => {
+    chrome.permissions.request = async () => false;
+  });
+  await p.click("#actions .primary");
+  await p.waitForSelector("#error:not(:empty)");
+  assert.equal(await p.locator("#musicRemote").count(), 0);
+  await p.evaluate(() => {
+    chrome.permissions.request = (access) =>
+      chrome.permissions.contains(access);
+  });
+  await p.click("#actions .primary");
+  const remote = p.locator("#musicRemote");
+  const control = (name) => remote.locator('[data-command="' + name + '"]');
+  await remote.getByText("Night train").waitFor();
+  await control("next").click();
+  await target.waitForFunction(() => document.title === "2");
+  await control("prev").click();
+  await target.waitForFunction(() => document.title === "1");
+  await control("toggle").click();
+  await remote.getByRole("button", { name: "Play", exact: true }).waitFor();
+  await control("shuffle").click();
+  await p.waitForSelector('#musicRemote [aria-pressed="true"]');
+  await control("volume").fill("73");
+  await target.waitForFunction(() =>
+    document.querySelector("input").value === "73"
+  );
+  await p.setViewportSize({ width: 375, height: 812 });
+  assert(
+    await p.evaluate(() =>
+      document.body.scrollWidth <= innerWidth &&
+      document.querySelector("#musicRemote").getBoundingClientRect().bottom <=
+        document.querySelector(".search").getBoundingClientRect().top
+    ),
+  );
+  await p.setViewportSize({ width: 1240, height: 845 });
+  await p.evaluate(() => {
+    state.cover = "covers/ski.webp";
+    commit();
+  });
+  await p.waitForSelector("#cover:visible");
+  if (process.env.POLKA_MUSIC_SHOT) {
+    await p.locator("#hero").screenshot({ path: process.env.POLKA_MUSIC_SHOT });
+  }
+  assert(
+    !await p.evaluate(() => JSON.stringify(state).includes("Night train")),
+  );
+  await target.close();
+  await p.reload();
+  await remote.getByText("Open player", { exact: true }).waitFor();
+  await p.fill("#query", "can still search");
+  await p.fill("#query", "");
+  for (
+    const [domain, root, cls] of [
+      ["music.youtube.com", "<ytmusic-player-bar>", 'class="next-button"'],
+      [
+        "music.yandex.ru",
+        '<div class="PlayerBar_root__test">',
+        'aria-label="Следующий трек"',
+      ],
+      [
+        "soundcloud.com",
+        '<div class="playControls">',
+        'class="skipControl__next"',
+      ],
+      [
+        "open.spotify.com",
+        '<div data-testid="player-controls">',
+        'data-testid="control-button-skip-forward"',
+      ],
+    ]
+  ) {
+    const other = await context.newPage();
+    await other.route(
+      /^https?:/,
+      (r) =>
+        r.fulfill({
+          contentType: "text/html",
+          body: '<meta charset="utf-8">' + root + "<button " + cls +
+            ' onclick="document.title=1">Next</button>',
+        }),
+    );
+    console.log("Testing controls on", domain);
+    await other.goto("https://" + domain + "/");
+    await p.bringToFront();
+    await remote.locator("button").first().click();
+    await p.selectOption("#musicProvider", domain);
+    await p.click("#actions .primary");
+    await control("next").click();
+    await other.waitForFunction(() => document.title === "1");
+    assert(await control("shuffle").isDisabled());
+    await other.close();
+  }
+  await remote.locator("button").first().click();
+  await p.selectOption("#musicProvider", "");
+  await p.click("#actions .primary");
+  await remote.waitFor({ state: "detached" });
+  console.log(
+    "Music controls, permissions, missing tab, mobile layout and storage PASS",
+  );
+}
+
 // Seed only an isolated test profile. The fixture declares the permission
 // at install time so CI can exercise the browser's actual bookmark tree.
 async function testBookmarkTree() {
@@ -325,6 +448,13 @@ async function testBookmarkTree() {
     const file = path.join(dir, "manifest.json");
     const manifest = JSON.parse(fs.readFileSync(file, "utf8"));
     manifest.permissions = manifest.optional_permissions;
+    manifest.host_permissions = [
+      "https://music.apple.com/*",
+      "https://music.youtube.com/*",
+      "https://music.yandex.ru/*",
+      "https://open.spotify.com/*",
+      "https://soundcloud.com/*",
+    ];
     delete manifest.optional_permissions;
     fs.writeFileSync(file, JSON.stringify(manifest));
     const context = await chromium.launchPersistentContext("", {
@@ -375,6 +505,7 @@ async function testBookmarkTree() {
         "Sample",
       );
       console.log("Real Chromium bookmark tree and independent copy PASS");
+      await testMusic(context, p);
     } finally {
       await context.close();
     }

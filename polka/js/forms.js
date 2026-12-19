@@ -501,6 +501,7 @@ async function portable() {
     script.textContent = await source.text();
     policy.content = policy.content.replace("script-src 'self';", "script-src 'unsafe-inline';");
   }
+  page.querySelector("#musicRemote")?.remove();
   page.querySelector("#linkPreview")?.remove();
   page.querySelector("#updateNotice")?.remove();
   const gear = page.querySelector("#settings");
@@ -756,6 +757,7 @@ function settings() {
   );
   fields.append(
     button(tr("banner"), () => banner.open()),
+    ...(musicRemote.enabled ? [button(tr("music"), musicRemote.setting)] : []),
     button(tr("guide"), newTabGuide),
     button(tr("cover"), coverSettings),
     button(tr("download"), portable),

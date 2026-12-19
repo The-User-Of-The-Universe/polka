@@ -53,6 +53,8 @@ Pin Polka to the toolbar. On an HTTP or HTTPS page, click its icon, review the t
 
 For other browsers, open **Settings → Open Polka in new tabs** for browser-specific instructions.
 
+**Music in the extension**. Start a track in a separate web player tab. Open **Settings → Music**, choose a service and allow access. Click the service name on the banner to switch players or turn the remote off. Choose Apple Music, YouTube Music, Yandex Music, Spotify or SoundCloud. Available commands depend on the page and device. Changes to player layouts can affect controls. The remote works without Hub and does not control apps on other devices.
+
 ### Import bookmarks
 
 Choose **Add ▾ → Import bookmarks**. In the extension, allow bookmark access when prompted. Alternatively, select an HTML file exported by the browser's bookmark manager. Choose the source folder and destination group, then review the selection before copying.

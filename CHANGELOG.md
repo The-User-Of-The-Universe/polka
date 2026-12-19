@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.27
+
+- Add an optional, asynchronous music remote for selected web players in the new tab extension.
+
 ## 0.1.26
 
 - Confirm new SSH host keys during interactive collector deployment. Changed keys are still rejected.

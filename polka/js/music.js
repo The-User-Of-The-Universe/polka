@@ -1,0 +1,385 @@
+// The new tab controls one explicitly selected website. Nothing runs in the
+// background when the dashboard is hidden. No player data enters bookmarks.
+const musicRemote = (() => {
+  const services = new Map([
+    ["music.apple.com", "Apple Music"],
+    ["music.youtube.com", "YouTube Music"],
+    ["music.yandex.ru", "Яндекс Музыка"],
+    ["open.spotify.com", "Spotify"],
+    ["soundcloud.com", "SoundCloud"],
+  ]);
+  const enabled = onlineHints.extension && !quickSave &&
+    ["/newtab/index.html", "/newtab/import.html"].includes(location.pathname);
+  const pref = key + ".musicHost";
+  const access = (host) => ({
+    permissions: ["scripting"],
+    origins: ["https://" + host + "/*"],
+  });
+  let host, panel, timer, generation = 0, target, busy = false;
+  const shapes = {
+    prev: "M5 5v14M19 5 8 12l11 7Z",
+    next: "M19 5v14M5 5l11 7-11 7Z",
+    play: "M7 4v16l12-8Z",
+    pause: "M8 5v14M16 5v14",
+    shuffle:
+      "M3 6h3c5 0 6 12 11 12h4m-3-3 3 3-3 3M3 18h3c2 0 3-2 4-4m4-5c1-2 2-3 4-3h3m-3-3 3 3-3 3",
+    volume: "M3 9h4l5-4v14l-5-4H3zM16 9q3 3 0 6m3-9q6 6 0 12",
+    open: "M14 4h6v6m0-6L10 14M9 5H4v15h15v-5",
+  };
+  const svg = (name) =>
+    '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="' +
+    shapes[name] + '"/></svg>';
+
+  // Executed by Chrome in an isolated world in the selected player tab.
+  function player(expected, command, amount) {
+    if (location.origin !== "https://" + expected || window !== top) {
+      return null;
+    }
+    const q = (sel) => document.querySelector(sel);
+    const apple = expected === "music.apple.com";
+    const selectors = {
+      "music.apple.com": [
+        ".playback-controls",
+        ".playback-play__play,.playback-play__pause,.playback-play__stop",
+        ".skip__button",
+        ".skip__button",
+        ".shuffle__button,[data-testid*=shuffle] button,button[data-testid*=shuffle]",
+        ".chrome-volume input[type=range]",
+        ".lcd-meta__primary,.lcd__title",
+      ],
+      "open.spotify.com": [
+        '[data-testid="player-controls"]',
+        '[data-testid="control-button-playpause"]',
+        '[data-testid="control-button-skip-back"]',
+        '[data-testid="control-button-skip-forward"]',
+        '[data-testid="control-button-shuffle"]',
+        '[data-testid="volume-bar"] input[type=range]',
+        '[data-testid="context-item-link"],[data-testid="now-playing-widget"] a[href*="/track/"]',
+      ],
+      "music.youtube.com": [
+        "ytmusic-player-bar",
+        "#play-pause-button,.play-pause-button",
+        ".previous-button",
+        ".next-button",
+        ".shuffle",
+        "ytmusic-player-bar input[type=range][id*=volume]",
+        "ytmusic-player-bar .title",
+      ],
+      "music.yandex.ru": [
+        '[class*="PlayerBar_root"],[class*="PlayerBarDesktop_root"],.player-controls',
+        '.player-controls__btn_play,[data-test-id="PLAY_BUTTON"],[data-test-id="PAUSE_BUTTON"]',
+        '.player-controls__btn_prev,[data-test-id="PREVIOUS_TRACK_BUTTON"]',
+        '.player-controls__btn_next,[data-test-id="NEXT_TRACK_BUTTON"]',
+        '.player-controls__btn_shuffle,[data-test-id="SHUFFLE_BUTTON"]',
+        '[class*="Volume"] input[type=range]',
+        '[class*="PlayerBar"] a[href*="/track/"],.track__title',
+      ],
+      "soundcloud.com": [
+        ".playControls",
+        ".playControl",
+        ".skipControl__previous",
+        ".skipControl__next",
+        ".shuffleControl",
+        ".volume input[type=range]",
+        ".playbackSoundBadge__titleLink",
+      ],
+    };
+    const [rootSel, playSel, prevSel, nextSel, mixSel, volSel, titleSel] =
+      selectors[expected];
+    const root = q(rootSel);
+    const media = [...document.querySelectorAll("audio,video")].filter((m) =>
+      m.currentSrc || m.srcObject || m.readyState
+    );
+    const track = media.find((m) => !m.paused) ||
+      (media.length === 1 ? media[0] : null);
+    const usable = (el) =>
+      el &&
+      !el.matches(':disabled,[aria-disabled="true"],[aria-hidden="true"]') &&
+      !!el.getClientRects().length;
+    const candidates = [
+      ...(root?.querySelectorAll(
+        "button,[role=button],tp-yt-paper-icon-button,yt-icon-button",
+      ) || []),
+    ];
+    const label = (el) =>
+      [
+        el?.ariaLabel,
+        el?.title,
+        el?.getAttribute("data-tooltip"),
+        el?.getAttribute("aria-label"),
+        el?.getAttribute("data-testid"),
+      ].join(" ");
+    function control(sel, pattern, last = false) {
+      const exact = [...(root?.querySelectorAll(sel) || [])];
+      if (apple && sel === ".skip__button" && exact.length !== 2) return null;
+      const hit = last
+        ? exact.at(-1)
+        : exact.find((el) => el.getAttribute("aria-hidden") !== "true");
+      const el = hit || candidates.find((el) => pattern.test(label(el)));
+      return usable(el) ? el : null;
+    }
+    const buttons = {
+      toggle: control(
+        playSel,
+        /play_button|pause_button|\b(play|pause)\b|воспроизвести|слушать|пауз/i,
+      ),
+      prev: control(prevSel, /previous|предыдущ|назад/i),
+      next: control(nextSel, /next|следующ|впер[её]д/i, apple),
+      shuffle: control(
+        mixSel,
+        /shuffle|перемеш|случайн|aléatoire|zufall|aleatori|casuale|随机/i,
+      ),
+    };
+    const mute = q(
+      '.chrome-volume__button[data-testid="volume-button"],[data-testid="volume-bar-toggle-mute-button"],ytmusic-player-bar .volume',
+    );
+    if (usable(mute)) buttons.mute = mute;
+    const range = q(volSel);
+    const slider = range && !range.disabled && Number(range.max || 100) > 0
+      ? range
+      : null;
+    const max = Number(slider?.max || 100);
+    if (command === "volume" && Number.isFinite(amount)) {
+      const v = Math.max(0, Math.min(1, amount));
+      if (slider) {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set
+          .call(slider, String(v * max));
+        for (const type of ["input", "change"]) {
+          slider.dispatchEvent(new Event(type, { bubbles: true }));
+        }
+      } else if (track) {
+        track.volume = v;
+        track.muted = v === 0;
+      }
+    } else if (buttons[command]) buttons[command].click();
+    else if (command === "mute" && track) track.muted = !track.muted;
+    else if (command === "toggle" && track) {
+      if (track.paused) track.play().catch(() => {});
+      else track.pause();
+    }
+    const meta = navigator.mediaSession?.metadata;
+    const title = meta?.title || q(titleSel)?.textContent?.trim() || "";
+    const playing = track
+      ? !track.paused
+      : !!(navigator.mediaSession?.playbackState === "playing" ||
+        buttons.toggle?.matches(
+          ".playback-play__pause,.playback-play__stop,.playing",
+        ) || /pause|пауз|pausa|暂停/i.test(label(buttons.toggle)));
+    return {
+      title: (title + (title && meta?.artist ? " · " + meta.artist : "")).slice(
+        0,
+        180,
+      ),
+      playing,
+      mute: !!(buttons.mute || track),
+      muted: !!track?.muted || /unmute|включить звук/i.test(label(mute)),
+      toggle: !!(buttons.toggle || track),
+      next: !!buttons.next,
+      prev: !!buttons.prev,
+      shuffle: !!buttons.shuffle,
+      mixed: buttons.shuffle?.getAttribute("aria-pressed") === "true" ||
+        !!buttons.shuffle?.matches(
+          ".active,.is-active,[active],[aria-checked=true]",
+        ) || /disable shuffle|выключить перемеш/i.test(label(buttons.shuffle)),
+      volume: slider
+        ? slider.valueAsNumber / max
+        : track
+        ? (track.muted ? 0 : track.volume)
+        : null,
+    };
+  }
+
+  function setting() {
+    modal(tr("music"), tr("musicNote"), async () => {
+      const selected = select.value, old = host, save = $("#actions .primary");
+      if (selected && !services.has(selected)) return;
+      save.disabled = true;
+      try {
+        if (selected && !await chrome.permissions.request(access(selected))) {
+          throw Error();
+        }
+        localStorage.setItem(pref, selected);
+        if (select.isConnected && dialog.open) dialog.close();
+        init();
+        if (
+          old && old !== selected &&
+          !await chrome.permissions.contains({ origins: ["https://*/*"] })
+        ) {
+          await chrome.permissions.remove({ origins: access(old).origins })
+            .catch(() => {});
+        }
+        if (!selected) {
+          await chrome.permissions.remove({ permissions: ["scripting"] }).catch(
+            () => {},
+          );
+        }
+      } catch {
+        if (select.isConnected) $("#error").textContent = tr("musicAccess");
+      } finally {
+        save.disabled = false;
+      }
+    });
+    const select = document.createElement("select");
+    select.id = "musicProvider";
+    select.setAttribute("aria-label", tr("music"));
+    select.add(new Option(tr("musicOff"), ""));
+    for (const [domain, name] of services) select.add(new Option(name, domain));
+    select.value = host || "";
+    fields.append(select);
+  }
+
+  function paint(info, text) {
+    const title = panel.querySelector("b");
+    title.textContent = info?.title || text || services.get(host);
+    title.title = title.textContent;
+    for (const el of panel.querySelectorAll("[data-command]")) {
+      const cmd = el.dataset.command;
+      const name = cmd === "toggle" ? (info?.playing ? "pause" : "play") : cmd;
+      el.title = tr("music_" + name);
+      el.setAttribute("aria-label", el.title);
+      if (cmd === "volume") {
+        el.disabled = info?.volume == null;
+        if (!el.matches(":active") || el.disabled) {
+          el.value = Math.round(100 * (info?.volume || 0));
+        }
+      } else {
+        el.disabled = !info?.[cmd];
+        if (cmd === "mute") el.setAttribute("aria-pressed", !!info?.muted);
+        if (el.dataset.glyph !== name) {
+          el.innerHTML = svg(cmd === "mute" ? "volume" : name);
+          el.dataset.glyph = name;
+        }
+        if (cmd === "shuffle") el.setAttribute("aria-pressed", !!info?.mixed);
+      }
+    }
+  }
+
+  async function sync(command = "", amount) {
+    if (!panel || document.hidden || (!command && busy)) return;
+    const id = ++generation, domain = host, grant = access(domain);
+    const previous = target;
+    clearTimeout(timer);
+    busy = true;
+    let timeout;
+    async function read() {
+      if (!await chrome.permissions.contains(grant)) {
+        return { text: tr("musicAccess") };
+      }
+      const tabs = await chrome.tabs.query({ url: grant.origins });
+      if (id !== generation) return;
+      const tab = command
+        ? tabs.find((t) => t.id === previous)
+        : tabs.find((t) => t.audible) ||
+          tabs.find((t) => t.id === previous && !t.discarded) ||
+          tabs.find((t) => !t.discarded);
+      if (!tab || tab.discarded) return { text: tr("musicOpen") };
+      const [{ result }] = await chrome.scripting.executeScript({
+        target: { tabId: tab.id },
+        func: player,
+        args: [domain, command, amount ?? null],
+      });
+      return {
+        target: tab.id,
+        info: result,
+        text: result?.toggle ? tab.title : tr("musicStart"),
+      };
+    }
+    try {
+      const value = await Promise.race([
+        read(),
+        new Promise((_, reject) => {
+          timeout = setTimeout(reject, 3500);
+        }),
+      ]);
+      if (id !== generation) return;
+      target = value.target;
+      paint(value.info, value.text);
+    } catch {
+      if (id === generation) paint(null, tr("musicStart"));
+    } finally {
+      clearTimeout(timeout);
+      if (id === generation) {
+        busy = false;
+        timer = setTimeout(() => sync(), command ? 330 : 3000);
+      }
+    }
+  }
+  async function open() {
+    const domain = host;
+    const tabs = await chrome.tabs.query({ url: access(domain).origins });
+    const item = tabs.find((t) => t.id === target) || tabs[0];
+    if (item) {
+      await chrome.tabs.update(item.id, { active: true });
+      await chrome.windows.update(item.windowId, { focused: true });
+    } else await chrome.tabs.create({ url: "https://" + domain + "/" });
+  }
+  function init() {
+    if (!enabled) return;
+    generation++;
+    clearTimeout(timer);
+    busy = false;
+    target = null;
+    panel?.remove();
+    panel = null;
+    try {
+      host = localStorage.getItem(pref);
+    } catch {
+      return;
+    }
+    if (!services.has(host)) {
+      host = null;
+      return;
+    }
+    panel = document.createElement("section");
+    panel.id = "musicRemote";
+    panel.setAttribute("aria-label", tr("music"));
+    const pick = button(services.get(host), setting);
+    pick.innerHTML = services.get(host) + icon("down", 14);
+    const jump = button(tr("musicOpen"), () => open().catch(() => sync()));
+    jump.innerHTML = svg("open");
+    jump.setAttribute("aria-label", jump.title);
+    const row = document.createElement("div");
+    row.append(pick, jump);
+    const controls = document.createElement("div");
+    for (const cmd of ["shuffle", "prev", "toggle", "next"]) {
+      const el = button("", () => sync(cmd));
+      el.dataset.command = cmd;
+      controls.append(el);
+    }
+    const volume = document.createElement("input");
+    volume.type = "range";
+    volume.min = "0";
+    volume.max = "100";
+    volume.dataset.command = "volume";
+    volume.onchange = () => {
+      sync("volume", Number(volume.value) / 100);
+    };
+    const mute = button("", () => sync("mute"));
+    mute.dataset.command = "mute";
+    controls.append(mute);
+    controls.append(volume);
+    panel.append(row, document.createElement("b"), controls);
+    $("#hero").append(panel);
+    paint(null, "…");
+    timer = setTimeout(() => sync(), 0);
+  }
+  if (enabled) {
+    window.addEventListener("storage", (e) => {
+      if (e.key === pref) init();
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) sync();
+      else {
+        clearTimeout(timer);
+        generation++;
+        busy = false;
+      }
+    });
+    new MutationObserver(init).observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["lang"],
+    });
+    setTimeout(init, 0);
+  }
+  return { enabled, setting };
+})();

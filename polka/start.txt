@@ -20,6 +20,8 @@
 
 Автосохранение и резервные копии записывают JSON без отступов. Старый файл обновится при следующем изменении данных.
 
+**Музыка в расширении**. Откройте веб-плеер в соседней вкладке и запустите трек. В Полке выберите **Настройки → Музыка**, укажите сервис и разрешите доступ. Нажмите название сервиса на баннере, чтобы сменить его или выключить пульт. Можно выбрать Apple Music, YouTube Music, Яндекс Музыку, Spotify или SoundCloud. Доступные команды зависят от страницы и устройства. Если сервис изменит интерфейс, отдельные кнопки могут перестать работать. Пульт не требует Hub и не управляет приложениями на других устройствах.
+
 Чтобы сменить обложку, нажмите значок картинки на баннере и выберите миниатюру или «Загрузить свою картинку». Оставьте папку covers рядом с polka.html.
 
 Chrome и Edge. Откройте chrome://extensions или edge://extensions, включите режим разработчика, нажмите «Загрузить распакованное расширение» и выберите папку с manifest.json. Нажмите Ctrl+T (на Mac ⌘T). У расширения отдельное хранилище, перенесите закладки через резервную копию JSON. В настройках новой вкладки можно включить подсказки выбранного поисковика. Тогда он получает текст во время набора.
@@ -49,6 +51,8 @@ Settings → JSON groups autosave, backup and restore. If Chrome does not ask fo
 **Keep custom covers out of JSON**. Prepare a 1920 × 640 WebP (3:1), ideally under 250 KB, with a quiet left side for text. Put it in covers next to polka.html and manifest.json. Use a unique filename such as my-snow.webp with lowercase letters, digits, hyphens or underscores. For an unpacked extension, reload it on the extensions page after adding files. Click the picture icon → Use a file in covers and enter just the filename. Polka saves the path. Copy the image to the same folder on each device and keep it when updating. For a self-contained JSON backup, choose Upload your own image to embed the picture instead.
 
 Autosave and backups write compact JSON. Previously formatted files are updated on the next data change.
+
+**Music in the extension**. Start a track in a separate web player tab. Open **Settings → Music**, choose a service and allow access. Click the service name on the banner to switch players or turn the remote off. Choose Apple Music, YouTube Music, Yandex Music, Spotify or SoundCloud. Available commands depend on the page and device. Changes to player layouts can affect controls. The remote works without Hub and does not control apps on other devices.
 
 Click the picture icon on the banner and choose a thumbnail or Upload your own image. Keep the covers folder next to polka.html.
 
