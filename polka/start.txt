@@ -20,6 +20,8 @@
 
 Автосохранение и резервные копии записывают JSON без отступов. Старый файл обновится при следующем изменении данных.
 
+**Поиск с клавиатуры**. Alt+Shift+F (на Mac Option+Shift+F) открывает Полку с курсором в поиске. Сочетание можно назначить в chrome://extensions/shortcuts. При Ctrl+T Chrome отдаёт приоритет адресной строке.
+
 **Музыка в расширении**. Откройте веб-плеер в соседней вкладке и запустите трек. В Полке выберите **Настройки → Музыка**, укажите сервис и разрешите доступ. Нажмите название сервиса на баннере, чтобы сменить его или выключить пульт. Можно выбрать Apple Music, YouTube Music, Яндекс Музыку, Spotify или SoundCloud. Доступные команды зависят от страницы и устройства. Если сервис изменит интерфейс, отдельные кнопки могут перестать работать. Пульт не требует Hub и не управляет приложениями на других устройствах. В обычном режиме поверх баннера видны кнопки. Наведите курсор на пульт или перейдите к нему клавишей Tab, чтобы увидеть название трека, выбор сервиса и громкость. В настройках музыки задайте прозрачность раскрытой панели от 0 до 100%. Если Chrome удаляет данные при закрытии, в разделе chrome://settings/content/siteData можно разрешить сохранение данных только для выбранного сайта. Полка не копирует cookies. Сервис может потребовать повторный вход.
 
 Чтобы сменить обложку, нажмите значок картинки на баннере и выберите миниатюру или «Загрузить свою картинку». Оставьте папку covers рядом с polka.html.
@@ -51,6 +53,8 @@ Settings → JSON groups autosave, backup and restore. If Chrome does not ask fo
 **Keep custom covers out of JSON**. Prepare a 1920 × 640 WebP (3:1), ideally under 250 KB, with a quiet left side for text. Put it in covers next to polka.html and manifest.json. Use a unique filename such as my-snow.webp with lowercase letters, digits, hyphens or underscores. For an unpacked extension, reload it on the extensions page after adding files. Click the picture icon → Use a file in covers and enter just the filename. Polka saves the path. Copy the image to the same folder on each device and keep it when updating. For a self-contained JSON backup, choose Upload your own image to embed the picture instead.
 
 Autosave and backups write compact JSON. Previously formatted files are updated on the next data change.
+
+**Keyboard search**. Alt+Shift+F (Option+Shift+F on Mac) opens Polka with search focused. Set the shortcut at chrome://extensions/shortcuts. Chrome gives the address bar priority on Ctrl+T.
 
 **Music in the extension**. Start a track in a separate web player tab. Open **Settings → Music**, choose a service and allow access. Click the service name on the banner to switch players or turn the remote off. Choose Apple Music, YouTube Music, Yandex Music, Spotify or SoundCloud. Available commands depend on the page and device. Changes to player layouts can affect controls. The remote works without Hub and does not control apps on other devices. Hover over the compact controls or use Tab to reveal the track, service selector and volume. Set the expanded panel transparency from 0 to 100% in Music settings. If Chrome clears data on exit, you can allow the selected site to keep data at chrome://settings/content/siteData. Polka does not copy cookies. The provider may still require a new sign-in.
 

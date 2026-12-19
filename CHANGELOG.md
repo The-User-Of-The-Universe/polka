@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.30
+
+- Open a focused search tab with Alt+Shift+F and soften the cover directly behind idle music controls.
+
 ## 0.1.29
 
 - Show only transport icons at rest and adjust the expanded music panel background from 0 to 100% transparency.

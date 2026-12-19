@@ -1268,6 +1268,18 @@ main:has(#musicRemote) .searchDock .search {pointer-events:auto}
     color:white;
     background:none;
     outline:none;
+    position:relative;
+  }
+  #musicRemote:not(:hover):not(:has(:focus-visible)) div:last-child button::before {
+    content:"";
+    position:absolute;
+    inset:-6px;
+    pointer-events:none;
+    backdrop-filter:blur(4px);
+    mask-image:radial-gradient(ellipse,black 28%,transparent 72%);
+  }
+  #musicRemote:not(:hover):not(:has(:focus-visible)) div:last-child button svg {
+    position:relative;
     filter:drop-shadow(0 1px 2px #061a20) drop-shadow(0 0 1px #061a20);
   }
   #musicRemote:not(:hover):not(:has(:focus-visible)) div:last-child button[aria-pressed=true] {

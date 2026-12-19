@@ -116,6 +116,20 @@ async function run() {
       "chrome-extension:",
     );
     assert.equal(await page.evaluate(() => document.activeElement.id), "query");
+    const worker = context.serviceWorkers()[0] ||
+      await context.waitForEvent("serviceworker", { timeout: 5000 });
+    const [focused] = await Promise.all([
+      context.waitForEvent("page", { timeout: 5000 }),
+      worker.evaluate(() => openSearch("open-search")),
+    ]);
+    await focused.waitForFunction(
+      () => document.hasFocus() && document.activeElement?.id === "query",
+      null,
+      { timeout: 5000 },
+    );
+    await focused.keyboard.type("polka");
+    assert.equal(await focused.inputValue("#query"), "polka");
+    await focused.close();
     await page.click("#changeCover");
     await page.getByText("Use a file in covers", { exact: true }).click();
     await page.fill("#coverFilename", "../outside.webp");

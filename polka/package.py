@@ -34,6 +34,13 @@ manifest = {
         "default_icon": icons,
         "default_popup": "newtab/save.html",
     },
+    "background": {"service_worker": "newtab/commands.js"},
+    "commands": {
+        "open-search": {
+            "suggested_key": {"default": "Alt+Shift+F"},
+            "description": "Open Polka with search focused",
+        }
+    },
     "permissions": ["activeTab"],
     "optional_permissions": ["bookmarks", "scripting"],
     "optional_host_permissions": [
@@ -56,6 +63,7 @@ with ZipFile(output / 'polka.zip', 'w', ZIP_DEFLATED) as archive:
     popup = tab.replace("<body>", '<body class="quickSave">', 1)
     archive.writestr("newtab/save.html", popup + '<script src="quick-save.js"></script>')
     archive.write(source / "js/quick-save.js", "newtab/quick-save.js")
+    archive.write(source / 'js/commands.js', 'newtab/commands.js')
     archive.write(source / 'start.txt', 'start.txt')
     archive.writestr('covers/gallery.html', gallery.replace('"covers/', '"'))
     for name in covers:

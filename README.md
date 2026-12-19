@@ -67,6 +67,7 @@ Choose **Add ▾ → Import bookmarks**. In the extension, allow bookmark access
 
 | Key | Action |
 | --- | --- |
+| Alt+Shift+F | Open Polka with search focused (Option+Shift+F on Mac). Change at chrome://extensions/shortcuts. |
 | `/` | Focus search if the browser gave the page keyboard focus. |
 | `↑` / `↓` | Select a suggestion. |
 | `Enter` | Open the selected suggestion or the only matching bookmark URL. With zero or multiple matches, search the web. |
