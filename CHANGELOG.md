@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.33
+
+- Fix the confirmation button revoking access after enabling link previews or search suggestions.
+
 ## 0.1.32
 
 - Show features and fixes across skipped versions, with offline notes after installation. Dismiss a release or mute notifications independently of daily checks.

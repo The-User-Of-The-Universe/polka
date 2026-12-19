@@ -1,6 +1,7 @@
 {
   "dateSize": ["Размер даты", "Date size", "Datumsgröße", "Taille de la date", "Dimensione data", "Tamaño de fecha", "日期大小"],
   "clockSize": ["Размер времени", "Clock size", "Uhrgröße", "Taille de l’heure", "Dimensione ora", "Tamaño de hora", "时间大小"],
+  "accessDone": ["Готово", "Done", "Fertig", "Terminé", "Fine", "Listo", "完成"],
   "grantAccess": ["Разрешить доступ", "Allow access", "Zugriff erlauben", "Autoriser l’accès", "Consenti accesso", "Permitir acceso", "允许访问"],
   "grantFailed": ["Доступ не получен. Повторите попытку или проверьте разрешения Полки.", "Access not granted. Retry or check Polka permissions.", "Kein Zugriff. Erneut versuchen oder Rechte prüfen.", "Accès refusé. Réessayez ou vérifiez les autorisations.", "Accesso negato. Riprova o verifica i permessi.", "Acceso denegado. Reintenta o revisa los permisos.", "未获授权。请重试或检查权限。"],
   "hoverPreview": ["Превью ссылок при наведении", "Link previews on hover", "Linkvorschau beim Zeigen", "Aperçu des liens au survol", "Anteprima dei link al passaggio del mouse", "Vista previa al pasar el cursor", "悬停预览链接"],

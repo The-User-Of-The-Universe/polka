@@ -46,9 +46,16 @@ const onlineHints = (() => {
     note.textContent = tr(hosted ? "hostHintNotice" : "hintNotice", name);
     input.setAttribute("aria-describedby", note.id);
     if (input.checked && extension) {
+      input.disabled = true;
       chrome.permissions.contains(permission(engine)).then((ok) => {
-        if (!ok && !input.disabled) input.checked = false;
-      }).catch((err) => grantError(note, err));
+        input.checked = ok;
+      }).catch((err) => {
+        input.checked = false;
+        grantError(note, err);
+      }).finally(() => {
+        input.disabled = false;
+        input.dispatchEvent(new Event("accessDone"));
+      });
     }
     input.onchange = async () => {
       input.disabled = true;

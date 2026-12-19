@@ -1,4 +1,17 @@
 {
+  "0.1.33": {
+    "fixes": [
+      [
+        "После включения превью ссылок или поисковых подсказок кнопка «Готово» закрывает окно и сохраняет доступ.",
+        "After you enable link previews or search suggestions, Done closes the dialog without revoking access.",
+        "Nach dem Aktivieren von Linkvorschauen oder Suchvorschlägen schließt Fertig das Fenster, ohne den Zugriff zu widerrufen.",
+        "Après activation des aperçus ou suggestions, Terminé ferme la fenêtre sans retirer l’accès.",
+        "Dopo aver attivato le anteprime o i suggerimenti, Fine chiude la finestra senza revocare l’accesso.",
+        "Al activar las vistas previas o las sugerencias, Listo cierra la ventana sin retirar el acceso.",
+        "启用链接预览或搜索建议后，点击完成将关闭窗口并保留权限。"
+      ]
+    ]
+  },
   "0.1.32": {
     "features": [
       [

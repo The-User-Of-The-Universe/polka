@@ -948,13 +948,24 @@ if (onlineHints.extension && location.pathname === "/newtab/permissions.html") {
     modal(tr("grantAccess"),"");
     fields.append(preview?linkPreviews.settingsControl():onlineHints.settingsControl());
     const toggle=$(preview?"#enablePreviews":"#onlineHints");
-    const allow=button(tr("grantAccess"),()=>toggle.click(),"","primary");
+    const allow = button("", () => {
+      if (toggle.disabled) return;
+      if (toggle.checked) {
+        if ($("form").reportValidity()) dialog.close();
+        return;
+      }
+      // Request within the user gesture. Only the checkbox can revoke access.
+      toggle.checked = true;
+      toggle.dispatchEvent(new Event("change"));
+    }, "", "primary");
+    function syncAction() {
+      allow.disabled = toggle.disabled;
+      allow.textContent = allow.title = tr(toggle.checked ? "accessDone" : "grantAccess");
+    }
     actions.append(allow);
-    toggle.addEventListener("change",()=>allow.disabled=true,true);
-    toggle.addEventListener("accessDone",()=>{
-      allow.hidden=toggle.checked;
-      allow.disabled=false;
-    });
+    toggle.addEventListener("change", () => allow.disabled = true, true);
+    toggle.addEventListener("accessDone", syncAction);
+    syncAction();
   }
   dialog.addEventListener("close",()=>history.replaceState(null,"","index.html"),{once:true});
 }

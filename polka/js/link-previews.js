@@ -31,12 +31,17 @@ const linkPreviews = (() => {
     const opts = options();
     toggle.checked = opts.enabled;
     if (toggle.checked && onlineHints.extension) {
+      toggle.disabled = true;
       chrome.permissions.contains(access).then((ok) => {
-        if (!ok && !toggle.disabled) {
-          toggle.checked = false;
-          delay.parentElement.hidden = true;
-        }
-      }).catch((err) => grantError(note, err));
+        toggle.checked = ok;
+      }).catch((err) => {
+        toggle.checked = false;
+        grantError(note, err);
+      }).finally(() => {
+        toggle.disabled = false;
+        toggle.dispatchEvent(new Event("accessDone"));
+        delay.parentElement.hidden = !toggle.checked;
+      });
     }
     delay.value = opts.delay;
     delay.parentElement.hidden = !toggle.checked;

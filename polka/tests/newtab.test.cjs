@@ -171,12 +171,38 @@ async function run() {
     await page.waitForSelector(".hintSettings .helpLink");
     await page.click("#actions .primary");
     await page.waitForSelector("#previewDelay:visible");
+    await page.fill("#previewDelay", "950");
+    await page.getByRole("button", { name: "Done", exact: true }).click();
+    assert.equal(await page.locator("dialog").isVisible(), false);
+    assert.equal(await page.evaluate(() => previewPermissions.length), 2);
+    await page.evaluate(() => chrome.permissions.contains = async () => true);
+    await page.click("#settings");
+    await page.waitForSelector("#enablePreviews:enabled");
+    assert(await page.isChecked("#enablePreviews"));
+    assert.equal(await page.inputValue("#previewDelay"), "950");
     await page.uncheck("#enablePreviews");
     assert.deepEqual(
       await page.evaluate(() => previewPermissions),
       Array(3).fill(["https://*/*"]),
     );
     await page.click("#close");
+    await page.evaluate(() => permissionPage("hints", { engine: "google" }));
+    await page.waitForURL("**/permissions.html?feature=hints*");
+    await page.evaluate(() => {
+      chrome.permissions.request = async () => true;
+      chrome.permissions.remove = async () => {
+        window.revoked = true;
+        return true;
+      };
+    });
+    await page.check("#onlineHints");
+    await page.getByRole("button", { name: "Done", exact: true }).click();
+    assert.equal(await page.evaluate(() => !!window.revoked), false);
+    assert.equal(
+      await page.evaluate(() => localStorage.getItem(key + ".suggest.google")),
+      "1",
+    );
+    await page.evaluate(() => localStorage.removeItem(key + ".suggest.google"));
     // Stub the browser permission prompt and network transport for CI.
     await page.evaluate(() => {
       chrome.permissions.request = async () => true;
