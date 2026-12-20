@@ -145,7 +145,7 @@ const jsonSync = (() => {
     assertLocal();
     const local = raw;
     if (!local) throw Error(tr("noData"));
-    const output = JSON.stringify(JSON.parse(local));
+    const output = davTree.backup(JSON.parse(local));
     show("JSON · " + tr("writing"), "pending");
     const stream = await handle.createWritable();
     try {
@@ -188,7 +188,7 @@ const jsonSync = (() => {
     if (local !== raw) return changed();
     if (file.hash !== record.hash || local === null) {
       const data = check(JSON.parse(file.text));
-      if (JSON.stringify(data) === local) {
+      if (local !== null && davTree.same(davTree.compactState(data), davTree.compactState(JSON.parse(local)))) {
         return remember(handle, file.hash, local);
       }
       if (dirty || dialog.open || drag) {
@@ -315,7 +315,7 @@ const jsonSync = (() => {
           download(
             "polka-local.json",
             "application/json",
-            JSON.stringify(state),
+            davTree.backup(state),
           )),
         button(tr("disconnect"), () => {
           clearTimeout(timer);

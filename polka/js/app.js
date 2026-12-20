@@ -223,7 +223,7 @@ function saveLocal(next, restore = false) {
     throw Error(tr("otherTab"));
   }
   if (webDav.active()) davTree.identify(next.profiles);
-  const value = JSON.stringify(next);
+  const value = davTree.backup(next);
   localStorage.setItem(key, value);
   raw = value;
   storageInvalid = false;
@@ -598,7 +598,10 @@ function render() {
   }
   grid.replaceChildren();
   const visibleGroups = new Map(), visibleLinks = new Map();
-  for (const g of current().groups) {
+  const owners = q ? [current(), ...state.profiles.filter(p => p !== current())] : [current()];
+  for (const owner of owners) for (const g of owner.groups) {
+    // Never start network-backed widgets from other profiles while typing.
+    if (g.plugin && owner !== current()) continue;
     const links = g.links.filter((l) =>
       (!onlyFav || l.fav) &&
       [displayName(g), displayName(l), l.url, l.sourcePath || ""].some((v) =>
@@ -619,14 +622,20 @@ function render() {
       titleMarkup(g)
     }</h3><small>${links.length}</small></div>`;
     const top = card.firstChild;
-    sortable("group", top, card, current().groups, g);
+    if (q && owners.length > 1) {
+      const label = document.createElement("div");
+      label.className = "resultProfile";
+      label.textContent = label.title = displayName(owner);
+      card.prepend(label);
+    }
+    sortable("group", top, card, owner.groups, g, owner);
     visibleGroups.set(g, card);
     selection.bind(g, card, top);
     tint(top.firstChild, g.color);
     top.append(
       button(
         tr("editGroup") + " " + displayName(g),
-        () => g.plugin ? plugins.editor(g) : groupForm(g),
+        () => g.plugin ? plugins.editor(g) : groupForm(g, null, owner),
         "more",
       ),
     );
@@ -685,7 +694,7 @@ function render() {
         a,
         button(
           tr("edit") + " " + displayName(l),
-          () => linkForm(g, l),
+          () => linkForm(g, l, owner),
           "edit",
           "edit",
         ),
@@ -705,7 +714,7 @@ function render() {
           l.fav ? "on" : "",
         ),
       );
-      sortable("link", row, row, g.links, l);
+      sortable("link", row, row, g.links, l, owner);
       linkPreviews.bind(row, a, l, url);
       list.append(row);
     }
@@ -720,8 +729,8 @@ function render() {
   }
   const foot = $("footer");
   foot.textContent = tr("local") + " " +
-    current().groups.reduce((n, g) => n + g.links.length, 0);
-  if (current().groups.some((g) => g.demo || g.links.some((l) => l.demo))) {
+    (q ? visibleLinks.size : current().groups.reduce((n, g) => n + g.links.length, 0));
+  if (!q && current().groups.some((g) => g.demo || g.links.some((l) => l.demo))) {
     foot.textContent = tr("examples");
     foot.append(button(tr("removeExamples"), clearDemo));
   }

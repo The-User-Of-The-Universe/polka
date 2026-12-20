@@ -44,6 +44,18 @@ const path = require("node:path");
     const data = () => p.evaluate(() => disk());
     const submit = () => p.click("#actions .primary");
     await p.goto("https://polka.test/");
+    assert(await p.evaluate(() => {
+      const original = {version:2, active:0, profiles:[{name:"Test",groups:[]}]};
+      const defaults = {...original, language:"en", engine:"google", columns:3,
+        theme:"auto", ctrlOpen:false, uniformTabs:false, profileSize:100, bookmarkSize:100};
+      const packed = davTree.compactState(defaults);
+      const legacy = davTree.compactState({...original,night:false});
+      const custom = davTree.compactState({...original,language:"auto",ctrlOpen:true,
+        profiles:[{name:"Test",groups:[],saturation:75,backgroundSaturation:100,cover:null}]});
+      return davTree.same(original,packed) && legacy.night === false &&
+        custom.language === "auto" && custom.ctrlOpen && custom.profiles[0].cover === null &&
+        custom.profiles[0].backgroundSaturation === 100;
+    }));
     await p.click("#settings");
     await p.click("#pref-data");
     await p.click("#jsonMenu summary");
@@ -53,6 +65,9 @@ const path = require("node:path");
     assert(await p.evaluate(async () =>
       await (await (await showSaveFilePicker()).getFile()).text() === JSON.stringify(await disk())
     ));
+    const first = (await data()).profiles[0].groups[0];
+    assert.equal(first.demo, true);
+    assert(first.links.every(l => l.color !== first.color && l.fav !== false));
     const count = (await data()).profiles[0].groups[0].links.length;
     await p.click("#add");
     await p.fill("#name", "New");
@@ -60,6 +75,9 @@ const path = require("node:path");
     await submit();
     await saved();
     assert.equal((await data()).profiles[0].groups[0].links.length, count + 1);
+    const added = (await data()).profiles[0].groups[0].links.find(l => l.name === "New");
+    for (const k of ["fav","hideUrl","newWindow","color"]) assert(!Object.hasOwn(added,k));
+    assert(await p.evaluate(() => raw === davTree.backup(state)));
     await p.reload();
     await saved();
     // Leaving the page during the debounce must not lose the change.
@@ -67,7 +85,8 @@ const path = require("node:path");
     await p.click('[data-theme="dark"]');
     await p.reload();
     await saved();
-    assert.equal((await data()).night, true);
+    assert.equal((await data()).theme, "dark");
+    assert(!Object.hasOwn(await data(), "night"));
     await p.locator(".row").filter({ hasText: "New" }).locator(".edit").click();
     await p.fill("#name", "Edited");
     await submit();

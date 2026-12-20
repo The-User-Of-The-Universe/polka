@@ -248,7 +248,9 @@ const suggest = (() => {
       if (list.childElementCount >= 5) break;
       const name = link.querySelector("b")?.firstChild?.textContent;
       if (name) {
-        add(name, link.querySelector("em")?.textContent || "", "globe", link);
+        const profile = link.closest("article")?.querySelector(".resultProfile")?.textContent;
+        const host = link.querySelector("em")?.textContent;
+        add(name, [profile, host].filter(Boolean).join(" · "), "globe", link);
         if (link === single) {
           const keycap = document.createElement("kbd");
           keycap.textContent = state.ctrlOpen === true ? "Ctrl+Enter" : "Enter";

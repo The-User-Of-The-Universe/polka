@@ -95,9 +95,13 @@ const banner = (() => {
   }
   function greetingText(key) {
     const custom = typeof prefs.text === "string" && prefs.text.trim();
-    if (custom) return custom;
+    const name = typeof prefs.name === "string" ? prefs.name.trim() : "";
+    if (custom) {
+      const template = name ? custom : custom.replace(/[,，]?\s*\[name\](?:[,，]\s*)?/gi, " ");
+      const result = template.replace(/\[name\]/gi, () => name).trim();
+      if (result) return name ? result : result.replace(/ +([!?.！。？])/gu, "$1");
+    }
     const text = tr(key);
-    const name = typeof prefs.name === "string" && prefs.name.trim();
     if (!name) return text;
     if (language === "ru") return name + ", " + text.toLocaleLowerCase("ru");
     if (language === "zh-CN") return name + "，" + text;
@@ -116,7 +120,8 @@ const banner = (() => {
       : h < 18
       ? "afternoon"
       : "evening";
-    $("h1").textContent = greetingText(greeting);
+    $("h1").hidden = prefs.hideGreeting === true;
+    $("h1").textContent = $("h1").hidden ? "" : greetingText(greeting);
     $("#date").textContent = now.toLocaleDateString(language, {
       weekday: "long",
       day: "numeric",
@@ -153,11 +158,13 @@ const banner = (() => {
       `
       <label>${
         tr("greeting")
-      }<input id="greeting" maxlength="60" placeholder="${
+      }<input id="greeting" maxlength="60" aria-describedby="greetingHint" placeholder="${
         tr("byTime")
       }"></label>
       <label>${tr("greetingName")}<input id="greetingName" autocomplete="off" maxlength="40"
         placeholder="${tr("greetingAutoName")}"></label>
+      <small id="greetingHint">${tr("greetingHint")}</small>
+      <label><input type="checkbox" id="hideGreeting"> ${tr("hideGreeting")}</label>
       <label><input type="checkbox" id="showTime"> ${tr("showTime")}</label>
       <div class="dateline" id="sizePreview" aria-hidden="true"><span></span><span></span></div>
       <div id="sizeSliders"></div>
@@ -200,6 +207,12 @@ const banner = (() => {
       enabled = $("#sunlight");
     $("#greeting").value = prefs.text ?? "";
     $("#greetingName").value = prefs.name ?? "";
+    const hideGreeting = $("#hideGreeting");
+    hideGreeting.checked = prefs.hideGreeting === true;
+    hideGreeting.onchange = () => {
+      $("#greeting").disabled = $("#greetingName").disabled = hideGreeting.checked;
+    };
+    hideGreeting.onchange();
     $("#showTime").checked = !!prefs.clock;
     for (const id of ["date", "clock"]) {
       const name = id + "Size", label = document.createElement("label");
@@ -252,6 +265,7 @@ const banner = (() => {
     lon.value = point[1];
     function draft() {
       const value = {
+        ...(hideGreeting.checked ? {hideGreeting:true} : {}),
         text: $("#greeting").value.trim(),
         name: $("#greetingName").value.trim(),
         clock: $("#showTime").checked,

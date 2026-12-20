@@ -2,7 +2,7 @@
 const webDav = (() => {
   const enabled = !!window.polkaLocale && !!navigator.locks && !!window.indexedDB;
   const marker = key + ".webdav", lock = "polka-json:/newtab/index.html|" + key;
-  let db, timer, busy = false, message = "", failed = false;
+  let db, timer, running = 0, message = "", failed = false;
   const active = () => enabled && localStorage.getItem(marker) === "1";
   function open() {
     return db ??= new Promise((resolve,reject) => {
@@ -111,7 +111,7 @@ const webDav = (() => {
       validate(profiles);
       const selected = local[original.active]?.syncId;
       const next = {...original,profiles,active:Math.max(0,profiles.findIndex(p=>p.syncId===selected))};
-      const write = !davTree.same(profiles,remote);
+      const write = !davTree.same(davTree.compactProfiles(profiles), davTree.compactProfiles(remote));
       const change = !davTree.same(original,next);
       if (conflicts) c.conflict = true;
       if ((change || write) && (!c.history.length || !davTree.same(c.history[0].local,original))) {
@@ -121,7 +121,8 @@ const webDav = (() => {
       if (write) {
         const token = crypto.randomUUID();
         c.pending = {token,local};
-        const body = JSON.stringify({polkaDav:1,collection:doc.collection,profiles,writes:[...doc.writes.slice(-63),token]});
+        const packed = davTree.forServer(profiles,remote);
+        const body = JSON.stringify({polkaDav:1,collection:doc.collection,profiles:packed,writes:[...doc.writes.slice(-63),token]});
         await store(c);
         if (!available() || before !== raw) return changed();
         const put = await request(c,create ? {"If-None-Match":"*"} : {"If-Match":etag},body);
@@ -132,7 +133,7 @@ const webDav = (() => {
         etag = verify.headers.get("ETag");
         const committed = await verify.json();
         ensure(committed?.collection===doc.collection && committed.writes?.includes(token));
-        if (!davTree.same(committed.profiles,profiles)) continue;
+        if (!davTree.same(committed.profiles,packed)) continue;
       }
       if (before !== raw || !available()) return changed();
       if (change || !davTree.same(state.profiles,profiles)) {
@@ -159,8 +160,9 @@ const webDav = (() => {
     notify(c.conflict ? tr("davConflict") : tr("saved")+" "+time,!!c.conflict);
   }
   async function run(force=false) {
-    if (busy || !active()) return;
-    busy = true;
+    // Forced saves must queue behind an in-flight poll, including on startup.
+    if (!active() || (running && !force)) return;
+    running++;
     try {
       await navigator.locks.request(lock,async () => {
         if (!active() || !available()) return;
@@ -175,7 +177,7 @@ const webDav = (() => {
       });
     } catch (err) {
       notify(err instanceof TypeError || err.name==="TimeoutError" ? tr("davNetwork") : err.message,true);
-    } finally { busy=false; }
+    } finally { running--; }
   }
   function changed() {
     if (!active()) return;
@@ -221,7 +223,7 @@ const webDav = (() => {
             if (source==="remote" && !snap.remote.length) continue;
             const data = source==="local" ? snap.local : {version:2,active:0,profiles:snap.remote};
             history.append(button(when+" · "+(source==="local"?tr("localCopy"):"WebDAV"),()=>
-              download("polka-"+source+"-"+snap.time+".json","application/json",JSON.stringify(data))));
+              download("polka-"+source+"-"+snap.time+".json","application/json",davTree.backup(data))));
           }
         }
         fields.append(history);

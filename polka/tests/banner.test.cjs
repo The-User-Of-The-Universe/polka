@@ -49,11 +49,37 @@ async function run(engine) {
     await p.reload();
     assert.equal(await p.textContent("h1"), "Good morning, Alex.");
     await open();
+    await p.fill("#greeting", "Welcome, [name]!");
+    await save();
+    assert.equal(await p.textContent("h1"), "Welcome, Alex!");
+    await open();
+    await p.check("#hideGreeting");
+    await p.check("#showTime");
+    await save();
+    await p.reload();
+    assert(await p.isHidden("h1"));
+    assert(await p.isVisible("#clock") && await p.isVisible("#date"));
+    await open();
+    await p.uncheck("#hideGreeting");
+    assert.equal(await p.inputValue("#greeting"), "Welcome, [name]!");
     await p.fill("#greetingName", "");
+    await save();
+    assert.equal(await p.textContent("h1"), "Welcome!");
+    await open();
+    await p.fill("#greeting", "");
     await p.check("#showTime");
     await p.fill("#dateSize", "125");
     await p.fill("#clockSize", "200");
     await p.check("#sunlight");
+    for (const [width, height] of [[1097, 894], [1366, 768]]) {
+      await p.setViewportSize({ width, height });
+      await p.fill("#clockSize", "235");
+      await p.fill("#latitudeRange", "46.2");
+      assert(await p.locator("#fields").evaluate(el =>
+        el.scrollHeight <= el.clientHeight && el.scrollWidth <= el.clientWidth
+      ), `Daylight panel overflows at ${width}x${height}`);
+    }
+    await p.fill("#clockSize", "200");
     // Changing the number of suggestions must not recenter the dialog.
     for (const width of [737, 375]) {
       await p.setViewportSize({ width, height: 812 });

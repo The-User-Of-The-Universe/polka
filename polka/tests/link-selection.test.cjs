@@ -19,6 +19,29 @@ async function run(engine) {
     const click = (i, ...modifiers) => rows.nth(i).locator("a").click({modifiers});
     const submit = () => p.click("#actions .primary");
     const names = () => p.evaluate(()=>state.profiles.map(p=>p.groups.map(g=>g.links.map(l=>l.name).join(""))));
+    await p.fill("#query","example.org");
+    assert.equal(await rows.count(),6);
+    assert.deepEqual(await p.locator(".resultProfile").allTextContents(),["Work","Work","Home"]);
+    await p.fill("#query","example.org/X");
+    assert.equal(await rows.count(),1);
+    assert.match(await p.locator("#match-0").innerText(),/Home/);
+    assert.equal(await p.evaluate(()=>state.active),0);
+    await p.evaluate(() => {
+      document.querySelector(".row a").addEventListener("click", event => {
+        event.preventDefault();
+        document.body.dataset.opened = event.currentTarget.href;
+      }, {once:true});
+    });
+    await p.press("#query","Enter");
+    assert.equal(await p.getAttribute("body","data-opened"),"https://example.org/X");
+    await p.fill("#query","example.org/X");
+    await rows.first().hover();
+    await rows.first().locator(".edit").click();
+    assert.equal(await p.locator("#group option:checked").textContent(),"X");
+    await submit();
+    assert.deepEqual(await names(),[["ABC","DE"],["X"],[]]);
+    await p.fill("#query","");
+    assert.equal(await rows.count(),5);
     await click(1,"Control");
     await click(3,"Shift");
     assert.equal(await p.locator(".linkSelected").count(),3);
@@ -49,7 +72,19 @@ async function run(engine) {
     await p.fill("#fields input","New group");
     await submit();
     assert.deepEqual(await names(),[["","DCE"],[""],["A"]]);
-    console.log(engine.name(),"link selection PASS");
+    await p.fill("#query","example.org");
+    await click(0,"Control");
+    await click(1,"Control");
+    await p.click("#groupActions .danger");
+    await submit();
+    assert.deepEqual(await names(),[["","CE"],[""],[""]]);
+    await p.fill("#query","example.org");
+    await p.click(".top button");
+    assert.equal(await p.inputValue("#destination"),"Work");
+    await p.click("#actions .danger");
+    await submit();
+    assert.deepEqual(await names(),[[""],[""],[""]]);
+    console.log(engine.name(),"link selection and global search PASS");
   } finally {await b.close();}
 }
 run(chromium).then(()=>run(webkit)).catch(e=>{console.error(e);process.exitCode=1});

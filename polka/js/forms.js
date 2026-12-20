@@ -117,8 +117,8 @@ function transfer(source, item, target, index = target.length) {
   source.splice(from, 1);
   target.splice(index, 0, item);
 }
-function sendGroup(group, profile) {
-  transfer(current().groups, group, profile.groups);
+function sendGroup(group, profile, owner = current()) {
+  transfer(owner.groups, group, profile.groups);
   switchProfile(state.profiles.indexOf(profile));
 }
 // Selection belongs to the visible dashboard, never to a saved profile.
@@ -228,7 +228,7 @@ const selection = (() => {
     modal(tr("moveGroups"), '<label>' + tr("profile") + '<select id="groupTarget" required></select></label>',
       () => apply(batch, state.profiles[$("#groupTarget").value]), tr("moveGroups"));
     state.profiles.forEach((profile, i) => {
-      if (profile !== current()) $("#groupTarget").add(new Option(displayName(profile), String(i)));
+      if (batch.some(g => !profile.groups.includes(g))) $("#groupTarget").add(new Option(displayName(profile), String(i)));
     });
   }
   function confirmRemoval() {
@@ -240,30 +240,30 @@ const selection = (() => {
       confirmChange(tr("deleteGroups"), tr("deleteGroupCount", batch.length, count), () => apply(batch, null));
     }
     const list = preferenceNode("ul");
-    for (const group of batch) list.append(preferenceNode("li", displayName(group)));
+    const visible = links ? rows : cards;
+    for (const item of batch) {
+      const profile = visible.get(item)?.closest("article")?.querySelector(".resultProfile");
+      const prefix = profile ? profile.textContent + " · " : "";
+      list.append(preferenceNode("li", prefix + displayName(item)));
+    }
     fields.append(list);
     $("#actions button:first-child").focus();
   }
   // Save the whole operation once. A failed write leaves all source groups intact.
   function apply(batch, destination, before, after = false) {
-    const source = current(), moving = new Set(batch);
-    if (!batch.length || batch.some(g => !source.groups.includes(g))) return;
-    const remaining = source.groups.filter(g => !moving.has(g));
-    let groups = remaining;
-    if (destination === source) {
-      const at = remaining.indexOf(before);
-      if (at < 0) return;
-      const pos = at + Number(after);
-      groups = [...remaining.slice(0,pos), ...batch, ...remaining.slice(pos)];
-    }
-    const active = destination === null ? state.active : state.profiles.indexOf(destination);
-    if (active < 0) return;
-    const profiles = state.profiles.map(p => {
-      if (p === source) return { ...p, groups };
-      if (p === destination) return { ...p, groups: [...p.groups, ...batch] };
-      return p;
+    const moving = new Set(batch);
+    if (!batch.length || !batch.every(g => cards.has(g))) return;
+    if (before && (!destination?.groups.includes(before) || moving.has(before))) return;
+    const active = destination && !before ? state.profiles.indexOf(destination) : state.active;
+    const profiles = state.profiles.map(profile => {
+      const groups = profile.groups.filter(g => !moving.has(g));
+      if (profile === destination) {
+        const at = before ? groups.indexOf(before) + Number(after) : groups.length;
+        groups.splice(at, 0, ...batch);
+      }
+      return {...profile, groups};
     });
-    saveBatch(profiles, active, destination && destination !== source);
+    saveBatch(profiles, active, active !== state.active);
   }
   function moveLinks(batch, initial = current()) {
     const target = document.createElement("select"), group = document.createElement("select");
@@ -312,7 +312,7 @@ const selection = (() => {
     if (destination && (!target || target.plugin || (!create && !destination.groups.includes(target)))) return;
     if (before && (!target.links.includes(before) || moving.has(before))) return;
     const profiles = state.profiles.map(profile => {
-      if (profile !== source && profile !== destination) return profile;
+      if (profile !== destination && !profile.groups.some(g => g.links.some(l => moving.has(l)))) return profile;
       const groups = profile.groups.map(g => {
         const rest = g.links.filter(l => !moving.has(l));
         if (g !== target) return rest.length === g.links.length ? g : {...g, links:rest};
@@ -354,7 +354,7 @@ function endDrag() {
   drag?.container.classList.remove("dragging");
   drag = null;
 }
-function sortable(kind, handle, container, list, item) {
+function sortable(kind, handle, container, list, item, owner = current()) {
   if (kind === "profile" && list.length < 2) return;
   handle.draggable = true;
   handle.title = displayName(item) + " · " + ({
@@ -365,7 +365,7 @@ function sortable(kind, handle, container, list, item) {
   handle.ondragstart = (e) => {
     const batch = selection.batch(item);
     if (kind !== "profile" && !batch) selection.clear();
-    drag = { kind, list, item, container, batch };
+    drag = { kind, list, item, container, batch, owner };
     e.dataTransfer.effectAllowed = "move";
     e.dataTransfer.setData("text/plain", item.name);
     container.classList.add("dragging");
@@ -377,7 +377,7 @@ function sortable(kind, handle, container, list, item) {
     if (drag.kind === kind) {
       if (kind === "link") {
         e.stopPropagation();
-        if (drag.list === list && current().groups.some(g => g.links === list && g.sortByUsage)) return;
+        if (drag.list === list && owner.groups.some(g => g.links === list && g.sortByUsage)) return;
       }
       if (drag.item === item || drag.batch?.includes(item)) return;
       // The active tab has an extra pencil button after its label.
@@ -391,7 +391,7 @@ function sortable(kind, handle, container, list, item) {
       return position > (forward ? 0.4 : 0.6) ? "insertAfter" : "insertBefore";
     }
     if (drag.kind === "link" && kind === "group" && !item.plugin && !(item.sortByUsage && drag.list === item.links)) return "dropTarget";
-    if (drag.kind !== "profile" && kind === "profile" && item !== current()) {
+    if (drag.kind !== "profile" && kind === "profile" && (item !== drag.owner || (drag.batch && $("#query").value.trim()))) {
       return "dropTarget";
     }
   }
@@ -426,15 +426,15 @@ function sortable(kind, handle, container, list, item) {
       return selection.moveLinks(source.batch || [source.item], item);
     }
     if (source.kind === "link" && source.batch) {
-      const group = kind === "group" ? item : current().groups.find(g => g.links === list);
-      return selection.applyLinks(source.batch, current(), group, kind === "link" ? item : null, mark === "insertAfter");
+      const group = kind === "group" ? item : owner.groups.find(g => g.links === list);
+      return selection.applyLinks(source.batch, owner, group, kind === "link" ? item : null, mark === "insertAfter");
     }
     if (source.batch) {
       if (kind === "profile") return selection.apply(source.batch, item);
-      return selection.apply(source.batch, current(), item, mark === "insertAfter");
+      return selection.apply(source.batch, owner, item, mark === "insertAfter");
     }
     if (source.kind === "group" && kind === "profile") {
-      return sendGroup(source.item, item);
+      return sendGroup(source.item, item, source.owner);
     }
     const appendLink = source.kind === "link" && kind === "group";
     const target = appendLink ? item.links : list;
@@ -642,7 +642,7 @@ function iconPicker(group, address) {
   draw();
   return () => ({ type, emoji });
 }
-function groupForm(g, after) {
+function groupForm(g, after, owner = current()) {
   modal(
     g ? tr("editGroup") : tr("newGroup"),
     nameField(g, "nameStatus") +
@@ -685,11 +685,11 @@ function groupForm(g, after) {
       if (limit) group.visibleRows = limit;
       else delete group.visibleRows;
       const destination = $("#destination");
-      if (destination && destination.selectedIndex !== state.active) {
-        return sendGroup(group, state.profiles[destination.selectedIndex]);
+      if (destination && state.profiles[destination.selectedIndex] !== owner) {
+        return sendGroup(group, state.profiles[destination.selectedIndex], owner);
       }
-      if (!g) current().groups.push(group);
-      resetView();
+      if (!g) owner.groups.push(group);
+      if (owner === current()) resetView();
       commit();
       after?.(group);
     },
@@ -700,7 +700,8 @@ function groupForm(g, after) {
           tr("delGroup"),
           tr("loseGroup", displayName(g), g.links.length),
           () => {
-            current().groups.splice(current().groups.indexOf(g), 1);
+            const index = owner.groups.indexOf(g);
+            if (index >= 0) owner.groups.splice(index, 1);
             commit();
           },
         )
@@ -715,7 +716,7 @@ function groupForm(g, after) {
     const select = document.createElement("select");
     select.id = "destination";
     for (const p of state.profiles) select.add(new Option(displayName(p)));
-    select.selectedIndex = state.active;
+    select.selectedIndex = state.profiles.indexOf(owner);
     label.append(select);
     fields.append(label);
   }
@@ -729,8 +730,8 @@ function removeLink(g, l) {
     commit();
   });
 }
-function linkForm(g, l) {
-  const destinations = current().groups.filter(item => !item.plugin);
+function linkForm(g, l, owner = current()) {
+  const destinations = owner.groups.filter(item => !item.plugin);
   if (!destinations.length) {
     return groupForm(null, (group) => linkForm(group));
   }
@@ -775,7 +776,7 @@ function linkForm(g, l) {
       };
       if (l) {
         if (
-          item.name !== displayName(l) || item.url !== l.url || item.fav !== l.fav ||
+          item.name !== displayName(l) || item.url !== l.url || item.fav !== !!l.fav ||
           item.iconUrl !== l.iconUrl || item.emoji !== l.emoji
         ) {
           l.demo = false;
@@ -788,7 +789,7 @@ function linkForm(g, l) {
         Object.assign(l, item);
         if (target !== g) transfer(g.links, l, target.links);
       } else target.links.push({ ...item, color: target.color });
-      $("#query").value = "";
+      if (owner === current()) $("#query").value = "";
       if (!item.fav) onlyFav = false;
       commit();
     },
@@ -926,7 +927,7 @@ async function portable() {
   page.querySelector("dialog").removeAttribute("open");
   page.querySelector("#snapshot").textContent = JSON.stringify({
     id: crypto.randomUUID(),
-    data: state,
+    data: davTree.compactState(state),
   }).replaceAll("<", "\\u003c");
   download(
     "polka.html",
@@ -1133,7 +1134,7 @@ function jsonMenu() {
       download(
         "polka.json",
         "application/json",
-        JSON.stringify(state),
+        davTree.backup(state),
       )),
     button(tr("import"), () => $("#file").click()),
   );

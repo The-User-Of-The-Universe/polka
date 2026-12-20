@@ -44,12 +44,99 @@ const davTree = (() => {
       if (depth < 2) pair(item[children[depth]],found[children[depth]],depth+1);
     }
   }
+  // Only omit known defaults. Keep plugin options and user data opaque.
+  // Merge with resolved colors so moving a link preserves its original color.
+  function compactNode(item, depth) {
+    const data = {...item};
+    if (depth === 0) {
+      if (data.defaultName === false) delete data.defaultName;
+      if (data.tintCover === false) delete data.tintCover;
+      if (data.hue === 0) delete data.hue;
+      if (data.saturation === 100) delete data.saturation;
+      if (data.groupTransparency === 0) delete data.groupTransparency;
+      // A missing background saturation inherits the profile's saturation.
+      if (data.backgroundSaturation === (data.saturation ?? 100)) delete data.backgroundSaturation;
+    } else if (data.demo === false) delete data.demo;
+    if (depth === 1 && data.visibleRows === 0) delete data.visibleRows;
+    if (depth === 2) {
+      if (data.sourcePath === "") delete data.sourcePath;
+      if (data.iconUrl === "") delete data.iconUrl;
+      if (data.hubId === "") delete data.hubId;
+      if (data.fav === false) delete data.fav;
+      if (data.newWindow === false) delete data.newWindow;
+      if (data.hideUrl === false) delete data.hideUrl;
+    }
+    return data;
+  }
+  function compactProfiles(profiles) {
+    return profiles.map(profile => ({
+      ...compactNode(profile,0),
+      groups:profile.groups.map(group => ({
+        ...compactNode(group,1),
+        links:group.links.map(link => {
+          const data = compactNode(link,2);
+          if (data.color === group.color) delete data.color;
+          return data;
+        })
+      }))
+    }));
+  }
+  // 0.1.40 treats removing an explicit default as an edit. Preserve its
+  // representation on existing nodes, even when moved to another group.
+  function forServer(profiles,remote) {
+    const packed = compactProfiles(profiles);
+    const previous = new Map();
+    function visit(list,depth,fn) {
+      for (const item of list) {
+        fn(item,depth);
+        if (depth < 2) visit(item[children[depth]],depth+1,fn);
+      }
+    }
+    visit(remote,0,item => previous.set(item.syncId,item));
+    visit(packed,0,(item,depth) => {
+      const old = previous.get(item.syncId);
+      if (!old) return;
+      // Legacy editors explicitly write false when clearing a checked box.
+      if (depth === 2) {
+        for (const key of ["fav","hideUrl","newWindow","demo"]) {
+          if (old[key] === true && !Object.hasOwn(item,key)) item[key] = false;
+        }
+      }
+      const normalized = compactNode(old,depth);
+      for (const key of Object.keys(old)) {
+        if (!Object.hasOwn(normalized,key) && !Object.hasOwn(item,key) &&
+            (key !== "backgroundSaturation" || old[key] === (item.saturation ?? 100))) {
+          item[key] = old[key];
+        }
+      }
+    });
+    return packed;
+  }
+  function compactState(state) {
+    if (state.version !== 2) return state;
+    const data = {...state,profiles:compactProfiles(state.profiles)};
+    if (data.ctrlOpen === false) delete data.ctrlOpen;
+    if (data.language === "en") delete data.language;
+    if (data.engine === "google") delete data.engine;
+    // Legacy night:false alone explicitly selects light, even on a dark OS.
+    if (["light","dark","auto"].includes(data.theme)) delete data.night;
+    if (data.theme === "auto") delete data.theme;
+    if (data.columns === 3) delete data.columns;
+    if (data.uniformTabs === false) delete data.uniformTabs;
+    for (const k of ["profileSize","groupSize","bookmarkSize"]) {
+      if (data[k] === 100 && !Object.hasOwn(data,"headingSize")) delete data[k];
+    }
+    return data;
+  }
+  function backup(state) {
+    return JSON.stringify(compactState(state));
+  }
   function flatten(profiles) {
     const nodes = new Map(), order = new Map();
     function walk(list, parent, depth) {
       order.set(parent,list.map(item => item.syncId));
       for (const item of list) {
-        const data = {...item};
+        const data = compactNode(item,depth);
         if (depth < 2) delete data[children[depth]];
         nodes.set(item.syncId,{parent,depth,data});
         if (depth < 2) walk(item[children[depth]],item.syncId,depth+1);
@@ -142,5 +229,5 @@ const davTree = (() => {
     if (!profiles.length) throw Error("Empty WebDAV tree");
     return {profiles,conflicts};
   }
-  return {identify,pair,merge,same};
+  return {identify,pair,merge,same,forServer,compactProfiles,compactState,backup};
 })();

@@ -8,6 +8,19 @@ const link = name => ({name,url:"https://"+name+".example/",emoji:"⭐",color:0}
 const group = {name:"Work",type:"folder",color:0,links:[link("one"),link("two")]};
 const profiles = [{name:"First",groups:[group]},{name:"Other",groups:[]}];
 tree.identify(profiles);
+{
+  const local = structuredClone(profiles);
+  Object.assign(local[0].groups[0].links[0],{demo:false,fav:false,hideUrl:true,newWindow:false});
+  local[0].groups[0].links[1].color = 2;
+  const packed = JSON.parse(tree.backup({version:2,active:0,profiles:local}));
+  const [one,two] = packed.profiles[0].groups[0].links;
+  for (const key of ["color","demo","fav","newWindow"]) assert(!Object.hasOwn(one,key));
+  assert(one.hideUrl && one.syncId && two.color === 2);
+  assert.equal(local[0].groups[0].links[0].demo,false);
+  one.color = 0;
+  assert.equal(tree.merge([],local,packed.profiles).conflicts,0);
+}
+
 const copy = value => JSON.parse(JSON.stringify(value));
 const left = copy(profiles), right = copy(profiles);
 left[1].groups.push(left[0].groups.pop());
@@ -57,7 +70,7 @@ async function serve(route) {
   return reply(201);
 }
 async function client(initial){
-  const dir=path.resolve(process.argv[2]);
+  const dir=path.resolve(process.argv[2 + contexts.length] || process.argv[2]);
   const context=await chromium.launchPersistentContext("",{channel:"chromium",headless:true,
     args:["--disable-extensions-except="+dir,"--load-extension="+dir]});
   contexts.push(context);
@@ -93,10 +106,28 @@ const edit = (p,name)=>p.evaluate(name=>{
 },name);
 (async()=>{
  try {
+   Object.assign(links({profiles})[0],{fav:false,hideUrl:false,newWindow:false,demo:false});
    const a=await client(profiles);
    assert(file,"Missing WebDAV upload");
    const b=await client();
    assert.deepEqual(names(await read(b)),["one","two"]);
+   // An older client may have an explicit false in its base. Removing that
+   // field on an unrelated write must not conflict with a pending favorite.
+   await a.evaluate(()=>{current().groups[0].links[0].fav=true;commit()});
+   await b.evaluate(()=>{current().groups[0].links[1].hideUrl=true;commit()});
+   await sync(b);await sync(a);await sync(b);
+   assert.deepEqual(names(file),["one","two"]);
+   assert.equal(links(file)[0].fav,true);
+   assert.equal(links(file)[1].hideUrl,true);
+   for (const page of [a,b]) {
+     await page.evaluate(()=>{current().groups[0].links[0].fav=false;commit()});
+   }
+   await sync(b);await sync(a);await sync(b);
+   assert.deepEqual(names(file),["one","two"]);
+   assert(!links(file)[0].fav);
+   const settled=puts;
+   await sync(a);await sync(b);
+   assert.equal(puts,settled);
    await edit(a,"three");
    await b.evaluate(()=>{current().groups[0].links.shift();commit()});
    await sync(a);await sync(b);await sync(a);
@@ -129,7 +160,9 @@ const edit = (p,name)=>p.evaluate(name=>{
    await edit(b,"offline-restart");
    await sync(b);
    await b.reload();
-   await b.waitForSelector("#davStatus");
+   await b.waitForSelector('#davStatus[data-level="error"]');
+   // Let the startup sync finish before simulating a network reconnect.
+   await b.evaluate(() => navigator.locks.request("polka-json:/newtab/index.html|" + key, () => {}));
    assert(names(await read(b)).includes("offline-restart"));
    offline=false;
    await a.evaluate(()=>{current().groups[0].links.pop();commit()});
