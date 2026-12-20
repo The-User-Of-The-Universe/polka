@@ -13,6 +13,12 @@ chrome.commands.onCommand.addListener(openSearch);
 const iconStore = "polka-icons-v1";
 const iconKey = token => "https://polka.invalid/icons/" + token;
 self.addEventListener("activate", event => event.waitUntil(self.clients.claim()));
+// A tab opened during extension installation can miss the activation claim.
+chrome.runtime.onMessage.addListener((message, sender, reply) => {
+  if (message?.type !== "polka-claim-tab" || sender.id !== chrome.runtime.id) return;
+  self.clients.claim().then(() => reply(true), () => reply(false));
+  return true;
+});
 self.addEventListener("fetch", event => {
   const request = event.request;
   if (request.destination !== "image" || request.method !== "GET") return;

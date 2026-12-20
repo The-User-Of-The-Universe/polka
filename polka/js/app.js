@@ -298,6 +298,9 @@ function iconStorage() {
           const timer = setTimeout(finish, 3500);
           worker.addEventListener("controllerchange", changed);
           changed();
+          if (!worker.controller && globalThis.chrome?.runtime?.sendMessage) {
+            chrome.runtime.sendMessage({ type: "polka-claim-tab" }).then(changed, () => {});
+          }
         });
       }
       return worker.controller ? caches.open("polka-icons-v1") : null;
