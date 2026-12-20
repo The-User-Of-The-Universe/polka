@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.37
+## 0.1.38
 
 - Select links and groups with Ctrl/⌘ or Shift, move them across profiles and confirm bulk deletions.
 - Export profiles and groups to browser bookmark folders in the extension. Import each folder as its own group.
