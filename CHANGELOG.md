@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.41
+
+- Search bookmarks across all profiles. Results and suggestions show the source profile.
+- Hide the greeting while keeping the date and clock, or insert [name] into your own greeting.
+- Smaller JSON backups and browser storage by omitting redundant default settings.
+- WebDAV preserves existing flags to avoid false conflicts with 0.1.40. Saves wait for background checks to finish.
+- Greeting and daylight settings fit smaller screens. WebDAV is now at the bottom of Data & backups.
+
 ## 0.1.40
 
 - Two-way WebDAV and Nextcloud sync in the extension with offline edits, merging and local recovery copies.

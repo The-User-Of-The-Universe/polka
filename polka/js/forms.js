@@ -1461,9 +1461,9 @@ function settings(start = "appearance") {
   page("data", "prefData", "prefDisk", () => {
     fields.append(preferenceNode("p", tr("about")), jsonMenu(),
       button(tr("bookmarks"), startBookmarkImport));
-    if (webDav.enabled) fields.prepend(settingAction("WebDAV · Nextcloud", webDav.showSettings, "cloud"));
     if (onlineHints.extension) fields.append(button(tr("browserExport"), startBookmarkExport));
     fields.append(button(tr("download"), portable));
+    if (webDav.enabled) fields.append(settingAction("WebDAV · Nextcloud", webDav.showSettings, "cloud"));
   });
   const hubTab = window.polkaHub?.settingsButton();
   if (hubTab) page("hub", null, null, hubTab.onclick, hubTab);

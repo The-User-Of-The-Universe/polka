@@ -1,4 +1,55 @@
 {
+  "0.1.41": {
+    "features": [
+      [
+        "Поиск охватывает все профили. В результатах и подсказках видно, где сохранена закладка.",
+        "Search bookmarks across all profiles. Results and suggestions show the source profile.",
+        "Durchsuche alle Profile. Treffer und Vorschläge zeigen das Profil des Lesezeichens.",
+        "Recherchez vos favoris dans tous les profils. Les résultats et suggestions indiquent le profil d’origine.",
+        "Cerca i preferiti in tutti i profili. Risultati e suggerimenti indicano il profilo di origine.",
+        "Busca marcadores en todos los perfiles. Los resultados y las sugerencias indican el perfil de origen.",
+        "跨配置文件搜索书签。搜索结果和建议会显示书签所属的配置文件。"
+      ],
+      [
+        "Приветствие можно скрыть, сохранив дату и часы, или вставить имя в свой текст с помощью [name].",
+        "Hide the greeting while keeping the date and clock, or insert [name] into your own greeting.",
+        "Blende die Begrüßung aus und behalte Datum und Uhrzeit bei oder füge mit [name] deinen Namen ein.",
+        "Masquez le message d’accueil sans cacher la date et l’heure ou insérez votre prénom avec [name].",
+        "Nascondi il saluto mantenendo data e ora oppure inserisci il tuo nome nel testo con [name].",
+        "Oculta el saludo sin ocultar la fecha ni la hora o inserta tu nombre con [name].",
+        "可隐藏问候语并保留日期和时钟，也可用 [name] 在自定义问候语中插入姓名。"
+      ],
+      [
+        "Полка пропускает значения по умолчанию, чтобы уменьшить размер JSON и локальных данных.",
+        "Smaller JSON backups and browser storage by omitting redundant default settings.",
+        "Kleinere JSON-Sicherungen und weniger Speicherbedarf im Browser durch Weglassen von Standardwerten.",
+        "Les valeurs par défaut sont omises pour alléger les sauvegardes JSON et le stockage local.",
+        "I valori predefiniti vengono omessi per ridurre le dimensioni dei backup JSON e dei dati locali.",
+        "Se omiten los valores predeterminados para reducir el tamaño de las copias JSON y los datos locales.",
+        "省略冗余的默认值，减少 JSON 备份和本地存储占用的空间。"
+      ]
+    ],
+    "fixes": [
+      [
+        "При синхронизации с 0.1.40 через WebDAV прежние флаги сохраняются, чтобы избежать ложных конфликтов. Сохранение ждёт завершения фоновой проверки.",
+        "WebDAV preserves existing flags to avoid false conflicts with 0.1.40. Saves wait for background checks to finish.",
+        "WebDAV behält vorhandene Einstellungen bei, um Scheinkonflikte mit 0.1.40 zu vermeiden. Speichervorgänge warten auf laufende Prüfungen.",
+        "WebDAV conserve les indicateurs existants pour éviter les faux conflits avec la version 0.1.40. Les enregistrements attendent la fin des vérifications en cours.",
+        "WebDAV mantiene le opzioni esistenti per evitare falsi conflitti con la versione 0.1.40. Il salvataggio attende la fine dei controlli in corso.",
+        "WebDAV conserva las opciones existentes para evitar falsos conflictos con la versión 0.1.40. El guardado espera a que finalicen las comprobaciones en curso.",
+        "WebDAV 保留已有的标记，避免与 0.1.40 版同步时发生误判冲突。保存操作会等待后台检查完成。"
+      ],
+      [
+        "Настройки приветствия и солнечной темы занимают меньше места. WebDAV теперь внизу раздела «Данные и копии».",
+        "Greeting and daylight settings fit smaller screens. WebDAV is now at the bottom of Data & backups.",
+        "Die Einstellungen für Begrüßung und Tageslicht brauchen weniger Platz. WebDAV steht jetzt unten im Bereich für Daten und Sicherungen.",
+        "Les réglages du message d’accueil et de la luminosité prennent moins de place. WebDAV se trouve en bas de la section des données et sauvegardes.",
+        "Le impostazioni del saluto e del tema solare occupano meno spazio. WebDAV si trova in fondo alla sezione dati e backup.",
+        "Los ajustes del saludo y del tema solar ocupan menos espacio. WebDAV aparece al final de la sección de datos y copias de seguridad.",
+        "问候语和日照主题设置更紧凑。WebDAV 已移至数据与备份部分底部。"
+      ]
+    ]
+  },
   "0.1.40": {
     "features": [
       [

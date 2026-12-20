@@ -88,6 +88,9 @@ async function client(initial){
   if(initial) await p.evaluate(profiles=>commit({version:2,active:0,profiles}),initial);
   await p.click("#settings");
   await p.click("#pref-data");
+  if (!process.argv[3]) {
+    assert.equal(await p.locator("#fields > :last-child").innerText(),"WebDAV · Nextcloud");
+  }
   await p.getByRole("button",{name:"WebDAV · Nextcloud",exact:true}).click();
   await p.fill('#fields input[type="url"]',"https://dav.example/dir/");
   await p.fill('#fields input[type="text"]',"qa");
