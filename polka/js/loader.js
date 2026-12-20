@@ -6,7 +6,7 @@ window.polkaLocale = (() => {
   const messages = {}, changes = {};
   function read(file) {
     if (!cache.has(file)) {
-      cache.set(file, fetch(chrome.runtime.getURL("newtab/" + file + ".json"))
+      cache.set(file, fetch(chrome.runtime.getURL("newtab/" + file.toLowerCase() + ".json"))
         .then(response => {
           if (!response.ok) throw Error(file);
           return response.json();

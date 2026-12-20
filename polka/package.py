@@ -94,7 +94,7 @@ with ZipFile(output / 'polka.zip', 'w', ZIP_DEFLATED) as archive:
     archive.writestr("newtab/app.js", app)
     archive.write(source / "js/loader.js", "newtab/loader.js")
     for name, data in resources.items():
-        archive.writestr("newtab/" + name, data)
+        archive.writestr("newtab/" + name.lower(), data)
     for icon in icons.values():
         archive.write(source / icon, icon)
     popup = tab.replace("<body>", '<body class="quickSave">', 1)
