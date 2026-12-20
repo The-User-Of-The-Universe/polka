@@ -435,11 +435,28 @@ async def remove(uid: str, request: Request):
     return {"ok": True}
 
 
+@app.get("/css/style.css")
+async def dashboard_css():
+    return FileResponse(ROOT.parent / "dist/css/style.css", media_type="text/css")
+
+
+@app.get("/js/polka.js")
+async def dashboard_js():
+    return FileResponse(ROOT.parent / "dist/js/polka.js", media_type="text/javascript")
+
+
+@app.get("/icons/32.png")
+async def dashboard_icon():
+    return FileResponse(ROOT.parent / "dist/icons/32.png", media_type="image/png")
+
+
 @app.get("/covers/{name}")
-async def cover(name: str):
+@app.get("/previews/{name}")
+async def cover(request: Request, name: str):
+    category = "previews" if request.url.path.startswith("/previews/") else "covers"
     if not re.fullmatch(r"[a-z0-9-]+[.]webp", name):
         raise HTTPException(404)
-    image = ROOT.parent / "dist/covers" / name
+    image = ROOT.parent / "dist" / category / name
     if not image.is_file():
         raise HTTPException(404)
     return FileResponse(image, media_type="image/webp")

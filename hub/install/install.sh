@@ -12,8 +12,15 @@ fi
 install -d -m 0755 /opt/polka-hub /opt/polka-hub/hub /opt/polka-hub/dist
 install -m 0644 server.py feeds.py hub.css hub.js deploy.py install-target-user.py probe.py /opt/polka-hub/hub/
 install -m 0644 ../dist/index.html /opt/polka-hub/dist/
-install -d -m 0755 /opt/polka-hub/dist/covers
-install -m 0644 ../dist/covers/*.webp /opt/polka-hub/dist/covers/
+for dir in css js icons covers previews; do
+  install -d -m 0755 "/opt/polka-hub/dist/$dir"
+done
+for asset in css/style.css js/polka.js icons/32.png; do
+  install -m 0644 "../dist/$asset" "/opt/polka-hub/dist/$asset"
+done
+for dir in covers previews; do
+  install -m 0644 "../dist/$dir/"*.webp "/opt/polka-hub/dist/$dir/"
+done
 install -m 0644 polka-hub.service /etc/systemd/system/
 if [ -f INSTALL.md ] && [ -f INSTALL.ru.md ]; then
   install -m 0644 INSTALL.md INSTALL.ru.md /opt/polka-hub/hub/

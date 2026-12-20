@@ -69,8 +69,15 @@ PY
 fi
 install -m 600 server.py feeds.py hub.css hub.js deploy.py install-target-user.py probe.py run-user.sh "$base/hub/"
 install -m 600 ../dist/index.html "$base/dist/"
-mkdir -p "$base/dist/covers"
-install -m 600 ../dist/covers/*.webp "$base/dist/covers/"
+for dir in css js icons covers previews; do
+  mkdir -p "$base/dist/$dir"
+done
+for asset in css/style.css js/polka.js icons/32.png; do
+  install -m 600 "../dist/$asset" "$base/dist/$asset"
+done
+for dir in covers previews; do
+  install -m 600 "../dist/$dir/"*.webp "$base/dist/$dir/"
+done
 if [ ! -e "$conf/hub.env" ]; then
   "$py" - "$conf/hub.env" <<'PY'
 import secrets, sys

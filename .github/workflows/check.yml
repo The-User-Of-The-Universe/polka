@@ -57,7 +57,9 @@ jobs:
               pid=$!
               trap 'kill "$pid"' EXIT
               curl -sS --fail --retry 15 --retry-connrefused --retry-delay 2 http://127.0.0.1:8787/ -o /dev/null
-              curl -fsS http://127.0.0.1:8787/covers/office.webp | cmp - polka/covers/office.webp
+              for asset in css/style.css js/polka.js icons/32.png covers/office.webp previews/office.webp; do
+                curl -fsS "http://127.0.0.1:8787/$asset" | cmp - "dist/$asset"
+              done
               "$HOME/.local/share/polka-hub/venv/bin/python" -I -m pip --version
               kill "$pid"
               wait "$pid" || test "$?" = 143

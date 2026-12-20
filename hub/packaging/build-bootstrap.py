@@ -10,7 +10,8 @@ import json
 def build(data, output):
     with zipfile.ZipFile(BytesIO(data)) as bundle:
         for member in ("hub/install.sh", "hub/polka-hub.service", "hub/install-user.sh",
-                       "dist/index.html"):
+                       "dist/index.html", "dist/css/style.css", "dist/js/polka.js",
+                       "dist/icons/32.png", "dist/previews/office.webp"):
             if not bundle.getinfo(member).file_size:
                 raise ValueError(member)
         if bundle.testzip():
@@ -39,12 +40,14 @@ def package():
         "install": "install.sh install-user.sh run-user.sh",
     }
     with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as bundle:
-        bundle.write(page, "dist/index.html")
+        for file in ("index.html", "css/style.css", "js/polka.js", "icons/32.png"):
+            bundle.write(root / "dist" / file, "dist/" + file)
         messages = json.loads((root / "polka/locales/translations.json").read_text(encoding="utf8"))
         for key in messages:
             if key.startswith("art_"):
                 name = key[4:] + ".webp"
-                bundle.write(root / "polka/covers" / name, "dist/covers/" + name)
+                for directory in ("covers", "previews"):
+                    bundle.write(root / "dist" / directory / name, f"dist/{directory}/{name}")
         for folder, names in files.items():
             for name in names.split():
                 bundle.write(hub / folder / name, "hub/" + name)

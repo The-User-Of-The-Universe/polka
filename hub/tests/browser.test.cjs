@@ -186,12 +186,11 @@ async function test(engine) {
     }
     await p.setViewportSize({ width: 375, height: 812 });
     assert(await p.evaluate(() => document.body.scrollWidth <= innerWidth));
-    const html = await p.evaluate(() => {
+    const html = await p.evaluate(async () => {
       let html;
       const old = download;
       download = (_, __, data) => html = data;
-      portable();
-      download = old;
+      try { await portable(); } finally { download = old; }
       return html;
     });
     assert(
