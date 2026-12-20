@@ -34,6 +34,12 @@ Open `polka.html` to start. Bookmarks, profiles and local search work offline wi
 
 Drag a **bookmark** within its group or into another one. Drag a **group heading** to change columns or drop it on a profile tab to move the entire group. Drag a **profile tab** to reorder it. The insertion line marks the drop position.
 
+### Profile color and bookmark status
+
+Open **Settings → Appearance** and drag the hue slider to preview the active profile’s color. Add a status at the end of a bookmark name, for example `Inbox [Work]`. Hover over the bookmark to reveal edit, delete and favorite actions in place of the status.
+
+![Changing the profile color and adding a Work status to Inbox](docs/style-en.gif)
+
 ## Installation
 
 ### Open a local page
@@ -76,6 +82,10 @@ In the Chrome or Edge extension, choose **Add ▾ → Export to browser bookmark
 - **Replace all folder contents** requires a second confirmation. It deletes every old bookmark and subfolder in the chosen folder, including unrelated items. Use a dedicated folder and back up your bookmarks first.
 
 This is a one-time export. Your browser may sync the changes to other devices.
+
+Choose **Add ▾ → New profile**. Import a browser folder with the option to create a separate group for each folder. In this example, Maps and Guides become groups in Travel. Exporting to a separate Polka backup folder saves all profiles.
+
+![Creating a profile, importing two folders as groups and exporting all profiles back to browser bookmarks](docs/bookmarks-en.gif)
 
 ## Search
 
