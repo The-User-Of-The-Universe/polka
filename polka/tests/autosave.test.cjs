@@ -8,7 +8,8 @@ const path = require("node:path");
     channel: process.env.POLKA_CHROME ? "chrome" : undefined,
   });
   try {
-    const p = await browser.newPage({ offline: true });
+    const context = await browser.newContext({ offline: true });
+    const p = await context.newPage();
     p.setDefaultTimeout(5000);
     p.on("pageerror", (e) => console.error(e));
     await p.route(
@@ -101,6 +102,69 @@ const path = require("node:path");
     await submit();
     await saved();
     assert.equal(await p.locator("#activeName").textContent(), "Conflict");
+    // Separate Polka storage and bindings, with the same real file handle.
+    const reader = await p.context().newPage();
+    reader.setDefaultTimeout(5000);
+    await reader.route("**/*", route => {
+      const file = new URL(route.request().url()).pathname.slice(1);
+      if (!file) {
+        const html = require("node:fs").readFileSync(path.join(__dirname, "../../build/polka.html"), "utf8");
+        return route.fulfill({contentType:"text/html",body:html.replace('{"id":"main"}','{"id":"reader"}')});
+      }
+      if (["js/polka.js", "css/style.css", "icons/32.png"].includes(file))
+        return route.fulfill({ path: path.join(__dirname, "../../build", file) });
+      return route.abort();
+    });
+    await reader.addInitScript(() => {
+      window.showSaveFilePicker = async () => { throw Error("No write picker on reader"); };
+      window.showOpenFilePicker = async () => [
+        await (await navigator.storage.getDirectory()).getFileHandle("polka.json"),
+      ];
+      const request = FileSystemHandle.prototype.requestPermission;
+      FileSystemHandle.prototype.requestPermission = function (mode) {
+        if (mode.mode !== "read") throw Error("Write permission requested");
+        return request.call(this, mode);
+      };
+      window.writes = 0;
+      FileSystemFileHandle.prototype.createWritable = () => {
+        window.writes++;
+        throw Error("Unexpected write");
+      };
+    });
+    await reader.goto("https://polka.test/");
+    await reader.evaluate(() => jsonSync.settings());
+    await reader.getByRole("button", { name: "Connect JSON as read-only" }).click();
+    await reader.click("#actions .primary");
+    const status = () => reader.waitForSelector('#jsonStatus[data-level="ok"]:visible');
+    await status();
+    assert.match(await reader.innerText("#jsonStatus"), /Read-only/);
+    await reader.reload();
+    await status();
+    await p.evaluate(async () => {
+      state.profiles[0].groups[0].links.push({name:"Writer link", url:"https://writer.example/", color:0});
+      commit();
+      await jsonSync.flush();
+    });
+    await reader.evaluate(() => jsonSync.flush());
+    assert.equal(await reader.evaluate(() => current().groups[0].links.at(-1).name), "Writer link");
+    const snapshot = await data();
+    await reader.evaluate(async () => {
+      state.profiles[0].name = "Local only";
+      commit();
+      await jsonSync.flush();
+    });
+    assert.match(await reader.innerText("#jsonStatus"), /Local changes only/);
+    assert.deepEqual(await data(), snapshot);
+    await p.evaluate(async () => {
+      state.profiles[0].name = "Writer again";
+      commit();
+      await jsonSync.flush();
+    });
+    await reader.evaluate(() => jsonSync.flush());
+    assert.equal(await reader.evaluate(() => current().name), "Local only");
+    assert.equal((await data()).profiles[0].name, "Writer again");
+    assert.equal(await reader.evaluate(() => window.writes), 0);
+    await reader.close();
     await p.click("#jsonStatus");
     await click("Disconnect file");
     await p.waitForSelector("#jsonStatus", { state: "hidden" });

@@ -92,7 +92,8 @@ with ZipFile(output / 'polka.zip', 'w', ZIP_DEFLATED) as archive:
     archive.writestr("newtab/permissions.html", tab)
     app, resources = split_resources(program)
     archive.writestr("newtab/app.js", app)
-    archive.write(source / "js/loader.js", "newtab/loader.js")
+    loader = (source / "js/locale-choice.js").read_bytes() + (source / "js/loader.js").read_bytes()
+    archive.writestr("newtab/loader.js", b"(() => {\n" + loader + b"\n})();")
     for name, data in resources.items():
         archive.writestr("newtab/" + name.lower(), data)
     for icon in icons.values():

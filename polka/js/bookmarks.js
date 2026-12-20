@@ -27,22 +27,54 @@ function htmlBookmarks(html) {
   return read(root);
 }
 
+// Map Speed Dial 2 exports to the same folder tree as browser bookmarks.
+// Never carry over thumbnails, preferences, or the exporting browser's UUID.
+function speedDialFolders(data) {
+  if (!Array.isArray(data?.dials) || !Array.isArray(data.groups)) throw Error();
+  const byPosition = (a, b) => (Number(a.position) || 0) - (Number(b.position) || 0);
+  const folders = new Map();
+  const groupId = id => {
+    if (!Number.isSafeInteger(id) && !(typeof id === "string" && /^-?\d+$/.test(id))) throw Error();
+    return String(id);
+  };
+  for (const group of data.groups.sort(byPosition)) {
+    const id = groupId(group.id);
+    if (folders.has(id)) throw Error();
+    folders.set(id, { title: typeof group.title === "string" && group.title.trim() || tr("folder"), children: [] });
+  }
+  const loose = { title: "Speed Dial 2", children: [] };
+  for (const dial of data.dials.sort(byPosition)) {
+    const folder = dial.idgroup == null ? loose : folders.get(groupId(dial.idgroup)) || loose;
+    folder.children.push({
+      title: typeof dial.title === "string" ? dial.title : "",
+      url: typeof dial.url === "string" ? dial.url.trim() : "",
+      visits: Number.isSafeInteger(dial.visits) && dial.visits >= 0 ? dial.visits : null,
+    });
+  }
+  const items = [...folders.values()];
+  if (loose.children.length) items.push(loose);
+  return items;
+}
+
 function bookmarkImport() {
   modal(tr("bookmarks"), "");
   const file = document.createElement("input");
   file.type = "file";
   file.id = "bookmarkFile";
-  file.accept = ".html,.htm,text/html";
+  file.accept = ".html,.htm,.json,text/html,application/json";
   const label = document.createElement("label");
   label.textContent = tr("bookmarkFile");
   label.append(file);
   fields.append(label);
   const active = () => dialog.open && file.isConnected;
-  async function load(getItems) {
+  async function load(source) {
     $("#error").textContent = "";
     try {
-      const items = await getItems();
-      if (active()) chooseFolder(items);
+      const text = (await source.text()).trimStart();
+      if (!active()) return;
+      if (/\.json$/i.test(source.name) || text.startsWith("{")) {
+        chooseFolder(speedDialFolders(JSON.parse(text)), "Speed Dial 2");
+      } else chooseFolder(htmlBookmarks(text));
     } catch {
       if (active()) $("#error").textContent = tr("bookmarkError");
     }
@@ -50,7 +82,7 @@ function bookmarkImport() {
   file.onchange = () => {
     const source = file.files[0];
     file.value = "";
-    if (source) load(async () => htmlBookmarks(await source.text()));
+    if (source) load(source);
   };
   if (onlineHints.extension) browserReader(file, active);
 }
@@ -166,7 +198,7 @@ function importKey(href) {
   ]);
 }
 
-function chooseFolder(items) {
+function chooseFolder(items, origin = "") {
   const folders = [];
   function visit(children, title, path) {
     const folder = { title, path, start: folders.length, links: [] };
@@ -179,7 +211,7 @@ function chooseFolder(items) {
     }
     folder.end = folders.length;
   }
-  visit(items, tr("bookmarks"), "");
+  visit(items, origin || tr("bookmarks"), "");
   const groups = current().groups.filter((g) => !g.plugin);
   const existing = new Set();
   for (const profile of state.profiles) {
@@ -253,6 +285,10 @@ function chooseFolder(items) {
   );
   target.add(new Option(tr("newGroup"), ""));
   groups.forEach((g, i) => target.add(new Option(displayName(g), String(i))));
+  if (origin) {
+    source.value = "0";
+    split.checked = target.disabled = true;
+  }
   const review = bookmarkReview();
   function preview() {
     const byUrl = new Map();
@@ -281,9 +317,9 @@ function chooseFolder(items) {
             const link = {
               name: item.title.trim() || new URL(url).hostname,
               url,
-              sourcePath: folder.path || folder.title,
+              sourcePath: origin && folder.path ? origin + " / " + folder.path : folder.path || folder.title,
             };
-            byUrl.set(id, { selected: true, opened, link, folder });
+            byUrl.set(id, { selected: true, opened, visits: item.visits, link, folder });
           } catch {
             unsupported++;
           }

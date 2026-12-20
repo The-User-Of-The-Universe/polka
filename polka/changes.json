@@ -1,4 +1,46 @@
 {
+  "0.1.40": {
+    "features": [
+      [
+        "Двусторонняя синхронизация через WebDAV и Nextcloud в расширении. Объединение правок, работа без сети и локальные копии до объединения.",
+        "Two-way WebDAV and Nextcloud sync in the extension with offline edits, merging and local recovery copies.",
+        "WebDAV- und Nextcloud-Abgleich in der Erweiterung mit Offline-Änderungen und lokalen Sicherungen.",
+        "Synchronisation bidirectionnelle WebDAV et Nextcloud avec fusion des modifications hors ligne et sauvegardes locales.",
+        "Sincronizzazione WebDAV e Nextcloud con modifiche offline, unione e copie locali.",
+        "Sincronización bidireccional con WebDAV y Nextcloud, cambios sin conexión y copias locales.",
+        "扩展支持 WebDAV 和 Nextcloud 双向同步、离线编辑、合并及本地备份。"
+      ],
+      [
+        "Импорт Speed Dial 2 из JSON с группами и предварительным просмотром посещений. Для общих файлов JSON появился режим чтения.",
+        "Import Speed Dial 2 JSON with groups and visit counts for review. Shared JSON files can be connected read-only.",
+        "Speed Dial 2 mit Gruppen und Besuchszahlen importieren. Gemeinsame JSON-Dateien schreibgeschützt öffnen.",
+        "Import JSON de Speed Dial 2 avec groupes et aperçu des visites. Lecture seule pour les fichiers JSON partagés.",
+        "Importa JSON di Speed Dial 2 con gruppi e anteprima delle visite. File JSON condivisi in sola lettura.",
+        "Importa JSON de Speed Dial 2 con grupos y vista previa de visitas. Modo de solo lectura para archivos JSON compartidos.",
+        "支持导入 Speed Dial 2 分组和预览访问次数，共享 JSON 文件支持只读模式。"
+      ],
+      [
+        "Язык браузера, прямой доступ к справке и ссылки на GitHub и Ko-fi в настройках.",
+        "Follow the browser language, open help directly and find GitHub and Ko-fi in Settings.",
+        "Browsersprache, direkter Hilfezugriff und Links zu GitHub und Ko-fi in den Einstellungen.",
+        "Langue du navigateur, aide directe et liens GitHub et Ko-fi dans les réglages.",
+        "Lingua del browser, guida diretta e link a GitHub e Ko-fi nelle impostazioni.",
+        "Idioma del navegador, ayuda directa y enlaces a GitHub y Ko-fi en los ajustes.",
+        "可跟随浏览器语言，在设置中直接查看帮助并访问 GitHub 和 Ko-fi。"
+      ]
+    ],
+    "fixes": [
+      [
+        "Улучшен контраст темы по солнцу. Управление обновлениями остаётся над историей версий.",
+        "Improved daylight contrast. Update controls now appear above release notes.",
+        "Besserer Kontrast bei Tageslicht. Update-Optionen stehen über den Versionshinweisen.",
+        "Contraste amélioré avec la lumière du jour. Options de mise à jour au-dessus des notes de version.",
+        "Contrasto migliorato per il tema solare. Comandi di aggiornamento sopra le note.",
+        "Mejor contraste con luz diurna. Controles de actualización sobre las notas de versión.",
+        "改善日照主题对比度。更新控件位于版本说明上方。"
+      ]
+    ]
+  },
   "0.1.39": {
     "features": [
       [

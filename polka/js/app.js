@@ -1,5 +1,7 @@
 const $ = (s) => document.querySelector(s);
 const icons = {
+  branch: "M8 5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0zM8 19a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0zM21 5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0zM5.5 7.5v9M18.5 7.5c0 7-13 3-13 9",
+  coffee: "M3 9h14v6a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5zM17 10h2a3 3 0 0 1 0 6h-2M6 3v2m4-2v2m4-2v2",
   chat: "M3 4h18v13H9l-6 4zM7 9h10M7 13h6",
   heart: "M12 21 3.7 12.5a5.5 5.5 0 0 1 8.3-7 5.5 5.5 0 0 1 8.3 7Z",
   chart: "M3 3v18h18M7 16v-4m5 4V6m5 10V9",
@@ -220,6 +222,7 @@ function saveLocal(next, restore = false) {
   if (localStorage.getItem(key) !== raw) {
     throw Error(tr("otherTab"));
   }
+  if (webDav.active()) davTree.identify(next.profiles);
   const value = JSON.stringify(next);
   localStorage.setItem(key, value);
   raw = value;
@@ -724,5 +727,6 @@ function render() {
   }
   foot.append(button(tr("html"), portable));
   jsonSync.footer(foot);
+  webDav.footer(foot);
   suggest.open();
 }

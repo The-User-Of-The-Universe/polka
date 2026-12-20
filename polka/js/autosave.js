@@ -5,7 +5,7 @@ const jsonSync = (() => {
   // All extension entry points use the original dashboard binding.
   const path = location.protocol === "chrome-extension:" ? "/newtab/index.html" : location.pathname;
   const id = path + "|" + key;
-  const mode = { mode: "readwrite" };
+  const access = readOnly => ({ mode: readOnly ? "read" : "readwrite" });
   const types = [{
     description: "Polka JSON",
     accept: { "application/json": [".json"] },
@@ -73,6 +73,7 @@ const jsonSync = (() => {
     show(status, level);
   }
   function saved() {
+    if (record.readOnly) return show("JSON · " + tr("readOnlyStatus"));
     show(
       "JSON · " + tr("saved") + " " +
         new Date(record.time).toLocaleTimeString(language),
@@ -119,11 +120,19 @@ const jsonSync = (() => {
     const text = await file.text();
     return { text, hash: await fingerprint(text) };
   }
-  async function remember(handle, hash, local) {
+  // Browsing other profiles on a reader must not stall incoming updates.
+  function localHash(local, readOnly) {
+    if (!readOnly) return fingerprint(local);
+    const data = JSON.parse(local);
+    delete data.active;
+    return fingerprint(JSON.stringify(data));
+  }
+  async function remember(handle, hash, local, readOnly = record?.readOnly === true) {
     const next = {
       handle,
       hash,
-      local: await fingerprint(local),
+      readOnly,
+      local: await localHash(local, readOnly),
       time: Date.now(),
     };
     await binding(next);
@@ -132,6 +141,7 @@ const jsonSync = (() => {
     else changed();
   }
   async function write(handle, expected) {
+    if (record?.readOnly) throw Error(tr("readOnlyStatus"));
     assertLocal();
     const local = raw;
     if (!local) throw Error(tr("noData"));
@@ -167,13 +177,13 @@ const jsonSync = (() => {
     record = stored;
     assertLocal();
     const { handle } = record;
-    if (await handle.queryPermission(mode) !== "granted") {
+    if (await handle.queryPermission(access(record.readOnly)) !== "granted") {
       show("JSON · " + tr("access"), "error");
       return;
     }
     const file = await read(handle);
     const local = raw;
-    const dirty = local !== null && await fingerprint(local) !== record.local;
+    const dirty = local !== null && await localHash(local, record.readOnly) !== record.local;
     assertLocal();
     if (local !== raw) return changed();
     if (file.hash !== record.hash || local === null) {
@@ -185,21 +195,29 @@ const jsonSync = (() => {
         show("JSON · " + tr("conflict"), "error");
         return;
       }
+      if (record.readOnly && local !== null) {
+        const index = data.profiles.findIndex(p => p.name === current().name);
+        if (index >= 0) data.active = index;
+      }
       saveLocal(data);
       state = data;
       resetView();
       render();
       await remember(handle, file.hash, raw);
+    } else if (dirty && record.readOnly) {
+      show("JSON · " + tr("localEditsOnly"), "error");
     } else if (dirty) await write(handle, file.hash);
     else saved();
   }
   function changed() {
+    if (webDav.active()) return webDav.changed();
     if (!record || blocked) return;
     clearTimeout(timer);
     show("JSON · " + tr("waiting"), "pending");
     timer = setTimeout(() => enqueue(sync), 650);
   }
-  async function attach(handle, file, load) {
+  async function attach(handle, file, load, readOnly = false) {
+    if (webDav.active()) throw Error(tr("davExclusive"));
     if (!load) assertLocal();
     if (localStorage.getItem(key) !== raw) {
       throw Error(tr("reload"));
@@ -216,14 +234,14 @@ const jsonSync = (() => {
       blocked = false;
       resetView();
       render();
-      await remember(handle, file.hash, raw);
+      await remember(handle, file.hash, raw, readOnly);
     } else {
       assertLocal();
       if (!raw) saveLocal(state);
       await write(handle, file.hash);
     }
   }
-  async function choose(existing) {
+  async function choose(existing, readOnly = false) {
     try {
       const handle = existing
         ? (await showOpenFilePicker({ types, multiple: false }))[0]
@@ -236,7 +254,7 @@ const jsonSync = (() => {
       if (!/\.json$/i.test(handle.name)) {
         throw Error(tr("extension"));
       }
-      if (await handle.requestPermission(mode) !== "granted") {
+      if (await handle.requestPermission(access(readOnly)) !== "granted") {
         throw Error(tr("denied"));
       }
       const file = await read(handle);
@@ -247,14 +265,14 @@ const jsonSync = (() => {
       const data = check(JSON.parse(file.text));
       confirmChange(
         tr("connectQ"),
-        tr("connectHint", handle.name, data.profiles.length),
+        tr(readOnly ? "readOnlyHint" : "connectHint", handle.name, data.profiles.length),
         () => {
           dialog.close();
           enqueue(async () => {
             if ((await read(handle)).hash !== file.hash) {
               throw Error(tr("reselect"));
             }
-            await attach(handle, file, true);
+            await attach(handle, file, true, readOnly);
           });
         },
         tr("connect"),
@@ -267,7 +285,7 @@ const jsonSync = (() => {
   }
   async function retry() {
     try {
-      if (await record.handle.requestPermission(mode) !== "granted") {
+      if (await record.handle.requestPermission(access(record.readOnly)) !== "granted") {
         throw Error(tr("noAccess"));
       }
       dialog.close();
@@ -277,6 +295,7 @@ const jsonSync = (() => {
     }
   }
   function settings() {
+    if (webDav.active()) return modal(tr("sync"),tr("davExclusive"));
     modal(
       tr("sync"),
       supported ? tr("instructions") : tr("unsupported"),
@@ -315,6 +334,7 @@ const jsonSync = (() => {
     fields.append(
       button(tr("newJson"), () => choose(false)),
       button(tr("openJson"), () => choose(true)),
+      button(tr("readOnlyJson"), () => choose(true, true)),
     );
   }
   if (supported) {
@@ -340,5 +360,5 @@ const jsonSync = (() => {
     if (record && !blocked) await enqueue(sync);
     return level === "error" ? status : "";
   }
-  return { settings, footer, changed, pause, ready: () => running, flush };
+  return { bound: async () => supported && !!await binding(), settings, footer, changed, pause, ready: () => running, flush };
 })();

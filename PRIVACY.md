@@ -4,6 +4,12 @@ For the Chrome Web Store and Microsoft Edge Add-ons editions, see the [store pri
 
 Standalone Polka runs in the browser. The optional self-hosted Hub provides monitoring. Neither edition includes analytics.
 
+## Optional WebDAV sync
+
+When you connect, the extension requests access to the HTTPS origin you enter. It sends your username and app password to that server using HTTP Basic authentication over HTTPS. The extension periodically reads and writes polka-sync.json in your chosen folder. This includes all profiles, covers, bookmark titles and URLs, group settings, imported paths, plugin definitions and sync identifiers. The server sees your IP address and request metadata. File contents are not end-to-end encrypted. Use a trusted server, a private folder and a separate revocable app password.
+
+The browser stores the server address, username, app password, merge state and up to five pre-merge recovery snapshots in local IndexedDB. The app password is stored without additional encryption and is excluded from Polka exports and the shared file. Disconnecting removes the connection and recovery history from this browser. It leaves local bookmarks and the server file intact. Revoke the password on your server and remove the file and any versions there separately if needed.
+
 ## Optional Hub
 
 The Hub keeps host names, addresses, SSH usernames, ports, public host keys and the most recent measurements in SQLite. Its private key and access passwords stay on the Hub. Protect backups of both /etc/polka-hub and /var/lib/polka-hub. The browser uses an HTTP-only session cookie and fetches status from its own origin. All viewers see all monitored host names and measurements. Server edits require administrator access. Browser bookmarks stay local, and exports can include opaque host identifiers.

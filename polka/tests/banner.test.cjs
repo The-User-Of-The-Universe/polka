@@ -105,6 +105,44 @@ async function run(engine) {
     await time("2026-06-21T03:45:00Z");
     assert(await dim() > 0 && await dim() < 1);
     assert(await p.isVisible("#dusk"));
+    // Exercise both sides of the daylight switch, including tinted profiles.
+    await p.emulateMedia({ reducedMotion: "reduce" });
+    await p.evaluate(() => {
+      const original = banner.solarMix;
+      document.body.style.transition = "none";
+      document.body.getAnimations().forEach(animation => animation.finish());
+      const ctx = document.createElement("canvas").getContext("2d", {willReadFrequently:true});
+      function luminance(color) {
+        ctx.fillStyle = color;
+        ctx.fillRect(0, 0, 1, 1);
+        return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3).reduce((sum, byte, i) =>
+          sum + [.2126, .7152, .0722][i] * (byte <= 10 ? byte / 3294.6 : ((byte / 255 + .055) / 1.055) ** 2.4), 0);
+      }
+      try {
+        for (const level of [.44, .599, .6, .75]) {
+          banner.solarMix = () => level;
+          applyTheme();
+          for (const hue of [0, -73, 175]) {
+            applyProfileColor(hue, 62, false, 216, 36);
+            const style = getComputedStyle(document.body);
+            const page = luminance(style.backgroundColor);
+            const paper = luminance(style.getPropertyValue("--paper"));
+            if ((paper + .05) / (page + .05) < 1.12) throw Error("Missing card separation at " + [level,hue,page,paper,style.backgroundColor,style.getPropertyValue("--paper")]);
+            for (const variable of ["--ink", "--muted", "--green"]) {
+              const text = luminance(style.getPropertyValue(variable));
+              const contrast = (Math.max(paper, text) + .05) / (Math.min(paper, text) + .05);
+              if (contrast < 4.5) throw Error(variable + " contrast at " + level + " = " + contrast);
+            }
+          }
+        }
+      } finally {
+        document.body.style.removeProperty("transition");
+        banner.solarMix = original;
+        applyTheme();
+        applyCurrentColors();
+      }
+    });
+    await p.emulateMedia({ reducedMotion: "no-preference" });
     assert(
       await p.evaluate(() =>
         getComputedStyle(document.body).backgroundColor !== "rgba(0, 0, 0, 0)"

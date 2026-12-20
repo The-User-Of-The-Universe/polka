@@ -99,7 +99,7 @@ const { chromium } = require("playwright"),
     await checkNight(false);
     await p.click("#settings");
     await p.click("#pref-help");
-    await p.getByText("Open Polka in new tabs").click();
+    assert.equal(await p.locator("#prefBack, #actions button").count(), 0);
     for (const browser of ["chrome", "edge", "safari", "firefox"]) {
       await p.selectOption("#guideBrowser", browser);
       const steps = await p.locator("#steps").innerText();
@@ -121,7 +121,8 @@ const { chromium } = require("playwright"),
     }
     await p.selectOption("#guideBrowser", "chrome");
     assert((await p.innerText("#steps")).includes("manifest.json"));
-    await p.getByRole("button", { name: "Back", exact: true }).click();
+    await p.click("#pref-appearance");
+    assert.equal(await p.locator("#guideBrowser").count(), 0);
     await p.click("#close");
     await p.fill("#query", "   ");
     await p.press("#query", "Enter");

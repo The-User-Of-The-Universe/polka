@@ -1,0 +1,149 @@
+const {chromium} = require("playwright");
+const path = require("node:path");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const vm = require("node:vm");
+const tree = vm.runInNewContext(fs.readFileSync(path.join(__dirname,"../js/dav-tree.js"),"utf8")+"\ndavTree",{crypto});
+const link = name => ({name,url:"https://"+name+".example/",emoji:"⭐",color:0});
+const group = {name:"Work",type:"folder",color:0,links:[link("one"),link("two")]};
+const profiles = [{name:"First",groups:[group]},{name:"Other",groups:[]}];
+tree.identify(profiles);
+const copy = value => JSON.parse(JSON.stringify(value));
+const left = copy(profiles), right = copy(profiles);
+left[1].groups.push(left[0].groups.pop());
+right[0].groups[0].links[1].name = "edited";
+const moved = tree.merge(profiles,left,right).profiles;
+assert.equal(moved[1].groups[0].links[1].name,"edited");
+assert.equal(moved[0].groups.length,0);
+left[1].groups = [];
+const recovered = tree.merge(profiles,left,right).profiles;
+assert.equal(recovered[0].groups[0].links.length,1);
+assert.equal(recovered[0].groups[0].links[0].name,"edited");
+const links = data => data.profiles[0].groups[0].links;
+const names = data => links(data).map(l=>l.name).sort();
+const contexts = [],errors=[];
+let file,version=0,race=false,drop=false,weak=false,offline=false,puts=0,stale=0;
+async function serve(route) {
+  const req = route.request();
+  if (!req.url().startsWith("https://dav.example/")) return route.abort();
+  assert.equal(req.url(),"https://dav.example/dir/polka-sync.json");
+  if (offline) return route.abort();
+  const headers = {"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"*",
+    "Access-Control-Allow-Methods":"GET,PUT,OPTIONS","Access-Control-Expose-Headers":"ETag"};
+  const reply = (status, body="") => route.fulfill({status,body,headers});
+  if (req.method()==="OPTIONS") return reply(204);
+  assert.equal(req.headers().authorization,"Basic "+Buffer.from("qa:fake-password").toString("base64"));
+  if (req.method()==="GET") {
+    headers.ETag = (weak?'W/':'')+'"'+version+'"';
+    if (file && req.headers()["if-none-match"] === headers.ETag) return reply(304);
+    return file ? reply(200,JSON.stringify(file)) : reply(404);
+  }
+  assert.equal(req.method(),"PUT");
+  if(race){
+    race=false;
+    links(file).push({...link("race"),syncId:crypto.randomUUID()});
+    version++;
+  }
+  if(file && req.headers()["if-match"]!=='"'+version+'"') {
+    stale++;
+    return reply(412);
+  }
+  if(!file) assert.equal(req.headers()["if-none-match"],"*");
+  puts++;
+  assert(!req.postData().includes("fake-password"));
+  file = req.postDataJSON();
+  version++;
+  if(drop){drop=false;return route.abort()}
+  return reply(201);
+}
+async function client(initial){
+  const dir=path.resolve(process.argv[2]);
+  const context=await chromium.launchPersistentContext("",{channel:"chromium",headless:true,
+    args:["--disable-extensions-except="+dir,"--load-extension="+dir]});
+  contexts.push(context);
+  const p=await context.newPage();
+  p.setDefaultTimeout(6000);
+  p.on("pageerror",e=>errors.push(e.message));
+  await p.route(/^https?:/,serve);
+  await p.addInitScript(()=>{
+    if (globalThis.chrome?.permissions) {
+      chrome.permissions.contains=chrome.permissions.request=async()=>true;
+    }
+  });
+  await p.goto("chrome://newtab/");
+  await p.waitForSelector("#query");
+  if(initial) await p.evaluate(profiles=>commit({version:2,active:0,profiles}),initial);
+  await p.click("#settings");
+  await p.click("#pref-data");
+  await p.getByRole("button",{name:"WebDAV · Nextcloud",exact:true}).click();
+  await p.fill('#fields input[type="url"]',"https://dav.example/dir/");
+  await p.fill('#fields input[type="text"]',"qa");
+  await p.fill('#fields input[type="password"]',"fake-password");
+  await p.click("#actions .primary");
+  await p.waitForSelector("#davInfo + small");
+  assert(!await p.evaluate(()=>JSON.stringify(localStorage).includes("fake-password")));
+  await p.click("#close");
+  return p;
+}
+const sync = p=>p.evaluate(()=>webDav.run(true));
+const read = p=>p.evaluate(()=>JSON.parse(JSON.stringify(state)));
+const edit = (p,name)=>p.evaluate(name=>{
+  current().groups[0].links.push({name,url:"https://"+name+".example/",color:0,emoji:"⭐"});
+  commit();
+},name);
+(async()=>{
+ try {
+   const a=await client(profiles);
+   assert(file,"Missing WebDAV upload");
+   const b=await client();
+   assert.deepEqual(names(await read(b)),["one","two"]);
+   await edit(a,"three");
+   await b.evaluate(()=>{current().groups[0].links.shift();commit()});
+   await sync(a);await sync(b);await sync(a);
+   assert.deepEqual(names(file),["three","two"]);
+   assert.deepEqual(names(await read(a)),names(file));
+   await edit(a,"four"); race=true; await sync(a);
+   assert.equal(stale,1);
+   assert.deepEqual(names(file),["four","race","three","two"]);
+   await sync(b);
+   await a.evaluate(()=>{current().groups[0].links[0].name="left";commit()});
+   await b.evaluate(()=>{current().groups[0].links[0].name="right";commit()});
+   await sync(a);await sync(b);await sync(a);
+   assert(names(file).includes("left") && names(file).includes("right"));
+   const n=puts;
+   await sync(a);await sync(b);
+   assert.equal(puts,n);
+   await edit(a,"offline");offline=true;await sync(a);offline=false;
+   assert.equal(puts,n);
+   drop=true;await sync(a);
+   assert.equal(puts,n+1);
+   await sync(a);await sync(b);
+   assert.equal(names(file).filter(x=>x==="offline").length,1);
+   assert.deepEqual(names(await read(b)),names(file));
+   weak=true;await edit(b,"later");await sync(b);
+   assert.equal(puts,n+1);
+   weak=false;await sync(b);
+   assert(names(file).includes("later"));
+   await sync(a);
+   offline=true;
+   await edit(b,"offline-restart");
+   await sync(b);
+   await b.reload();
+   await b.waitForSelector("#davStatus");
+   assert(names(await read(b)).includes("offline-restart"));
+   offline=false;
+   await a.evaluate(()=>{current().groups[0].links.pop();commit()});
+   await sync(a);
+   await sync(b);
+   await sync(a);
+   assert.deepEqual(names(await read(a)),names(await read(b)));
+   assert(names(file).includes("offline-restart"));
+   assert(!names(file).includes("later"));
+   const saved=file;
+   file=null;await sync(a);
+   assert.equal(file,null);
+   file=saved;
+   assert.deepEqual(errors,[]);
+   console.log("WebDAV two clients, conditional writes, conflicts, offline recovery and missing files PASS");
+ }finally{for(const context of contexts) await context.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

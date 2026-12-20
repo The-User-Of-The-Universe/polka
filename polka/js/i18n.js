@@ -35,9 +35,7 @@ function displayName(item) {
 }
 let initialized = false;
 function setLanguage(value) {
-  const locale = typeof value === "string" && Object.hasOwn(languages, value)
-    ? value
-    : defaultLanguage;
+  const locale = resolveLanguage(value, Object.keys(languages));
   if (initialized && language === locale) return;
   initialized = true;
   language = locale;
@@ -57,22 +55,27 @@ function setLanguage(value) {
   }
   banner.refresh();
 }
+window.addEventListener("languagechange", () => {
+  if (state.language === "auto") render();
+});
 function languageSelector() {
   const label = document.createElement("label");
   label.textContent = tr("language") + " / Language";
   if (language === "en") label.textContent = "Language";
   const select = document.createElement("select");
   select.id = "language";
+  select.add(new Option(tr("browserLanguage"), "auto"));
   for (const [id, name] of Object.entries(languages)) {
     select.add(new Option(name, id));
   }
-  select.value = language;
+  const choice = state.language === "auto" ? "auto" : language;
+  select.value = choice;
   select.onchange = async () => {
     if (window.polkaLocale) {
       select.disabled = true;
       try { await window.polkaLocale.load(select.value); }
       catch {
-        select.value = language;
+        select.value = choice;
         select.disabled = false;
         warn(tr("unread"));
         return;

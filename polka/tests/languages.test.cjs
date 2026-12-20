@@ -20,6 +20,7 @@ async function run(engine) {
     assert.equal(await p.getAttribute("html", "lang"), "en");
     assert.equal(await p.textContent("#activeName"), messages.defaultProfile[1]);
     assert.equal(await p.textContent("#add"), messages.add[1]);
+    assert.equal(await p.locator("#supportToggle, main > header .prefExternal").count(), 0);
     await p.click("#add");
     await p.fill("#name", "Личная группа");
     await p.click("#actions .primary");
@@ -34,6 +35,19 @@ async function run(engine) {
       assert.equal(await p.textContent("h2"), messages.prefLook[i]);
       await p.reload();
       assert.equal(await p.getAttribute("html", "lang"), lang);
+      await p.click("#settings");
+      const support = p.locator(".prefRail #pref-help + a.prefExternal");
+      assert.equal(await support.locator("svg").count(), 1);
+      assert(await support.isVisible());
+      assert.equal(await support.textContent(), messages.supportLink[i]);
+      const repo = p.locator(".prefRail a.prefExternal + a.prefExternal");
+      assert.equal(await repo.getAttribute("href"), "https://github.com/The-User-Of-The-Universe/polka");
+      assert.equal(await repo.getAttribute("target"), "_blank");
+      assert.equal(await repo.getAttribute("rel"), "noopener noreferrer");
+      assert.equal(await support.getAttribute("href"), "https://ko-fi.com/tuotu");
+      assert.equal(await support.getAttribute("rel"), "noopener noreferrer");
+      assert.equal(await support.getAttribute("target"), "_blank");
+      await p.click("#close");
       const greeting = await p.textContent("h1");
       assert(["morning", "afternoon", "evening", "nightHello"].some(
         (name) => messages[name][i] === greeting,
@@ -72,7 +86,9 @@ async function run(engine) {
       }
       await p.click("#settings");
       await p.click("#pref-help");
-      await p.getByText(messages.guide[i], { exact: true }).click();
+      assert.equal(await p.textContent("h2"), messages.tab[i]);
+      assert.equal(await p.locator("#prefBack, #actions button").count(), 0);
+      assert(await p.locator("#guideBrowser").isVisible());
       for (const browser of ["chrome", "edge", "safari", "firefox"]) {
         await p.selectOption("#guideBrowser", browser);
         if (i !== 0) {
@@ -91,6 +107,24 @@ async function run(engine) {
       assert.equal(await p.textContent("h2"), messages.sync[i]);
       await p.click("#close");
     }
+    await p.addInitScript(() => {
+      Object.defineProperty(navigator, "languages", { value: ["nl-NL", "de-CH"], configurable: true });
+    });
+    await p.reload();
+    assert.equal(await p.getAttribute("html", "lang"), "en");
+    await p.click("#settings");
+    await p.selectOption("#language", "auto");
+    assert.equal(await p.getAttribute("html", "lang"), "de");
+    await p.reload();
+    await p.click("#settings");
+    assert.equal(await p.inputValue("#language"), "auto");
+    assert.equal(await p.getAttribute("html", "lang"), "de");
+    await p.click("#close");
+    await p.evaluate(() => {
+      Object.defineProperty(navigator, "languages", { value: ["fr-CH"] });
+      window.dispatchEvent(new Event("languagechange"));
+    });
+    assert.equal(await p.getAttribute("html", "lang"), "fr");
     assert.deepEqual(errors, []);
     console.log(engine.name(), "7 locales PASS");
   } finally {

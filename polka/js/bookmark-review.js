@@ -24,7 +24,9 @@ function bookmarkReview() {
   }
   function draw() {
     const sorted = entries.slice();
-    if (sort.value !== "folderOrder") {
+    if (sort.value === "dialPopular") {
+      sorted.sort((a, b) => (b.visits ?? -1) - (a.visits ?? -1));
+    } else if (sort.value !== "folderOrder") {
       const sign = sort.value === "oldFirst" ? 1 : -1;
       sorted.sort(({ opened: x }, { opened: y }) => {
         if (x == null || y == null) {
@@ -51,7 +53,9 @@ function bookmarkReview() {
       info.append(title, path);
       const date = document.createElement("small");
       date.className = "reviewStats";
-      date.textContent = item.opened
+      date.textContent = item.visits != null
+        ? tr("dialVisits", item.visits)
+        : item.opened
         ? tr("lastBookmark") + " · " + dateFormat.format(item.opened)
         : tr("unknownDate");
       row.append(box, info, date);
@@ -82,7 +86,12 @@ function bookmarkReview() {
     entries = items;
     panel.hidden = !items.length;
     sort.replaceChildren();
-    for (const name of ["folderOrder", "recentFirst", "oldFirst"]) {
+    const hasVisits = items.some(item => item.visits != null);
+    const hasDates = items.some(item => item.opened);
+    const choices = ["folderOrder"];
+    if (hasVisits) choices.push("dialPopular");
+    if (hasDates) choices.push("recentFirst", "oldFirst");
+    for (const name of choices) {
       sort.add(new Option(tr(name), name));
     }
     pick.replaceChildren(
@@ -90,8 +99,8 @@ function bookmarkReview() {
       new Option(tr("selectAllLinks"), "all"),
       new Option(tr("selectNone"), "none"),
     );
-    sort.disabled = !items.some((item) => item.opened);
-    if (!sort.disabled) {
+    sort.disabled = choices.length === 1;
+    if (hasDates) {
       if (items.some((item) => !item.opened)) {
         pick.add(new Option(tr("unknownDate"), "unknown"));
       }

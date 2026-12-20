@@ -8,7 +8,7 @@
 
 Polka is a browser start page for the links you use every day. Keep work projects, household bills and a home lab in separate profiles. Search your bookmarks, open a favorite or save the current tab without leaving the browser.
 
-**[Download Polka](https://github.com/The-User-Of-The-Universe/polka/releases/latest/download/polka.zip)** · [Set up a new tab](#new-tab-in-chrome-and-edge) · [Release notes](CHANGELOG.md)
+**[Download Polka](https://github.com/The-User-Of-The-Universe/polka/releases/latest/download/polka.zip)** · [Set up a new tab](#new-tab-in-chrome-and-edge) · [Release notes](CHANGELOG.md) · [☕ Support Polka on Ko-fi](https://ko-fi.com/tuotu)
 
 Open `polka.html` to start. Bookmarks, profiles and local search work offline without an account or server. **Polka Hub and its Linux collectors are optional.**
 
@@ -114,7 +114,20 @@ Polka stores your collection in the current browser. **Back up before moving the
 | Restore from JSON | Transfer a collection. Confirmation replaces the current data. |
 | JSON autosave | On supported browsers, keep a selected file up to date after edits. |
 
-**Using Nextcloud or another synced folder**. Create a new JSON on the first device. Wait for the file to sync, then choose **Connect existing JSON** on the second device. Polka checks the file on focus and every 30 seconds while visible. If both copies change, save a local copy before choosing which version to keep. Your sync client moves the file between devices.
+### Two-way WebDAV sync
+
+Use the extension to sync profiles, covers, groups and bookmarks without a Hub. Language, active profile, clock, music and usage counts stay local.
+
+1. Back up each browser separately and disconnect JSON autosave. Keep the old file as a backup.
+2. Create a private folder in Nextcloud. Append its name to the WebDAV URL in Files settings, for example `https://cloud.example/remote.php/dav/files/alex/Polka/`. Generate an app password for each browser.
+3. Open **Settings → Data & backups → WebDAV · Nextcloud** on the primary device. Enter the folder URL, username and app password. Choose **Connect and merge**, allow access and wait for confirmation before connecting the second device to the same folder.
+4. First connection combines existing collections. A stale collection can bring back old links. Use an empty browser profile to start from the server alone. Leave `polka-sync.json` to Polka. The server must support HTTPS, strong ETags and conditional PUT.
+
+Offline edits stay local until the next successful sync. The visible page checks about once per minute and on focus or reconnect. After the first sync, deletes propagate unless the other browser edited the same object. Conflicting bookmark edits keep both copies. For conflicting profile or group fields the server wins. Download recovery copies from the last five saved states before disconnecting. Disconnect removes the connection and recovery history from this browser, leaving local bookmarks and the server file. Use a trusted server with versioning. [Privacy](PRIVACY.md)
+
+**Using Nextcloud or another synced folder**. Keep autosave on the primary device. Back up local bookmarks on the second device, wait for the file to sync and choose **Connect JSON as read-only**. Confirming replaces the local collection. Polka checks for updates on opening, on focus and every 30 seconds while visible. Switching profiles does not pause updates. Editing the collection locally pauses incoming changes. Save a separate copy before reconnecting.
+
+**Connect existing JSON** enables writes. Nextcloud can take time to deliver changes from other devices. There is no automatic merge. Use only one writer per shared file.
 
 **Download HTML** creates a personal snapshot containing bookmarks. To share a clean installation, send the [release archive](https://github.com/The-User-Of-The-Universe/polka/releases/latest/download/polka.zip) instead. Both personal HTML and JSON can contain private URLs.
 

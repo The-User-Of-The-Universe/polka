@@ -8,7 +8,7 @@
 
 Polka ist eine Startseite für den Browser. Lege eigene Profile für die Arbeit, das Zuhause und deine Reisen an. So hast du die passenden Lesezeichen gleich zur Hand, wenn du einen neuen Tab öffnest.
 
-**[Polka herunterladen](https://github.com/The-User-Of-The-Universe/polka/releases/latest/download/polka.zip)** · [Als neuen Tab einrichten](#neuer-tab-in-chrome-und-edge) · [Versionshinweise](CHANGELOG.md)
+**[Polka herunterladen](https://github.com/The-User-Of-The-Universe/polka/releases/latest/download/polka.zip)** · [Als neuen Tab einrichten](#neuer-tab-in-chrome-und-edge) · [Versionshinweise](CHANGELOG.md) · [☕ Polka auf Ko-fi unterstützen](https://ko-fi.com/tuotu)
 
 Öffne `polka.html`, um loszulegen. Lesezeichen, Profile und die lokale Suche funktionieren offline, ohne Konto oder Server. **Polka Hub und die Linux-Komponenten sind optional.**
 
@@ -122,7 +122,20 @@ Polka speichert deine Sammlung im aktuellen Browser. **Erstelle eine Sicherung, 
 | Aus JSON wiederherstellen | Eine Sammlung übertragen. Nach Bestätigung werden die aktuellen Daten ersetzt. |
 | JSON automatisch speichern | In unterstützten Browsern die gewählte Datei nach Änderungen aktualisieren. |
 
-**Nextcloud und andere synchronisierte Ordner**. Erstelle auf dem ersten Gerät eine neue JSON-Datei. Warte auf die Synchronisierung und wähle auf dem zweiten Gerät **Vorhandene JSON-Datei verbinden**. Polka prüft die Datei beim Wechsel zur Seite und alle 30 Sekunden, solange die Seite sichtbar ist. Bei gleichzeitigen Änderungen sichere zuerst eine lokale Kopie und entscheide dann, welche Version du behalten möchtest. Dein Synchronisierungsprogramm überträgt die Datei.
+### WebDAV in beide Richtungen
+
+Die Erweiterung synchronisiert Profile, Titelbilder, Gruppen und Lesezeichen ohne Hub. Sprache, aktives Profil, Uhrzeit, Musik und Nutzungszähler bleiben lokal.
+
+1. Sichere jeden Browser separat als JSON und trenne die automatische Dateispeicherung.
+2. Erstelle in Nextcloud einen privaten Ordner. Ergänze die WebDAV-Adresse aus den Dateieinstellungen um den Ordnernamen, zum Beispiel `https://cloud.example/remote.php/dav/files/alex/Polka/`. Erstelle je Browser ein App-Passwort.
+3. Öffne **Einstellungen → Daten und Sicherungen → WebDAV · Nextcloud**. Gib Ordneradresse, Benutzername und App-Passwort ein. Wähle **Verbinden und zusammenführen** und erlaube den Zugriff. Warte auf die Bestätigung und verbinde dann den zweiten Browser mit demselben Ordner.
+4. Beim ersten Abgleich werden beide Sammlungen vereinigt. Alte Links können dadurch zurückkehren. Verwende bei Bedarf ein leeres Browserprofil. Bearbeite `polka-sync.json` nicht manuell. Erforderlich sind HTTPS, starke ETags und bedingte PUT-Anfragen.
+
+Offline-Änderungen bleiben bis zum Abgleich lokal. Die sichtbare Seite prüft etwa jede Minute sowie bei Rückkehr und erneuter Verbindung. Bei gleichzeitiger Löschung und Bearbeitung bleibt die Änderung erhalten. Bei widersprüchlichen Lesezeichen bleiben beide Varianten, bei Profil- oder Gruppenfeldern gilt die Serverversion. Lade benötigte Sicherungen aus den letzten fünf gespeicherten Zuständen vor dem Trennen herunter. Beim Trennen werden die lokalen Verbindungsdaten und der Sicherungsverlauf gelöscht. Verwende einen vertrauenswürdigen Server mit Versionierung. [Datenschutz](PRIVACY.md)
+
+**Nextcloud und andere synchronisierte Ordner**. Lass die automatische Speicherung auf dem Hauptgerät aktiv. Sichere die lokalen Lesezeichen auf dem zweiten Gerät, warte auf die Synchronisierung und wähle **JSON schreibgeschützt verbinden**. Die Bestätigung ersetzt die lokale Sammlung. Polka prüft die Datei beim Öffnen, bei der Rückkehr zum Tab und alle 30 Sekunden, solange er sichtbar ist. Ein Profilwechsel unterbricht die Aktualisierung nicht. Lokale Änderungen pausieren den Abruf. Sichere sie separat, bevor du die Datei erneut verbindest.
+
+**Vorhandene JSON-Datei verbinden** erlaubt Schreibzugriff. Nextcloud überträgt Änderungen mitunter verzögert. Es gibt keine automatische Zusammenführung. Verwende für jede gemeinsame Datei nur einen Browser mit Schreibzugriff.
 
 **HTML herunterladen** erstellt eine persönliche Kopie mit deinen Lesezeichen. HTML und JSON können private URLs enthalten. Gib anderen für eine leere Installation das [offizielle Archiv](https://github.com/The-User-Of-The-Universe/polka/releases/latest/download/polka.zip).
 

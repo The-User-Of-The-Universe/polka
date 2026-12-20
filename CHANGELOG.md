@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.40
+
+- Two-way WebDAV and Nextcloud sync in the extension with offline edits, merging and local recovery copies.
+- Import Speed Dial 2 JSON with groups and visit counts for review. Shared JSON files can be connected read-only.
+- Follow the browser language, open help directly and find GitHub and Ko-fi in Settings.
+- Improved daylight contrast. Update controls now appear above release notes.
+
 ## 0.1.39
 
 - Select links and groups with Ctrl/⌘ or Shift, move them across profiles and confirm bulk deletions.

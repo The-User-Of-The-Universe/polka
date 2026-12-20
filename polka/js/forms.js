@@ -35,7 +35,7 @@ function modal(title, html, save, label = tr("save"), remove) {
   if (dialog.open && dialog.dataset.section) {
     dialog.dataset.panel = "";
     fields.scrollTop = 0;
-    if (!$("#prefBack") && !["music", "hub"].includes(dialog.dataset.section)) {
+    if (!$("#prefBack") && !["music", "hub", "help"].includes(dialog.dataset.section)) {
       const back = button(tr("back"), () => settings(dialog.dataset.section), "down");
       back.id = "prefBack";
       $("h2").before(back);
@@ -1119,7 +1119,7 @@ function newTabGuide() {
   browser.value = initial;
   browser.onchange = update;
   update();
-  if (!$("#prefBack")) actions.append(button(tr("back"), settings));
+  if (!dialog.dataset.section) actions.append(button(tr("back"), settings));
 }
 function jsonMenu() {
   const menu = document.createElement("details");
@@ -1460,6 +1460,7 @@ function settings(start = "appearance") {
   page("data", "prefData", "prefDisk", () => {
     fields.append(preferenceNode("p", tr("about")), jsonMenu(),
       button(tr("bookmarks"), startBookmarkImport));
+    if (webDav.enabled) fields.prepend(settingAction("WebDAV · Nextcloud", webDav.showSettings, "cloud"));
     if (onlineHints.extension) fields.append(button(tr("browserExport"), startBookmarkExport));
     fields.append(button(tr("download"), portable));
   });
@@ -1470,7 +1471,18 @@ function settings(start = "appearance") {
     notes.classList.add("prefUpdates");
     fields.append(notes);
   });
-  page("help", "prefHelp", "prefHelp", () => fields.append(button(tr("guide"), newTabGuide)));
+  page("help", "prefHelp", "prefHelp", newTabGuide);
+  for (const [label, glyph, url] of [
+    [tr("supportLink"), "coffee", "https://ko-fi.com/tuotu"],
+    ["GitHub", "branch", "https://github.com/The-User-Of-The-Universe/polka"],
+  ]) {
+    const link = preferenceNode("a", label, "prefExternal");
+    link.href = link.title = url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.insertAdjacentHTML("afterbegin", icon(glyph, 17));
+    nav.append(link);
+  }
   const selected = actions.get(start) ?? nav.firstElementChild;
   selected.click();
   selected.focus({ preventScroll: true });
@@ -1601,7 +1613,8 @@ if (onlineHints.extension && location.pathname === "/newtab/import.html") {
 if (onlineHints.extension && location.pathname === "/newtab/permissions.html") {
   const params=new URLSearchParams(location.search);
   const feature=params.get("feature");
-  if(feature==="music") musicRemote.setting(params);
+  if(feature==="dav" && webDav.enabled) webDav.settings();
+  else if(feature==="music") musicRemote.setting(params);
   else if(feature==="preview" || feature==="hints"){
     const preview=feature==="preview";
     if(!preview && engines.has(params.get("engine"))) $("#engine").value=params.get("engine");

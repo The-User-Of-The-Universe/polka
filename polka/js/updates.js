@@ -86,7 +86,7 @@ const updates = (() => {
       $("#updateInfo")?.remove();
       return;
     }
-    if (toggle && $("#updateInfo")?.dataset.tag !== target) {
+    if (toggle && localPanel && $("#updateInfo")?.dataset.tag !== target) {
       $("#updateInfo")?.remove();
       const info = document.createElement("div");
       info.id = "updateInfo";
@@ -112,7 +112,7 @@ const updates = (() => {
           }
         }),
       );
-      fields.prepend(info);
+      localPanel.before(info);
     }
   }
   function notesPanel(tag, all = false, expanded = false) {

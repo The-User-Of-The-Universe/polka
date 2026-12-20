@@ -65,7 +65,15 @@ async function test(engine) {
       await p.getAttribute("#updateInfo a", "href"),
       "https://github.com/The-User-Of-The-Universe/polka/releases/tag/v0.100.1",
     );
+    async function checkUpdateOrder() {
+      assert.deepEqual(
+        await p.locator(".prefUpdates :is(#checkUpdates,#autoUpdates,#notifyUpdates,output,#updateInfo,#installedNotes)")
+          .evaluateAll(nodes => nodes.map(node => node.id || node.tagName)),
+        ["checkUpdates", "autoUpdates", "notifyUpdates", "OUTPUT", "updateInfo", "installedNotes"],
+      );
+    }
     await p.waitForSelector("#updateInfo li");
+    await checkUpdateOrder();
     assert.deepEqual(await p.locator("#updateInfo li").allTextContents(), [
       "fixed",
       "<img src=x>",
@@ -314,6 +322,7 @@ async function test(engine) {
     await p.click("#pref-updates");
     await noBadge();
     await p.waitForSelector("#updateInfo li");
+    await checkUpdateOrder();
     assert.equal(
       await p.locator("#updateInfo strong").first().textContent(),
       "v" + require("../../package.json").version,
@@ -344,6 +353,46 @@ async function test(engine) {
     assert.equal(requests, 1);
     await p.reload();
     assert.equal(await p.locator("#updateNotice").count(), 0);
+    const speed = {
+      groups: [{id: 1, position: 2, title: "Second"}, {id: 0, position: 1, title: "First"}],
+      dials: [
+        {idgroup: 1, position: 1, title: "Third", url: "https://c.test", visits: 25},
+        {idgroup: 0, position: 3, title: "Other", url: "https://b.test"},
+        {idgroup: 0, position: 2, title: "First", url: "https://a.test", visits: 2, thumbnail: "unused"},
+        {idgroup: 0, position: 4, url: "https://a.test/?utm_source=duplicate"},
+        {idgroup: 0, position: 5, url: "javascript:void(0)"},
+        {idgroup: 9, position: 0, url: "https://loose.test"},
+      ],
+    };
+    async function loadJSON(data) {
+      await p.setInputFiles("#bookmarkFile", {
+        name: "speed.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(data)),
+      });
+    }
+    await p.click("#expand");
+    await p.click("#importBookmarks");
+    await loadJSON({version: 2, profiles: []});
+    await p.waitForSelector("#error:not(:empty)");
+    await loadJSON(speed);
+    await p.waitForSelector("#reviewRows b");
+    assert(await p.isChecked("#groupPerFolder"));
+    assert.equal(await p.locator("#reviewRows b").count(), 4);
+    await p.selectOption("#sourceFolder", "1");
+    assert.deepEqual(await p.locator("#reviewRows b").allTextContents(), ["First", "Other"]);
+    await p.selectOption("#sourceFolder", "0");
+    await p.selectOption("#reviewSort", "dialPopular");
+    assert.equal(await p.locator("#reviewRows b").first().textContent(), "Third");
+    await submit();
+    const added = await p.evaluate(() => current().groups.slice(-3));
+    assert.deepEqual(added.map(g => g.name), ["First","Second","Speed Dial 2"]);
+    assert.equal(added[0].links[0].sourcePath, "Speed Dial 2 / First");
+    assert(!("visits" in added[0].links[0] || "thumbnail" in added[0].links[0]));
+    await p.click("#expand");
+    await p.click("#importBookmarks");
+    await loadJSON(speed);
+    await p.waitForSelector("#sourceFolder");
+    assert(await p.isDisabled("#actions .primary"));
+    await p.click("#close");
     assert.deepEqual(errors, []);
     console.log(
       engine.name(),

@@ -1,7 +1,7 @@
 // Extension only. All resources are bundled and available offline.
 window.polkaLocale = (() => {
   const ids = ["ru", "en", "de", "fr", "it", "es", "zh-CN"];
-  const normalize = id => ids.includes(id) ? id : "en";
+  const normalize = id => resolveLanguage(id, ids);
   const cache = new Map();
   const messages = {}, changes = {};
   function read(file) {

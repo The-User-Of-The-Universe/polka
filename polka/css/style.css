@@ -170,28 +170,37 @@ canvas {
   border-left: 1px solid currentColor;
   padding-left: 12px;
 }
-/* Shift the surfaces continuously. Keep text on the contrasting side
-   of the palette instead of blending it through the background color. */
+/* Keep two readable palettes during twilight. The photo follows the sun
+   continuously, while the page and cards stay on the same side of mid-grey. */
 body.twilight {
   --on-green: white;
-  --weight: calc(var(--dusk) * 100%);
-  --base-bg: color-mix(in srgb, #10191e var(--weight), #f7f8f5);
-  --base-paper: color-mix(in srgb, #1a272e max(var(--weight), min(calc(var(--weight) * 1.075), 68%)), white);
-  --base-line: color-mix(in srgb, #304149 var(--weight), #e1e6df);
-  --base-wash: color-mix(in srgb, #28483f var(--weight), #e3efe8);
-  --contrast: min(100%, calc(var(--dusk) * 220%), calc((1 - var(--dusk)) * 300%));
-  --base-ink: color-mix(in srgb, black var(--contrast), #192e2a);
-  --base-muted: color-mix(in srgb, black var(--contrast), #62736e);
-  --base-green: color-mix(in srgb, #001711 var(--contrast), #176353);
+  --edge: clamp(0%, calc(var(--dusk) * 100% / .6), 100%);
+  --base-bg: color-mix(in srgb, #d5dcd8 var(--edge), #f7f8f5);
+  --base-paper: color-mix(in srgb, #f5f8f6 var(--edge), white);
+  --base-line: color-mix(in srgb, #becbc5 var(--edge), #e1e6df);
+  --base-wash: color-mix(in srgb, #d8e8df var(--edge), #e3efe8);
+  --base-muted: color-mix(in srgb, #43544e var(--edge), #62736e);
+  --base-green: color-mix(in srgb, #105648 var(--edge), #176353);
+  --hero-bg: color-mix(in srgb, #dce6e0 var(--edge), #edf3ed);
 }
 body.twilight.night {
   --on-green: #10191e;
-  --base-ink: color-mix(in srgb, white var(--contrast), #eff8f3);
-  --base-muted: color-mix(in srgb, white var(--contrast), #adc0ba);
-  --base-green: color-mix(in srgb, #effff9 var(--contrast), #96d8bc);
+  --edge: clamp(0%, calc((1 - var(--dusk)) * 100% / .4), 100%);
+  --base-bg: color-mix(in srgb, #27343a var(--edge), #10191e);
+  --base-paper: color-mix(in srgb, #38484f var(--edge), #1a272e);
+  --base-line: color-mix(in srgb, #52666d var(--edge), #304149);
+  --base-wash: color-mix(in srgb, #365a50 var(--edge), #28483f);
+  --base-muted: color-mix(in srgb, #c6d7d1 var(--edge), #adc0ba);
+  --base-green: color-mix(in srgb, #a1e4ca var(--edge), #96d8bc);
+  --hero-bg: color-mix(in srgb, #273e47 var(--edge), #1b3541);
 }
-.twilight #hero {
-  background: color-mix(in srgb, #1b3541 var(--weight), #edf3ed);
+.twilight #hero { background: var(--hero-bg); }
+@media (prefers-reduced-motion: no-preference) {
+  body.twilight:not(.profileFade):not(:has(.preferences[open])) {
+    transition: --page-bg .42s ease, --paper .42s ease, --bg .42s ease,
+      --line .42s ease, --wash .42s ease;
+  }
+  .twilight #hero { transition: background-color .42s ease; }
 }
 .twilight .coverPhoto {
   filter: brightness(calc(1 - var(--dusk) * .32)) saturate(calc(1 - var(--dusk) * .12));
@@ -817,6 +826,10 @@ footer {
   color: var(--muted);
   flex-wrap: wrap;
 }
+#davStatus {color:var(--green);padding:4px;max-width:100%;overflow-wrap:anywhere}
+#davInfo {overflow-wrap:anywhere}
+#davStatus[data-level="error"],#davInfo[data-level="error"] {color:var(--ink);font-weight:650}
+#davInfo + small {overflow-wrap:anywhere}
 #jsonStatus[hidden] {
   display: none;
 }
@@ -1488,11 +1501,18 @@ dialog.preferences {
 .prefRail svg {flex:none}
 .prefRail>div:first-child svg {width:33px;height:33px}
 .prefRail small {margin-top:auto;padding:20px 12px 0;color:var(--muted)}
-.prefRail :is(button,#hubSettings) {
+.prefRail :is(button,#hubSettings,.prefExternal) {
   font-size:15px;font-weight:500;color:var(--ink);width:100%;min-height:47px;
   padding:11px 14px;gap:14px;justify-content:flex-start;text-align:left;margin:3px 0;
 }
-.prefRail button svg {color:var(--muted)}
+.prefRail .prefExternal {flex:none;border-radius:10px}
+@media (min-width: 901px) and (max-height: 810px) {
+  .prefRail :is(button,#hubSettings,.prefExternal) {min-height:40px;padding-block:8px;margin-block:1px}
+  .prefRail small {padding-top:10px}
+}
+.prefRail .prefExternal::after {content:"↗";margin-left:auto;font-size:13px;color:var(--muted)}
+.prefRail :is(button,.prefExternal) svg {color:var(--muted)}
+.prefRail .prefExternal:is(:hover,:focus-visible) {background:var(--wash);color:var(--green)}
 .prefRail button:is(:hover,[aria-current]) {background:var(--wash);color:var(--green)}
 .prefRail button[aria-current] {font-weight:650}
 .prefRail button[aria-current] svg {color:inherit}
@@ -1571,7 +1591,6 @@ body:has(#updateNotice) #pref-updates:after {
 .preferences .hintSettings p {font-size:14px;margin-right:48px}
 .preferences #fields>p {background:var(--bg);padding:16px;border-radius:14px;color:var(--muted);margin:0 0 15px}
 .preferences #fields>button:not(#prefBanner),.preferences #jsonMenu {width:100%;margin:0 0 12px}
-.preferences #updateInfo {margin:0 0 16px}
 .preferences :focus-visible {outline:2px solid var(--green);outline-offset:1px}
 @media(max-width:830px){
   .preferences form {grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto auto}
@@ -1582,7 +1601,7 @@ body:has(#updateNotice) #pref-updates:after {
   .prefRail {grid-row:2;padding:6px 10px;overflow:hidden;border:none}
   .prefRail>div:first-child,.prefRail small,.prefRail :is(#pref-data,#pref-help):before {display:none}
   .prefRail>div:last-of-type {display:flex;overflow:auto;gap:6px;scrollbar-width:thin}
-  .prefRail :is(button,#hubSettings,#pref-data,#pref-help) {min-height:36px;margin:2px 0;padding:9px;gap:6px;white-space:nowrap;font-size:13px;width:auto}
+  .prefRail :is(button,#hubSettings,#pref-data,#pref-help,.prefExternal) {min-height:36px;margin:2px 0;padding:9px;gap:6px;white-space:nowrap;font-size:13px;width:auto}
   .preferences #fields {padding:14px 17px 24px}
 }
 @media(max-width:590px){
