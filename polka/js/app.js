@@ -283,16 +283,30 @@ const siteIcons = new Map([
 let iconStoragePromise;
 function iconStorage() {
   if (location.protocol !== "chrome-extension:" || !navigator.serviceWorker || !window.caches) return null;
-  return iconStoragePromise ??= (async () => {
-    if (!navigator.serviceWorker.controller) {
-      await Promise.race([
-        navigator.serviceWorker.ready,
-        new Promise(resolve => setTimeout(resolve, 1200)),
-      ]);
-      if (!navigator.serviceWorker.controller) return null;
-    }
-    return caches.open("polka-icons-v1");
-  })().catch(() => null);
+  if (!iconStoragePromise) {
+    iconStoragePromise = (async () => {
+      const worker = navigator.serviceWorker;
+      // An active worker can be ready before clients.claim() reaches this tab.
+      if (!worker.controller) {
+        await new Promise(resolve => {
+          function finish() {
+            clearTimeout(timer);
+            worker.removeEventListener("controllerchange", changed);
+            resolve();
+          }
+          function changed() { if (worker.controller) finish(); }
+          const timer = setTimeout(finish, 3500);
+          worker.addEventListener("controllerchange", changed);
+          changed();
+        });
+      }
+      return worker.controller ? caches.open("polka-icons-v1") : null;
+    })().catch(() => null).then(cache => {
+      if (!cache) iconStoragePromise = undefined;
+      return cache;
+    });
+  }
+  return iconStoragePromise;
 }
 function iconToken(id, index) {
   return id.slice(-32) + "-" + index;

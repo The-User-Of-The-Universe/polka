@@ -5,7 +5,24 @@ const fs = require("node:fs");
 const path = require("node:path");
 const os = require("node:os");
 
+// Simulate a worker that is active but has not claimed this tab yet.
+async function testClaim() {
+  const source = fs.readFileSync(path.join(__dirname, "../js/app.js"), "utf8");
+  const worker = Object.assign(new EventTarget(), { ready: Promise.resolve(), controller: null });
+  const caches = { open: async () => "opened" };
+  const storage = require("node:vm").runInNewContext(
+    source.slice(source.indexOf("let iconStoragePromise;"), source.indexOf("function iconToken(")) + "iconStorage",
+    { location: { protocol: "chrome-extension:" }, navigator: { serviceWorker: worker },
+      window: { caches }, caches, setTimeout, clearTimeout },
+  );
+  const pending = storage();
+  await new Promise(resolve => setImmediate(resolve));
+  worker.controller = {};
+  worker.dispatchEvent(new Event("controllerchange"));
+  assert.equal(await pending, "opened");
+}
 async function main() {
+  await testClaim();
   const dir = path.resolve(process.argv[2]);
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), "polka-cache-test-"));
   const calls = [];
