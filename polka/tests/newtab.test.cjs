@@ -464,6 +464,21 @@ async function testMusic(context, p) {
     await remote.hover();
     assert.equal(await opacity(), "1");
     assert.deepEqual(await control("toggle").boundingBox(), position);
+    const next = control("next");
+    const bounds = await next.boundingBox();
+    await next.hover();
+    await p.waitForFunction(() =>
+      getComputedStyle(document.querySelector('#musicRemote [data-command="next"]')).boxShadow !== "none");
+    assert.deepEqual(await next.boundingBox(), bounds);
+    assert.deepEqual(await control("toggle").boundingBox(), position);
+    if (process.env.POLKA_MUSIC_SHOT) {
+      await p.waitForTimeout(200);
+      await remote.screenshot({ path: process.env.POLKA_MUSIC_SHOT + ".hover.png" });
+    }
+    await next.evaluate(el => { el.disabled = true; });
+    await p.waitForFunction(() =>
+      getComputedStyle(document.querySelector('#musicRemote [data-command="next"] svg')).transform === "none");
+    await next.evaluate(el => { el.disabled = false; });
     await p.mouse.move(2, 2);
     await p.keyboard.press("Tab");
     await remote.locator("button").first().focus();
@@ -554,6 +569,38 @@ async function testMusic(context, p) {
       await other.waitForFunction(() => document.title === "paused");
       await remote.getByRole("button", { name: "Play", exact: true }).click();
       await other.waitForFunction(() => document.title === "playing");
+      // No DOM audio. Test both a changed label and a newly mounted icon.
+      for (const replace of [false, true, "svg", "pressed"]) {
+        await other.evaluate(replace => {
+          const root = document.querySelector(".PlayerBar_root__test");
+          root.innerHTML = '<button aria-label="Предыдущий трек" disabled>Prev</button>' +
+            '<button aria-label="Пауза">Pause</button>' +
+            '<button aria-label="Следующий трек">Next</button>';
+          const pause = root.children[1];
+          document.title = "ready";
+          pause.onclick = () => {
+            const play = replace ? document.createElement("button") : pause;
+            if (replace) pause.replaceWith(play);
+            else play.ariaLabel = "Включить";
+            play.textContent = "▶";
+            if (replace === "pressed") play.setAttribute("aria-pressed", "false");
+            if (replace === "svg") {
+              play.innerHTML = '<svg><use href="#play"></use></svg>';
+              root.replaceChildren(play);
+            }
+            play.onclick = () => { document.title = "resumed"; };
+            document.title = "paused";
+          };
+        }, replace);
+        await remote.getByRole("button", { name: "Pause", exact: true }).click();
+        await other.waitForFunction(() => document.title === "paused");
+        const play = remote.getByRole("button", { name: "Play", exact: true });
+        await play.waitFor();
+        await p.waitForTimeout(550);
+        assert(await play.isEnabled());
+        await play.click();
+        await other.waitForFunction(() => document.title === "resumed");
+      }
       await p.evaluate(async () => {
         const [tab] = await chrome.tabs.query({ url: "https://music.yandex.ru/*" });
         await chrome.scripting.executeScript({
@@ -649,6 +696,53 @@ async function testBookmarkTree() {
         await p.getAttribute(".row a", "href"),
         "https://sample.example/",
       );
+      // All browser writes here are limited to the temporary Chromium profile.
+      const root = await p.evaluate(async () => (await chrome.bookmarks.create({title:"Export fixture"})).id);
+      const tree = () => p.evaluate(async id => (await chrome.bookmarks.getSubTree(id))[0],root);
+      const openExport = async mode => {
+        await p.click("#expand");
+        await p.click("#exportBookmarks");
+        await p.click("#readBrowser");
+        await p.selectOption("#exportFolder",root);
+        await p.selectOption("#exportMode",mode);
+      };
+      const finish = async () => {
+        await p.click("#actions .primary");
+        await p.waitForSelector("#actions button:not(.primary)");
+        assert.equal(await p.textContent("#fields b"),"Bookmarks exported");
+        await p.click("#close");
+      };
+      await openExport("keep");
+      await finish();
+      const profile = (await tree()).children[0];
+      assert.equal(profile.children[0].title,"Test folder");
+      const saved = profile.children[0].children[0];
+      assert.equal(saved.url,"https://sample.example/");
+      await p.evaluate(async id=>chrome.bookmarks.update(id,{title:"Existing"}),saved.id);
+      await openExport("keep");
+      assert(await p.isDisabled("#actions .primary"));
+      await p.click("#close");
+      assert.equal((await tree()).children[0].children[0].children[0].title,"Existing");
+      await openExport("update");
+      await finish();
+      assert.equal((await tree()).children[0].children[0].children[0].title,"Sample");
+      await openExport("clear");
+      await p.click("#actions .primary");
+      await p.click("#actions button:first-child");
+      assert.equal((await tree()).children[0].id,profile.id);
+      await p.click("#actions .primary");
+      await finish();
+      const replaced = (await tree()).children;
+      assert.equal(replaced.length,1);
+      assert.notEqual(replaced[0].id,profile.id);
+      await openExport("clear");
+      await p.click("#actions .primary");
+      await p.evaluate(async id=>chrome.bookmarks.create({parentId:id,title:"Changed"}),root);
+      await p.click("#actions .primary");
+      await p.waitForSelector("#fields .danger");
+      assert.equal((await tree()).children.length,2);
+      await p.click("#close");
+      console.log("Bookmark export, keep, update, replace, concurrent change PASS");
       await p.click(".removeLink");
       await p.click("#actions .primary");
       assert.equal(await p.locator(".row").count(), 0);

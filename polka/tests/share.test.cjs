@@ -23,6 +23,9 @@ async function test(engine, context, hosted) {
     if (hosted && route.request().isNavigationRequest()) {
       return route.fulfill({ path: source });
     }
+    const file = new URL(route.request().url()).pathname.slice(1);
+    if (hosted && ["js/polka.js", "css/style.css", "icons/32.png"].includes(file))
+      return route.fulfill({ path: path.join(path.dirname(source), file) });
     network.push(route.request().url());
     return route.abort();
   });

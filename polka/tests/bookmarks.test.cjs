@@ -14,7 +14,7 @@ async function test(engine) {
     p.setDefaultTimeout(5000);
     const errors = [];
     p.on("pageerror", (e) => errors.push(e.message));
-    let checks = 0, requests = 0;
+    let checks = 0, requests = 0, latest = "v0.100.1";
     await p.route(/^https?:/, (r) => {
       if (
         r.request().url() ===
@@ -22,7 +22,7 @@ async function test(engine) {
       ) {
         checks++;
         return r.fulfill({
-          json: { tag_name: "v0.100.1" },
+          json: { tag_name: latest },
           headers: { "access-control-allow-origin": "*" },
         });
       }
@@ -282,21 +282,37 @@ async function test(engine) {
       (await p.getAttribute(".row a", "title")).split("\n")[1],
       "Folder / Nested",
     );
-    // Offline upgrade from a build that already tracks the installed version.
-    await p.evaluate(() => {
-      localStorage.setItem(
-        key + ".updates",
-        JSON.stringify({ enabled: false }),
-      );
-      localStorage.setItem(
-        key + ".updates.history",
-        JSON.stringify({ build: "0.1.31" }),
-      );
-    });
+    // An upgrade can leave unread notes and a cached tag equal to the new build.
+    const installedTag = "v" + require("../../package.json").version;
+    await p.evaluate((tag) => {
+      localStorage.setItem(key + ".updates", JSON.stringify({
+        enabled: true, time: Date.now(), tag,
+      }));
+      localStorage.setItem(key + ".updates.history", JSON.stringify({ build: "0.1.31" }));
+    }, installedTag);
     await p.reload();
-    await p.waitForSelector("#updateNotice");
+    const noBadge = async () => {
+      assert.equal(await p.locator("#updateNotice").count(), 0);
+      assert.equal(await p.getAttribute("#settings", "data-update"), null);
+      assert.equal(await p.getAttribute("#settings", "title"), "Settings");
+      assert.equal(await p.locator("#pref-updates").evaluate(el =>
+        getComputedStyle(el, "::after").content
+      ), "none");
+    };
     await p.click("#settings");
     await p.click("#pref-updates");
+    await noBadge();
+    await p.click("#checkUpdates");
+    await p.waitForSelector("#updateNotice");
+    latest = installedTag;
+    await p.click("#checkUpdates");
+    await p.waitForSelector("#updateNotice", { state: "detached" });
+    await noBadge();
+    await p.uncheck("#autoUpdates");
+    await p.reload();
+    await p.click("#settings");
+    await p.click("#pref-updates");
+    await noBadge();
     await p.waitForSelector("#updateInfo li");
     assert.equal(
       await p.locator("#updateInfo strong").first().textContent(),

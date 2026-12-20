@@ -152,18 +152,42 @@ const linkPreviews = (() => {
     });
   }
   function metadata(html, url) {
-    const template = document.createElement("template");
-    template.innerHTML = html;
-    const root = template.content;
-    const meta = new Map();
-    for (const el of root.querySelectorAll("meta[content]")) {
-      const name =
-        (el.getAttribute("property") || el.getAttribute("name") || "")
-          .toLowerCase();
-      if (!meta.get(name)) meta.set(name, el.content.trim());
+    // Parse strings only. Even a detached template can trigger extension CSP
+    // diagnostics when a fetched page includes inline event attributes.
+    const decoder = document.createElement("textarea");
+    function decode(text) {
+      decoder.innerHTML = text.replaceAll("<", "&lt;");
+      return decoder.value.trim();
     }
-    const title = meta.get("og:title") || meta.get("twitter:title") ||
-      root.querySelector("title")?.textContent || "";
+    const meta = new Map();
+    let fallback = "";
+    const tags = /<!--[\s\S]*?-->|<(script|style|title|meta|body|\/head)\b(?:[^"'<>]|"[^"]*"|'[^']*')*>/gi;
+    let tag;
+    while ((tag = tags.exec(html))) {
+      if (!tag[1]) continue;
+      const kind = tag[1].toLowerCase();
+      if (kind === "body" || kind === "/head") break;
+      if (kind !== "meta") {
+        const end = new RegExp("</" + kind + "\\s*>", "ig");
+        end.lastIndex = tags.lastIndex;
+        const close = end.exec(html);
+        if (!close) break;
+        if (kind === "title" && !fallback) fallback = decode(html.slice(tags.lastIndex, close.index));
+        tags.lastIndex = end.lastIndex;
+        continue;
+      }
+      const attrs = new Map();
+      const attribute = /([^\s"'=<>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'<>]+)))?/g;
+      for (const [, key, quoted, single, bare] of tag[0].matchAll(attribute)) {
+        const id = key.toLowerCase();
+        if (["property", "name", "content"].includes(id) && !attrs.has(id)) {
+          attrs.set(id, decode(quoted ?? single ?? bare ?? ""));
+        }
+      }
+      const name = (attrs.get("property") || attrs.get("name") || "").toLowerCase();
+      if (name && attrs.has("content") && !meta.get(name)) meta.set(name, attrs.get("content"));
+    }
+    const title = meta.get("og:title") || meta.get("twitter:title") || fallback;
     const description = meta.get("og:description") ||
       meta.get("twitter:description") || meta.get("description") || "";
     const src = meta.get("og:image:secure_url") || meta.get("og:image") ||

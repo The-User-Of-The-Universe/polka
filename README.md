@@ -63,6 +63,20 @@ Choose **Add ▾ → Import bookmarks**. In the extension, allow bookmark access
 - Duplicate checks ignore tracking tags and query parameter order. Among new duplicates Polka keeps the most recently opened copy when known.
 - Hover over an imported bookmark or edit it to see its original folder. Deleting it in Polka leaves the browser bookmark intact.
 
+### Move or delete several items
+
+Click a link or group icon to toggle selection. Ctrl-click (⌘-click on macOS) selects individual links or group headings. Shift-click extends a range of visible items. Drag the selection to another group or profile, or use **Move** to choose a profile and group. Press Esc to clear the selection. Removing a group also removes links hidden by a filter.
+
+### Export to browser bookmarks
+
+In the Chrome or Edge extension, choose **Add ▾ → Export to browser bookmarks**. Allow access and select a destination folder. Each profile becomes a folder containing a subfolder for each bookmark group. The export includes all saved link names and URLs, including hidden addresses. It skips plugin blocks.
+
+- **Merge, keep existing bookmarks** is the default. URLs are compared within each matching group folder.
+- **Merge, update titles by URL** replaces the browser title with the Polka title for matching URLs.
+- **Replace all folder contents** requires a second confirmation. It deletes every old bookmark and subfolder in the chosen folder, including unrelated items. Use a dedicated folder and back up your bookmarks first.
+
+This is a one-time export. Your browser may sync the changes to other devices.
+
 ## Search
 
 | Key | Action |

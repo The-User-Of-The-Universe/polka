@@ -5,6 +5,7 @@ async function openQuickSave() {
   const tabRequest = chrome.tabs.query({ active: true, currentWindow: true })
     .catch(() => []);
   await jsonSync.ready();
+  await window.polkaLocale?.load(state.language);
   setLanguage(state.language);
   const [tab] = await tabRequest;
   let url;
@@ -22,7 +23,7 @@ async function openQuickSave() {
   const host = new URL(url).hostname;
   modal(
     tr("savePage"),
-    '<div class="pageAddress"></div>' + nameField() +
+    '<div class="pageAddress"></div>' + nameField(undefined, "nameStatus") +
       "<label>" + tr("profile") +
       '<select id="quickProfile"></select></label>' +
       "<label>" + tr("group") + '<select id="quickGroup"></select></label>' +

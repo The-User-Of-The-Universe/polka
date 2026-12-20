@@ -43,13 +43,58 @@ async function run(engine) {
     assert.equal(await p.textContent("h1"), messages.morning[1]);
     assert(await p.isHidden("#clock"));
     await open();
+    await p.fill("#greetingName", " Alex ");
+    await save();
+    assert.equal(await p.textContent("h1"), "Good morning, Alex.");
+    await p.reload();
+    assert.equal(await p.textContent("h1"), "Good morning, Alex.");
+    await open();
+    await p.fill("#greetingName", "");
     await p.check("#showTime");
     await p.fill("#dateSize", "125");
     await p.fill("#clockSize", "200");
     await p.check("#sunlight");
-    await save();
-    assert(await p.isVisible("#office"));
-    await p.selectOption("#office", "Zürich");
+    // Changing the number of suggestions must not recenter the dialog.
+    for (const width of [737, 375]) {
+      await p.setViewportSize({ width, height: 812 });
+      const positions = () => p.evaluate(() =>
+        ["#latitudeRange", "#coordinates", "#actions .primary"].map(
+          selector => document.querySelector(selector).getBoundingClientRect().top
+        )
+      );
+      const initial = await positions();
+      for (const [latitude, count] of [["-56", 1], ["-7.7", 4], ["89", 0]]) {
+        await p.fill("#latitudeRange", latitude);
+        assert.equal(await p.locator("#latitudeCities button").count(), count);
+        assert.deepEqual(await positions(), initial);
+      }
+    }
+    for (const [lat, code, area] of [["21.3", "OC", "Oceania"], ["55", "AS", "Asia"], ["-56", "SA", "South America"]]) {
+      await p.fill("#latitudeRange", lat);
+      const first = p.locator("#latitudeCities button").first();
+      assert((await first.innerText()).includes(code + " · "));
+      assert((await first.getAttribute("title")).includes(area));
+    }
+    await p.fill("#latitudeRange", "-34");
+    assert.equal(await p.inputValue("#lat"), "-34");
+    assert.match(await p.innerText("#latitudeCities"), /Sydney/);
+    assert(await p.locator("#latitudeCities button").count() <= 4);
+    await p.fill("#latitudeRange", "0");
+    assert.match(await p.innerText("#latitudeCities"), /Quito/);
+    await p.fill("#latitudeRange", "89");
+    assert.equal(await p.locator("#latitudeCities button").count(), 0);
+    await p.fill("#citySearch", "zzzzz");
+    assert.equal(await p.locator("#latitudeCities button").count(), 0);
+    await p.fill("#citySearch", "Zürich");
+    await p.press("#citySearch", "Enter");
+    assert.equal(await p.inputValue("#citySearch"), "");
+    assert.equal(await p.inputValue("#lat"), "47.38");
+    assert.equal(await p.inputValue("#lon"), "8.54");
+    await p.fill("#latitudeRange", "47.4");
+    assert.equal(await p.locator('[data-country="CH"]').count(), 1);
+    await p.click('#latitudeCities [data-country="CH"]');
+    assert.equal(await p.inputValue("#lat"), "47.38");
+    assert.equal(await p.inputValue("#lon"), "8.54");
     await save();
     await p.reload();
     assert.equal(await p.textContent("#clock"), "08:12");
@@ -72,7 +117,10 @@ async function run(engine) {
     await p.click('[data-theme="solar"]');
     assert(await p.isChecked("#sunlight"));
     await p.fill("#greeting", "Hello <private-banner>");
-    await p.selectOption("#office", "custom");
+    assert.equal(await p.inputValue("#lat"), "47.38");
+    await p.fill("#latitudeRange", "55.7");
+    assert.equal(await p.inputValue("#lon"), "8.54");
+    assert.match(await p.innerText("#latitudeCities"), /Moscow/);
     await p.fill("#lat", "91");
     await p.fill("#lon", "12.3456789");
     await save();
@@ -90,12 +138,13 @@ async function run(engine) {
     assert.equal(await p.textContent("h1"), "Hello <private-banner>");
     await time("2026-12-21T12:00:00Z");
     assert.equal(await dim(), 1);
-    const exported = await p.evaluate(() => {
+    await require("./export-folder.cjs")(p, "dist");
+    const exported = await p.evaluate(async () => {
       let html;
       const old = download;
       try {
         download = (_, __, data) => html = data;
-        portable();
+        await portable();
         return [html, JSON.stringify(state)];
       } finally {
         download = old;
@@ -121,6 +170,15 @@ async function run(engine) {
     await p.click("#settings");
     await p.fill("#profileHue", "115");
     await p.fill("#profileSaturation", "0");
+    const palette = () => p.evaluate(() => {
+      const style = getComputedStyle(document.body);
+      return [style.backgroundColor, style.color, style.getPropertyValue("--green"), style.getPropertyValue("--paper")];
+    });
+    const before = await palette();
+    await p.fill("#backgroundSaturation", "375");
+    const after = await palette();
+    assert.notEqual(after[0], before[0]);
+    assert.deepEqual(after.slice(1), before.slice(1));
     assert.equal(await p.isChecked("#tintCover"), false);
     assert.equal(await p.evaluate(() => $("#scene").style.filter), "none");
     await p.check("#tintCover");
@@ -136,14 +194,28 @@ async function run(engine) {
     assert.equal(await p.evaluate(() => $("#scene").style.filter), "none");
     await p.click("#settings");
     assert.equal(await p.inputValue("#profileHue"), "0");
+    assert.equal(await p.inputValue("#backgroundSaturation"), "100");
     assert.equal(await p.inputValue("#profileSaturation"), "100");
     await p.click("#close");
     await p.evaluate(() => switchProfile(0));
     await p.click("#settings");
     assert.equal(await p.inputValue("#profileHue"), "115");
+    assert.equal(await p.inputValue("#backgroundSaturation"), "375");
     await p.click("#resetColors");
+    assert.equal(await p.inputValue("#backgroundSaturation"), "100");
     assert.equal(await p.isChecked("#tintCover"), false);
     assert.equal(await p.inputValue("#profileSaturation"), "100");
+    await p.click("#close");
+    await p.evaluate(() => localStorage.setItem(key + ".banner",
+      JSON.stringify({ enabled: true, city: "Lugano" })));
+    await p.reload();
+    await open();
+    assert.equal(await p.inputValue("#lat"), "46");
+    assert.equal(await p.inputValue("#lon"), "8.95");
+    await save();
+    await p.reload();
+    await open();
+    assert.equal(await p.inputValue("#lon"), "8.95");
     assert.deepEqual(errors, []);
     console.log(engine.name(), "banner PASS");
   } finally {

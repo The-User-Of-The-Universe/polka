@@ -104,6 +104,6 @@ function bookmarkReview() {
   return {
     reset,
     selected: () =>
-      entries.filter((item) => item.selected).map((item) => item.link),
+      entries.filter((item) => item.selected),
   };
 }

@@ -12,7 +12,7 @@ body {
   --base-line: #e1e6df;
   --base-green: #176353;
   --base-wash: #e3efe8;
-  background: var(--bg);
+  background: var(--page-bg);
   color: var(--ink);
   margin: 0;
 }
@@ -114,7 +114,7 @@ svg {
   color: #ffcd7a;
 }
 #themeMenu .selected::after {
-  content: "âœ“";
+  content: "\2713";
   margin-left: auto;
 }
 .themePicker {
@@ -294,7 +294,7 @@ kbd {
   background: var(--bg);
 }
 nav {
-  margin: 27px 0 21px;
+  margin: 27px 0 12px;
   gap: 6px;
 }
 nav button {
@@ -318,63 +318,115 @@ main:not(:has(#hub:not([hidden]))) > nav {
   fill: currentColor;
 }
 .profiles {
-  display: flex;
-  flex: 1;
-  min-width: 0;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin-left: 6px;
-  padding-left: 12px;
-  border-left: 1px solid var(--line);
+  display:flex;
+  flex:1;
+  min-width:0;
+  --tip:6px;
+  overflow-x:auto;
+  overflow-y:hidden;
+  scrollbar-width:none;
+  margin-left:6px;
+  padding:0 4px 0 12px;
+  border-left:1px solid var(--line);
 }
 .profiles > div {
-  display: flex;
-  align-items: center;
-  min-width: 0;
-  max-width: 100%;
-  border-bottom: 2px solid transparent;
-}
-.profiles:has(> .dragging) > div:not(.dragging) {
-  position: relative;
-}
-.profiles:has(> .dragging) > div:not(.dragging)::before {
-  content: "";
-  position: absolute;
-  inset: 0 -2px;
-  z-index: 1;
-}
-.profiles > :is(.insertBefore, .insertAfter)::after {
-  content: "";
-  position: absolute;
-  pointer-events: none;
-  inset-block: 2px;
-  width: 3px;
-  border-radius: 3px;
-  background: var(--green);
-}
-.profiles > .insertBefore::after { left: -3.5px; }
-.profiles > .insertAfter::after { right: -3.5px; }
-.profiles .active {
-  border-color: var(--green);
-}
-.profiles .active button {
-  color: var(--green);
+  display:flex;
+  align-items:center;
+  position:relative;
+  min-width:0;
+  max-width:100%;
+  flex:none;
+  margin-right:calc(2px - var(--tip));
+  pointer-events:none;
 }
 .profiles [role="tab"] {
-  display: block;
-  max-width: 190px;
-  padding-inline: 12px;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  overflow: hidden;
+  --tab-color:var(--green);
+  display:block;
+  pointer-events:auto;
+  font-size:calc(14px * var(--profile-scale, 1));
+  max-width:210px;
+  padding:10px 17px;
+  white-space:nowrap;
+  text-overflow:ellipsis;
+  overflow:hidden;
+  border-radius:0;
+  position:relative;
+  isolation:isolate;
+  background:none;
+  clip-path:polygon(0 0,100% 0,100% 100%,0 100%,var(--tip) 50%);
+  color:color-mix(in srgb,var(--tab-color) 76%,var(--ink));
+  --ribbon:color-mix(in srgb,var(--tab-color) 16%,var(--paper));
 }
-#activeName {
-  padding-right: 4px;
-  font-weight: 650;
+.profiles [role="tab"]::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  background:var(--ribbon);
+  pointer-events:none;
+  clip-path:polygon(0 0,calc(100% - var(--tip)) 0,100% 50%,calc(100% - var(--tip)) 100%,0 100%,var(--tip) 50%);
+}
+.profiles .ownTone {
+  --tab-color:hsl(calc(168 + var(--tab-hue)) calc(60% * var(--tab-chroma)) 27%);
+}
+.night .profiles .ownTone {
+  --tab-color:hsl(calc(168 + var(--tab-hue)) calc(52% * var(--tab-chroma)) 74%);
+}
+@supports (color:oklch(from red l c h)) {
+  body .profiles .ownTone,body.night .profiles .ownTone {
+    --tab-color:oklch(from var(--base-green) l calc(c * var(--tab-chroma)) calc(var(--accent-origin) + var(--tab-hue)));
+  }
+}
+.profiles [role="tab"]:is(:hover,:focus-visible) {
+  --ribbon:color-mix(in srgb,var(--tab-color) 27%,var(--paper));
+}
+.profiles #activeName {
+  color:var(--on-green,var(--paper));
+  --ribbon:var(--green);
+  padding-inline:25px 33px;
+  font-weight:650;
+}
+.profiles [role="tab"]:focus-visible {
+  outline:none;
+  text-decoration:underline;
+  text-underline-offset:4px;
 }
 .profiles .editProfile {
-  padding: 8px;
-  opacity: 0.7;
+  position:absolute;
+  pointer-events:auto;
+  right:6px;
+  color:var(--on-green,var(--paper));
+  padding:6px;
+  opacity:.9;
+}
+.profiles .editProfile:hover {background:rgb(128 128 128 / 24%)}
+.profiles:has(> .dragging) > div:not(.dragging)::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  pointer-events:auto;
+  z-index:1;
+}
+.profiles > :is(.insertBefore,.insertAfter)::after {
+  content:"";
+  position:absolute;
+  pointer-events:none;
+  inset-block:0;
+  width:calc(var(--tip) + 3px);
+  z-index:2;
+  background:var(--green);
+  clip-path:polygon(0 0,3px 0,100% 50%,3px 100%,0 100%,var(--tip) 50%);
+}
+.profiles > .insertBefore::after {left:-3px}
+.profiles > .insertAfter::after {right:-3px}
+@media (hover:hover) and (pointer:fine) {
+  .profiles .active:not(:hover):not(:has(:focus-visible)) .editProfile {
+    opacity:0;
+    pointer-events:none;
+  }
+  @media (prefers-reduced-motion:no-preference) {
+    .profiles .editProfile {transition:opacity .14s ease}
+  }
 }
 .editProfile svg {
   width: 15px;
@@ -431,10 +483,11 @@ nav > button {
   padding: 11px;
 }
 #groups {
-  --row-height: 4.2rem;
+  --row-height: max(3.6rem, calc(4.2rem * var(--bookmark-scale, 1)));
   display: grid;
   grid-template-columns: repeat(min(var(--columns, 3), var(--capacity, 6)), minmax(0, 1fr));
-  gap: 20px;
+  --group-gap: 12px;
+  gap: var(--group-gap);
   align-items: start;
 }
 [draggable="true"] {
@@ -444,6 +497,42 @@ nav > button {
 .row[draggable] .badge {
   cursor: grab;
 }
+#groups > .groupSelected {
+  outline:2px solid var(--green);
+  outline-offset:-1px;
+}
+.top > .glyph[role=button] {position:relative;cursor:pointer}
+.top > .glyph[role=button]:focus-visible {outline:2px solid var(--green);outline-offset:2px}
+.row.linkSelected {background:var(--wash);box-shadow:inset 0 0 0 1px var(--green)}
+.row .badge {position:relative}
+.linkSelected .badge::after,.groupSelected .top > .glyph::after {
+  content:"✓";position:absolute;right:-5px;bottom:-4px;
+  width:17px;height:17px;border-radius:50%;
+  font:700 12px/17px system-ui;text-align:center;
+  color:var(--on-green,var(--paper));background:var(--green);
+  box-shadow:0 0 0 2px var(--paper);
+}
+#exportSummary {display:block;color:var(--muted);font-size:14px}
+#fields:has(#exportFolder) select {width:100%}
+#fields progress {width:100%;accent-color:var(--green)}
+body:has(#groupActions) main {padding-bottom:96px}
+#groupActions {
+  position:fixed;bottom:max(20px,env(safe-area-inset-bottom));left:50%;
+  transform:translateX(-50%);z-index:24;display:flex;align-items:center;
+  gap:5px;max-width:96vw;width:max-content;padding:7px;
+  border:1px solid var(--line);border-radius:17px;background:var(--paper);
+  box-shadow:0 6px 32px #142c2530;
+}
+#groupActions b {padding:0 14px;font-size:14px}
+#groupActions button {color:var(--green);white-space:nowrap}
+#groupActions button:hover {background:var(--wash)}
+#groupActions .danger {color:#bc413b}
+.night #groupActions .danger {color:#ffaaa4}
+#groupActions button:last-child {color:var(--muted)}
+@media(max-width:520px) {
+  #groupActions button {font-size:0;gap:0}
+  #groupActions b {padding:0 6px}
+}
 /* Extend group drop areas to the middle of the grid gap. */
 #groups:has(> article.dragging) > article:not(.dragging) {
   position: relative;
@@ -451,7 +540,7 @@ nav > button {
 #groups:has(> article.dragging) > article:not(.dragging)::before {
   content: "";
   position: absolute;
-  inset: -11px;
+  inset: calc(-1px - var(--group-gap) / 2);
   z-index: 1;
 }
 article:is(.insertBefore, .insertAfter)::after {
@@ -464,23 +553,20 @@ article:is(.insertBefore, .insertAfter)::after {
   inset-block: 0;
   width: 3px;
 }
-article.insertBefore::after { left: -12px; }
-article.insertAfter::after { right: -12px; }
+article.insertBefore::after { left: calc(-2px - var(--group-gap) / 2); }
+article.insertAfter::after { right: calc(-2px - var(--group-gap) / 2); }
 article.stackedInsert::after {
   inset: auto 0;
   width: auto;
   height: 3px;
 }
-article.stackedInsert.insertBefore::after { top: -12px; }
-article.stackedInsert.insertAfter::after { bottom: -12px; }
+article.stackedInsert.insertBefore::after { top: calc(-2px - var(--group-gap) / 2); }
+article.stackedInsert.insertAfter::after { bottom: calc(-2px - var(--group-gap) / 2); }
 .row.insertBefore {
   box-shadow: 0 -2px var(--green);
 }
 .row.insertAfter {
   box-shadow: 0 2px var(--green);
-}
-.position[hidden] {
-  display: none;
 }
 .dragging {
   opacity: 0.48;
@@ -492,26 +578,10 @@ article.stackedInsert.insertAfter::after { bottom: -12px; }
   background: var(--wash);
   border-radius: 10px;
 }
-.position {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 14px;
-}
-.position span {
-  margin-right: auto;
-}
-.position button {
-  color: var(--green);
-  padding: 9px;
-}
-.position button:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
 article {
   border-radius: 19px;
   background: var(--paper);
+  background: color-mix(in srgb, var(--paper) var(--group-alpha, 100%), transparent);
   box-shadow: 0 3px 8px #1f362b04;
   border: 1px solid var(--line);
   padding: 9px 13px;
@@ -522,7 +592,7 @@ article {
   padding: 9px 0 15px;
   border-bottom: 1px solid var(--line);
 }
-.top span, .badge {
+.top > span, .badge {
   display: grid;
   place-items: center;
   border-radius: 10px;
@@ -532,11 +602,11 @@ article {
   color: var(--green);
   flex-shrink: 0;
 }
-.top span, .badge {
+.top > span, .badge {
   color: var(--accent);
   background: color-mix(in srgb, var(--accent) 10%, transparent);
 }
-.night .top span, .night .badge {
+.night .top > span, .night .badge {
   color: color-mix(in srgb, var(--accent) 46%, white);
   background: color-mix(in srgb, var(--accent) 23%, var(--paper));
 }
@@ -550,7 +620,7 @@ h3 {
   overflow-wrap: anywhere;
   min-width: 0;
 }
-small {
+small, .statusPill {
   font-size: 12px;
   font-weight: 500;
   background: var(--bg);
@@ -573,6 +643,13 @@ small {
   scrollbar-width: thin;
   scrollbar-color: var(--muted) transparent;
 }
+.top h3 {font-size: calc(18px * var(--group-scale, 1))}
+.top h3:has(.titlePair), .row > a > b:has(.titlePair) {flex:1;min-width:0}
+.titlePair {display:flex;align-items:center;justify-content:space-between;gap:8px}
+.statusPill {flex:none;max-width:55%;letter-spacing:normal;font-variant-numeric:tabular-nums;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.row .titlePair > span:first-child {overflow:hidden;text-overflow:ellipsis}
+.row > a > b {font-size: calc(1rem * var(--bookmark-scale, 1))}
+.row > a > b > em {font-size: calc(12.5px * var(--bookmark-scale, 1))}
 .row > a {
   height: 100%;
   padding-block: 0;
@@ -678,6 +755,22 @@ em {
   height: 33px;
   border-radius: 9px;
 }
+.glyph {
+  font: 18px/1 "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;
+}
+#glyphs {display:grid;grid-template-columns:repeat(auto-fit,minmax(32px,1fr));gap:4px;margin:10px 0}
+#fields #glyphs button {padding:4px;min-height:34px;border-radius:8px}
+#fields #glyphs button[value=""] {grid-column:1/-1}
+.iconCategory {display:flex;align-items:center;gap:10px;margin-top:8px}
+#fields .iconCategory select {margin:0;min-width:0;flex:1}
+.iconCategory .glyph {display:grid;place-items:center;width:42px;height:42px;background:var(--wash);color:var(--green);border-radius:11px;font-size:22px}
+.groupIcons .iconCategory,.groupIcons #glyphs {margin-block-start:0}
+.groupIcons #glyphs {margin:8px 0 0}
+@media (min-width:390px) {
+  .groupIcons #glyphs {grid-template-columns:repeat(8,minmax(0,1fr))}
+}
+.top .glyph {font-size:21px}
+#fields #glyphs button[aria-pressed="true"] {background:var(--wash);border-color:var(--green);color:var(--green)}
 .badge > * {
   grid-area: 1/1;
 }
@@ -696,16 +789,24 @@ em {
   padding: 7px;
   opacity: 0.65;
 }
-.row .edit, .row .removeLink {
-  opacity: 0;
+.row .on {color:#e8a229;opacity:1}
+/* Share the right edge with the actions without changing the row height. */
+@media (hover:hover) and (pointer:fine) and (not (any-pointer:coarse)) {
+  .row {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) repeat(3,32px);
+  }
+  .row > a {grid-area:1 / 1 / 2 / -1;padding-right:7px}
+  .row > button, .row > button.on {grid-row:1;opacity:0}
+  .row > .edit {grid-column:2}
+  .row > .removeLink {grid-column:3}
+  .row > button:last-child {grid-column:4}
+  .row:is(:hover,:focus-within) > a {grid-column-end:2;padding-right:0}
+  .row:is(:hover,:focus-within) .statusPill {
+    position:absolute;clip-path:inset(50%);width:1px;height:1px;padding:0;
+  }
 }
-.row:hover button, .row:focus-within button {
-  opacity: 1;
-}
-.row .on {
-  color: #e8a229;
-  opacity: 1;
-}
+.row:is(:hover,:focus-within) > button {opacity:1}
 .on svg {
   fill: currentColor;
 }
@@ -841,9 +942,6 @@ h2 {
     padding-inline: 7px;
     font-size: 13px;
   }
-  .position {
-    flex-wrap: wrap;
-  }
 }
 #fields:has(#guideBrowser) {
   grid-template-columns: minmax(0, 1fr);
@@ -947,11 +1045,6 @@ h2 {
     right: -110px;
   }
 }
-@media (hover: none) {
-  .row .edit, .row .removeLink {
-    opacity: 0.7;
-  }
-}
 @media (max-width: 690px) {
   #groups {
     grid-template-columns: 100%;
@@ -973,7 +1066,7 @@ h2 {
   }
   nav {
     gap: 0;
-    margin: 16px 0;
+    margin: 16px 0 12px;
   }
   nav button {
     font-size: 12px;
@@ -1033,7 +1126,7 @@ h2 {
     display: none;
   }
 }
-dialog:has(#bookmarkReview:not([hidden])) {
+dialog:not(.preferences):has(#bookmarkReview:not([hidden])) {
   width: min(740px, 96vw);
   max-height: 94vh;
 }
@@ -1077,7 +1170,7 @@ dialog:has(#bookmarkReview:not([hidden])) {
 @media (max-width: 610px) {
   #reviewRows label { grid-template-columns: auto minmax(0, 1fr); gap: 4px 8px; }
   .reviewStats { grid-column: 2; text-align: left; }
-  dialog:has(#bookmarkReview) { padding: 14px; }
+  dialog:not(.preferences):has(#bookmarkReview) { padding: 14px; }
   #reviewRows { max-height: 32vh; }
 }
 #jsonMenu {
@@ -1123,7 +1216,7 @@ summary {
   position:absolute; inset:0; z-index:-1; pointer-events:none;
   border-radius:inherit; overflow:hidden;
 }
-dialog:has(.coverGallery) { width:min(860px, 94vw); max-height:90vh; }
+dialog:not(.preferences):has(.coverGallery) { width:min(860px, 94vw); max-height:90vh; }
 .coverGallery {
   display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px;
 }
@@ -1137,14 +1230,14 @@ dialog:has(.coverGallery) { width:min(860px, 94vw); max-height:90vh; }
   background:var(--wash); border-color:var(--green); color:var(--green);
 }
 .coverGallery [aria-pressed="true"]::after {
-  content:"âœ“"; position:absolute; top:9px; right:9px;
+  content:"\2713"; position:absolute; top:9px; right:9px;
   width:22px; line-height:22px; border-radius:50%; font-weight:bold;
   background:var(--green); color:var(--paper);
 }
 @media(max-width:755px){.coverGallery {grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:565px){
   .coverGallery {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-  dialog:has(.coverGallery) {padding:16px}
+  dialog:not(.preferences):has(.coverGallery) {padding:16px}
 }
 /* Overlap the cover at rest, then stick within main instead of the banner. */
 .searchDock {
@@ -1279,14 +1372,35 @@ main:has(#musicRemote) .searchDock .search {pointer-events:auto}
     outline:none;
     position:relative;
   }
-  #musicRemote:not(:hover):not(:has(:focus-visible)) div:last-child button::before {
+  /* Fixed transport centres keep the glass and the hit targets aligned. */
+  #musicRemote div:last-child {
+    position:relative;
+    gap:3px;
+  }
+  #musicRemote div:last-child button {
+    flex:0 0 34px;
+    padding-inline:0;
+    margin-inline:0;
+  }
+  #musicRemote input {flex:1;min-width:0}
+  #musicRemote div:last-child::before {
     content:"";
     position:absolute;
-    inset:-6px;
     pointer-events:none;
-    backdrop-filter:blur(4px);
-    mask-image:radial-gradient(ellipse,black 28%,transparent 72%);
+    width:186px;
+    height:42px;
+    left:-2px;
+    top:50%;
+    transform:translateY(-50%);
+    border-radius:21px;
+    clip-path:path("M0 21 C0 11 8 3 19 3 C27 3 30 10 37.5 10 S48 3 56 3 C64 3 67 10 74.5 10 S84 0 93 0 C102 0 104 10 111.5 10 S122 3 130 3 C138 3 141 10 148.5 10 S159 3 167 3 C178 3 186 11 186 21 C186 31 178 39 167 39 C159 39 156 32 148.5 32 S138 39 130 39 C122 39 119 32 111.5 32 S102 42 93 42 C84 42 82 32 74.5 32 S64 39 56 39 C48 39 45 32 37.5 32 S27 39 19 39 C8 39 0 31 0 21Z");
+    -webkit-backdrop-filter:blur(8px) saturate(120%);
+    backdrop-filter:blur(8px) saturate(120%);
+    background:linear-gradient(180deg,rgba(255,255,255,.20),rgba(255,255,255,.03) 34%,rgba(8,30,32,.10)),rgba(12,38,41,.22);
+    opacity:0;
+    transition:opacity .16s ease;
   }
+  #musicRemote:not(:hover):not(:has(:focus-visible)) div:last-child::before {opacity:1}
   #musicRemote:not(:hover):not(:has(:focus-visible)) div:last-child button svg {
     position:relative;
     filter:drop-shadow(0 1px 2px #061a20) drop-shadow(0 0 1px #061a20);
@@ -1296,6 +1410,28 @@ main:has(#musicRemote) .searchDock .search {pointer-events:auto}
   }
   #musicRemote:not(:hover):not(:has(:focus-visible)) button svg {stroke-width:2.4}
 }
+/* Animate the glyph inside a stationary hit area. */
+#musicRemote button:disabled:not([aria-pressed=true]):not([data-command=toggle]) {background:none}
+#musicRemote button:enabled:focus-visible {outline:2px solid var(--green);outline-offset:2px}
+@media (hover:hover) and (pointer:fine) {
+  #musicRemote button:enabled:hover {
+    background:color-mix(in srgb,var(--paper) 80%,var(--green));
+    color:var(--green);
+    box-shadow:0 2px 7px rgb(10 34 30 / 14%);
+  }
+  #musicRemote button[data-command=toggle]:enabled:hover {
+    background:var(--green);
+    color:var(--paper);
+    box-shadow:0 0 0 4px color-mix(in srgb,var(--green) 22%,transparent),
+      0 4px 10px rgb(10 34 30 / 22%);
+  }
+  @media (prefers-reduced-motion:no-preference) {
+    #musicRemote button {transition:background-color .15s, color .15s, box-shadow .15s}
+    #musicRemote button svg {transition:transform .15s ease-out}
+    #musicRemote button:enabled:hover svg {transform:translateY(-1px) scale(1.12)}
+    #musicRemote button:enabled:active svg {transform:scale(.92);transition-duration:.07s}
+  }
+}
 #sizePreview {padding:0;overflow-wrap:anywhere}
 #sizeSliders output, #musicTint output {float:right;font-variant-numeric:tabular-nums}
 #sizeSliders input, #musicTint input {display:block;width:100%;padding:0;accent-color:var(--green)}
@@ -1304,9 +1440,9 @@ main:has(#musicRemote) .searchDock .search {pointer-events:auto}
 /* The sidebar and the active pane scroll independently. */
 dialog.preferences {
   --rail: 248px;
-  width: min(96vw, 914px);
-  height: min(94vh, 715px);
-  height: min(94dvh, 715px);
+  width: min(96vw, 1040px);
+  height: min(94vh, 836px);
+  height: min(94dvh, 836px);
   max-height: 96dvh;
   padding: 0;
   overflow: hidden;
@@ -1316,12 +1452,25 @@ dialog.preferences {
 .preferences form {
   display: grid;
   height: 100%;
-  grid-template: auto minmax(0, 1fr) auto / var(--rail) minmax(0, 1fr);
+  grid-template: auto minmax(0, 1fr) auto auto / var(--rail) minmax(0, 1fr);
 }
 .preferences header, .preferences #error {grid-column: 2}
 .preferences header {margin: 0; padding: 24px 26px 20px 34px}
 .preferences h2 {font-size: 25px; letter-spacing: -.035em}
-.preferences :is(#actions, #error:empty) {display: none}
+.preferences :is(#actions:empty, #error:empty) {display:none}
+.preferences #actions {grid-column:2;padding:14px 34px 20px;border-top:1px solid var(--line);gap:10px}
+.preferences[data-panel] #fields {
+  display:grid;align-content:start;gap:16px;line-height:1.5;min-width:0;
+}
+.preferences[data-panel] #fields>label:has(input[type=checkbox]) {
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+}
+.preferences[data-panel] #fields>label {font-size:15px}
+.preferences[data-panel] #fields>small {font-size:14px;color:var(--muted)}
+.preferences[data-panel] #fields>button {margin:0}
+.preferences[data-panel] #musicTint:not([hidden]) {display:block}
+.preferences[data-panel] #fields:has(#bookmarkReview) {gap:10px}
+.preferences[data-panel] #fields:has(#solarOptions) {gap:10px}
 .preferences #error {margin: 8px 32px 16px}
 .prefRail {
   display: flex;
@@ -1380,18 +1529,18 @@ body:has(#updateNotice) #pref-updates:after {
   font-size:13px;padding:9px 12px;box-shadow:0 2px 12px #0002;border:none;
 }
 #fields .prefPreview button:hover {background:white}
-.prefChoice,.preferences #fields>label,.preferences #fields #prefBanner {
+.prefChoice,.preferences:not([data-panel]) #fields>label,.preferences #fields #prefBanner {
   display:flex;align-items:center;justify-content:space-between;font-size:15px;font-weight:550;
   min-height:67px;gap:10px;padding:12px 0;color:var(--ink);width:100%;
   background:none;border:0;border-radius:0;border-bottom:1px solid var(--line);text-align:left;
 }
-.preferences #fields>label:last-child {border:0}
+.preferences:not([data-panel]) #fields>label:last-child {border:0}
 #fields #prefBanner:hover {color:var(--green)}
 #prefBanner span {margin-left:auto;color:var(--muted);font-size:13px;white-space:nowrap}
 #prefBanner svg {transform:rotate(-90deg);color:var(--muted)}
 #prefBack {transform:rotate(90deg)}
 #prefBack+h2 {margin-right:auto}
-.preferences #fields>label select {margin:0;width:auto;max-width:56%;min-width:145px;color:var(--ink);font-weight:400}
+.preferences:not([data-panel]) #fields>label select {margin:0;width:auto;max-width:56%;min-width:145px;color:var(--ink);font-weight:400}
 .prefChoice:has(#themeMode) {display:block;padding:19px 0 7px;border:0}
 .prefChoice>div {display:flex;padding:4px;gap:3px;border-radius:13px;background:var(--bg);border:1px solid var(--line)}
 #themeMode {margin-top:9px}
@@ -1425,8 +1574,9 @@ body:has(#updateNotice) #pref-updates:after {
 .preferences #updateInfo {margin:0 0 16px}
 .preferences :focus-visible {outline:2px solid var(--green);outline-offset:1px}
 @media(max-width:830px){
-  .preferences form {grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto}
+  .preferences form {grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto auto}
   .preferences :is(header,#fields,#error),.preferences #fields,.preferences #error {grid-column:1}
+  .preferences #actions {grid-column:1;padding:12px 17px}
   .preferences header {grid-row:1;padding:15px 18px}
   .preferences h2 {font-size:21px}
   .prefRail {grid-row:2;padding:6px 10px;overflow:hidden;border:none}
@@ -1445,34 +1595,54 @@ body:has(#updateNotice) #pref-updates:after {
   .prefChoice:has(#columns) {flex-wrap:wrap}
   #columns {width:100%}
   .preferences #fields #columns button {min-width:0}
-  .preferences #fields>label {flex-wrap:wrap}
-  .preferences #fields>label select {min-width:0;max-width:100%}
+  .preferences:not([data-panel]) #fields>label {flex-wrap:wrap}
+  .preferences:not([data-panel]) #fields>label select {min-width:0;max-width:100%}
 }
 @media(forced-colors:active){.preferences #fields input[type=checkbox]{appearance:auto}}
 
 /* Profile colors. Transform UI surfaces independently of the photo and favicons. */
 body {
   --green:var(--base-green); --wash:var(--base-wash); --line:var(--base-line);
-  --bg:var(--base-bg); --paper:var(--base-paper); --ink:var(--base-ink);
+  --page-bg:var(--base-bg); --bg:var(--base-bg); --paper:var(--base-paper); --ink:var(--base-ink);
   --muted:var(--base-muted); --tone:0; --chroma:1;
+  /* Near-neutral surfaces have unreliable source hues. Rotate one accent for the whole palette. */
+  --accent-origin:174;
+  --accent-hue:calc(var(--accent-origin) + var(--tone));
+}
+body.pageTone {
+  --page-bg:color-mix(in srgb,hsl(calc(168 + var(--tone)) 65% 50%) calc(var(--page-chroma) * 5%),var(--base-bg));
 }
 body.profileTone {
   --green:hsl(calc(168 + var(--tone)) calc(60% * var(--chroma)) 24%);
-  --wash:hsl(calc(160 + var(--tone)) calc(25% * var(--chroma)) 92%);
+  --wash:hsl(calc(168 + var(--tone)) calc(25% * var(--chroma)) 92%);
 }
 body.night.profileTone {
   --green:hsl(calc(168 + var(--tone)) calc(52% * var(--chroma)) 74%);
-  --wash:hsl(calc(160 + var(--tone)) calc(24% * var(--chroma)) 21%);
+  --wash:hsl(calc(168 + var(--tone)) calc(24% * var(--chroma)) 21%);
+}
+@supports not (color:oklch(from red l c h)) {
+  body.profileTone {
+    --bg:color-mix(in srgb,var(--green) 5%,var(--base-bg));
+    --line:color-mix(in srgb,var(--green) 12%,var(--base-line));
+  }
 }
 @supports (color:oklch(from red l c h)) {
+  /* Keep the original 0-200% range. Above it, give pale backgrounds room
+     for more chroma without clipping highlights. */
+  body.pageTone {
+    --boost:max(0, calc(var(--page-chroma) - 2));
+    --page-bg:oklch(from var(--base-bg)
+      calc(l - max(0, l - .8) * var(--boost) * .17)
+      calc(c * var(--page-chroma) + .022 * var(--boost)) var(--accent-hue));
+  }
   body.profileTone,body.night.profileTone {
-    --green:oklch(from var(--base-green) l calc(c * var(--chroma)) calc(h + var(--tone)));
-    --wash:oklch(from var(--base-wash) l calc(c * var(--chroma)) calc(h + var(--tone)));
-    --line:oklch(from var(--base-line) l calc(c * var(--chroma)) calc(h + var(--tone)));
-    --bg:oklch(from var(--base-bg) l calc(c * var(--chroma)) calc(h + var(--tone)));
-    --paper:oklch(from var(--base-paper) l calc(c * var(--chroma)) calc(h + var(--tone)));
-    --ink:oklch(from var(--base-ink) l calc(c * var(--chroma)) calc(h + var(--tone)));
-    --muted:oklch(from var(--base-muted) l calc(c * var(--chroma)) calc(h + var(--tone)));
+    --green:oklch(from var(--base-green) l calc(c * var(--chroma)) var(--accent-hue));
+    --wash:oklch(from var(--base-wash) l calc(c * var(--chroma)) var(--accent-hue));
+    --line:oklch(from var(--base-line) l calc(c * var(--chroma)) var(--accent-hue));
+    --bg:oklch(from var(--base-bg) l calc(c * var(--chroma)) var(--accent-hue));
+    --paper:oklch(from var(--base-paper) l calc(c * var(--chroma)) var(--accent-hue));
+    --ink:oklch(from var(--base-ink) l calc(c * var(--chroma)) var(--accent-hue));
+    --muted:oklch(from var(--base-muted) l calc(c * var(--chroma)) var(--accent-hue));
   }
 }
 .profileTone #fields #columns button[aria-pressed=true],
@@ -1480,8 +1650,11 @@ body.night.profileTone {
 .profileTone .preferences #fields input[type=checkbox]:checked:before {background:var(--on-green,var(--paper))}
 .prefPreview :is(canvas,img) {filter:var(--image-tone,none)}
 
-.profileColors {display:grid;grid-template-columns:1fr 1fr;column-gap:26px;row-gap:11px;margin:15px 0 0}
-.profileColors>div,.profileColors>label:last-child {grid-column:1/-1;display:flex;align-items:center;gap:10px}
+.profileColors {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));column-gap:16px;row-gap:11px;margin:15px 0 0}
+.profileColors>div {grid-column:1/-1;display:flex;align-items:center;gap:10px}
+.profileColors>label {grid-column:span 3}
+.profileColors>label:has(input[type=range]) {align-self:end}
+.profileColors>label:has(input[type=checkbox]) {grid-column:span 3;display:flex;align-items:center;gap:10px}
 .profileColors b {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
 #fields #resetColors {margin-left:auto;flex:none;border:none;color:var(--green);font-size:13px;padding:3px 7px}
 .profileColors label {min-width:0;cursor:pointer;font-weight:500}
@@ -1490,19 +1663,31 @@ body.night.profileTone {
   appearance:none;width:100%;height:22px;border:none;background:transparent;cursor:pointer;
   padding:0;margin:3px 0 0;display:block;
 }
+#groupTransparency {--track:linear-gradient(90deg,var(--green),var(--line))}
 #profileHue {--track:linear-gradient(90deg,#ee829f,#df9b50,#99b85f,#42b092,#51a1d7,#a68ce3,#ee829f)}
-#profileSaturation {--track:linear-gradient(90deg,#9a9a9a,hsl(calc(168 + var(--tone)) 100% 45%))}
+#profileSaturation,#backgroundSaturation {--track:linear-gradient(90deg,#9a9a9a,hsl(calc(168 + var(--tone)) 100% 45%))}
+@supports (color:oklch(from red l c h)) {
+  #profileHue {
+    --track:linear-gradient(90deg in oklch increasing hue,
+      oklch(72% .13 calc(var(--accent-origin) - 180)),
+      oklch(72% .13 var(--accent-origin)),
+      oklch(72% .13 calc(var(--accent-origin) + 180)));
+  }
+  #profileSaturation,#backgroundSaturation {--track:linear-gradient(90deg,#999,oklch(60% .22 var(--accent-hue)))}
+}
 .profileColors input::-webkit-slider-runnable-track {height:7px;background:var(--track);border-radius:8px}
 .profileColors input::-moz-range-track {height:7px;background:var(--track);border-radius:8px}
 .profileColors input::-webkit-slider-thumb {appearance:none;background:var(--paper);box-sizing:border-box;border:2px solid var(--green);box-shadow:0 1px 4px #0003;width:17px;height:17px;border-radius:50%;margin-top:-5px}
 .profileColors input::-moz-range-thumb {appearance:none;background:var(--paper);box-sizing:border-box;border:2px solid var(--green);box-shadow:0 1px 4px #0003;width:17px;height:17px;border-radius:50%;}
 .preferences #fields .profileColors input[type=checkbox] {order:0}
 .preferences .prefPreview {height:138px}
-@media(max-width:590px){.profileColors{grid-template-columns:1fr;row-gap:8px}.preferences .prefPreview{height:113px}}
+@media(max-width:590px){.profileColors{grid-template-columns:1fr}.profileColors>label,.profileColors>label:has(input[type=checkbox]){grid-column:1/-1}.preferences .prefPreview{height:113px}}
 
 @property --green {syntax:"<color>";inherits:true;initial-value:#176353}
 @property --wash {syntax:"<color>";inherits:true;initial-value:#e3efe8}
 @property --line {syntax:"<color>";inherits:true;initial-value:#e1e6df}
+@property --group-alpha {syntax:"<percentage>";inherits:true;initial-value:100%}
+@property --page-bg {syntax:"<color>";inherits:true;initial-value:#f7f8f5}
 @property --bg {syntax:"<color>";inherits:true;initial-value:#f7f8f5}
 @property --paper {syntax:"<color>";inherits:true;initial-value:white}
 @property --ink {syntax:"<color>";inherits:true;initial-value:#192e2a}
@@ -1510,8 +1695,127 @@ body.night.profileTone {
 @media(prefers-reduced-motion:no-preference){
   body.profileFade {
     transition: --green 540ms ease-in-out, --wash 540ms ease-in-out,
-      --line 540ms ease-in-out, --bg 540ms ease-in-out, --paper 540ms ease-in-out,
+      --group-alpha 540ms ease-in-out, --page-bg 540ms ease-in-out, --line 540ms ease-in-out, --bg 540ms ease-in-out, --paper 540ms ease-in-out,
       --ink 540ms ease-in-out, --muted 540ms ease-in-out;
   }
   body.profileFade.samePhoto #scene {transition:filter 540ms ease-in-out}
+}
+
+.textSizes {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 20px;
+  margin-top:16px;padding-top:14px;border-top:1px solid var(--line);
+}
+.textSizes b {grid-column:1/-1}
+.textSizes label {
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
+  grid-template-rows:36px auto;column-gap:8px;min-width:0;cursor:pointer;
+}
+.textSizes span {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.textSizes output {color:var(--muted);font-variant-numeric:tabular-nums}
+#fields .textSizes input[type=range] {
+  grid-column:1/-1;margin:0;padding:0;border:0;height:22px;accent-color:var(--green);cursor:pointer;
+}
+@media(max-width:590px){.textSizes {grid-template-columns:1fr}}
+/* Reveal the actual dashboard while dragging, without moving the sliders. */
+dialog.preferences:has(.profileColors input[type=range]:active) {
+  background:transparent;
+  box-shadow:none;
+}
+dialog.preferences:has(.profileColors input[type=range]:active)::backdrop {
+  background:transparent;
+  backdrop-filter:none;
+}
+.preferences:has(.profileColors input[type=range]:active) :is(.prefRail,header,#error,#fields > :not(.profileColors)) {
+  opacity:0;
+  pointer-events:none;
+}
+.preferences:has(.profileColors input[type=range]:active) #fields {
+  scrollbar-color:transparent transparent;
+}
+.profileColors:has(input[type=range]:active) {
+  border-radius:8px;
+  background:var(--paper);
+  box-shadow:0 0 0 12px var(--paper),0 0 0 13px var(--line),0 12px 42px 8px #10231e33;
+}
+.preferences .prefRail button[aria-current] {
+  background:color-mix(in srgb,var(--green) 12%,var(--paper));
+  color:var(--green);
+}
+
+/* Keep appearance controls within reach on laptop displays. */
+@media (min-width:831px) {
+  .preferences {--space:clamp(0px, calc(0.67dvh - 5.226px), .66px)}
+  .preferences header {padding-block:calc(16px + 8 * var(--space)) calc(12px + 8 * var(--space))}
+  .preferences #fields {padding-bottom:calc(10px + 7 * var(--space))}
+  .preferences .prefPreview {height:calc(88px + 50 * var(--space))}
+  .preferences .profileColors {margin-top:calc(10px + 5 * var(--space));row-gap:calc(7px + 4 * var(--space))}
+  .preferences .textSizes {margin-top:calc(10px + 6 * var(--space));padding-top:calc(10px + 4 * var(--space))}
+  .prefChoice:has(#themeMode) {padding-block:calc(10px + 9 * var(--space)) 6px}
+  .prefChoice:has(#columns), .preferences:not([data-panel]) #fields>label, .preferences #fields #prefBanner {
+    min-height:calc(54px + 13 * var(--space));padding-block:calc(6px + 6 * var(--space));
+  }
+}
+
+/* Daylight location and offline city suggestions */
+dialog:not(.preferences):has(#solarOptions) {width:min(510px,94vw);max-height:94dvh}
+#solarOptions:not([hidden]) {
+  padding:16px;background:var(--bg);border-radius:16px;gap:9px;
+}
+.latitudeHeader,.latitudeScale {display:flex;align-items:center;justify-content:space-between}
+.latitudeHeader {font-weight:600}
+#latitudeValue {color:var(--green);font-variant-numeric:tabular-nums;font-size:17px}
+#fields #latitudeRange {
+  appearance:none;padding:0;margin:0;width:100%;height:24px;border:0;cursor:pointer;
+  background:linear-gradient(90deg,#7199c7,#62b79e,#eab061,#62b79e,#7199c7) center / 100% 7px no-repeat;
+}
+#latitudeRange::-webkit-slider-thumb {appearance:none;background:var(--paper);border:3px solid var(--green);width:19px;height:19px;border-radius:50%;box-shadow:0 1px 4px #0002}
+#latitudeRange::-moz-range-thumb {background:var(--paper);border:3px solid var(--green);width:14px;height:14px;border-radius:50%}
+.latitudeScale {margin-top:-7px;font-size:12px}
+.latitudeScale span {flex:1}
+.latitudeScale span:nth-child(2) {text-align:center}
+.latitudeScale span:last-child {text-align:right}
+.latitudeScale,#solarOptions small,#latitudeCities {color:var(--muted)}
+#fields #citySearch {height:34px;padding:5px 10px;font-size:13px;background:var(--paper)}
+#latitudeCities {
+  /* Reserve both rows even when the latitude has no matching cities. */
+  --city-row:40px;
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-template-rows:repeat(2,minmax(var(--city-row),auto));
+  height:calc(2 * var(--city-row) + 6px);overflow:auto;gap:6px;font-size:13px;
+}
+@media (max-width:465px) {
+  #latitudeCities {--city-row:64px}
+}
+#latitudeCities:not(:has(button)) {display:block}
+#fields #latitudeCities button {
+  background:var(--paper);color:var(--ink);padding:4px 8px;font-size:13px;
+  text-align:left;justify-content:space-between;min-height:39px;gap:4px;
+}
+#latitudeCities button span {
+  min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+#latitudeCities button small {flex:none;font-size:11px;font-weight:400;white-space:nowrap}
+#fields #latitudeCities button:is(:hover,[aria-pressed=true]) {
+  background:var(--wash);color:var(--green);border-color:var(--green)
+}
+#solarOptions #coordinates input {background:var(--paper);font-variant-numeric:tabular-nums}
+#nowLevel {font-size:13px;color:var(--green);font-weight:600}
+@media (max-width:465px) {
+  dialog:not(.preferences):has(#solarOptions) {padding:16px}
+  #solarOptions:not([hidden]) {padding:12px}
+  #fields #latitudeCities button {flex-direction:column;gap:0;align-items:flex-start}
+}
+
+dialog:not(.preferences):has(#solarOptions) #fields {gap:10px}
+dialog:not(.preferences):has(#solarOptions) header {margin-bottom:12px}
+dialog:not(.preferences):has(#solarOptions) #error:empty {margin:0 0 12px}
+#sizeSliders {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+#fields #sizeSliders input[type=range] {padding:0;border:none}
+#solarOptions>small,#solarOptions+small {background:none;padding:0;font-size:13px}
+#latitudeCities button small {font-variant-numeric:tabular-nums}
+#fields #latitudeRange:focus-visible {outline:2px solid var(--green);outline-offset:2px}
+@media(max-height:800px) and (min-width:466px){
+  dialog:not(.preferences):has(#solarOptions) {padding:16px 22px}
+  dialog:not(.preferences):has(#solarOptions) #fields {gap:7px}
+  #solarOptions:not([hidden]) {padding:12px;gap:6px}
 }

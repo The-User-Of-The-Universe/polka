@@ -63,10 +63,10 @@ function startBookmarkImport() {
   } else bookmarkImport();
 }
 
-function browserReader(file, active) {
+function browserReader(file, active, exporting = false) {
   const access = { permissions: ["bookmarks"] };
-  const pending = key + ".pendingBookmarkRead";
-  const read = button(tr("readBrowser"), () => run(false));
+  const pending = key + (exporting ? ".pendingBookmarkExport" : ".pendingBookmarkRead");
+  const read = button(tr(exporting ? "chooseFolder" : "readBrowser"), () => run(false));
   read.id = "readBrowser";
   const status = document.createElement("small");
   status.setAttribute("role", "status");
@@ -106,6 +106,15 @@ function browserReader(file, active) {
       if (!chrome.bookmarks?.getTree) throw Error(tr("bookmarkReload"));
       items = (await chrome.bookmarks.getTree())[0]?.children;
       if (!Array.isArray(items)) throw Error(tr("bookmarkError"));
+      if (exporting && active() && release) {
+        const revoke = async () => {
+          try {
+            if (!await chrome.permissions.remove(access)) warn(tr("bookmarkRevoke"));
+          } catch { warn(tr("bookmarkRevoke")); }
+        };
+        dialog.addEventListener("close", revoke, {once:true});
+        release = false;
+      }
     } catch (err) {
       if (active()) $("#error").textContent = tr(stage) + " " + err.message;
     } finally {
@@ -120,7 +129,10 @@ function browserReader(file, active) {
       status.textContent = "";
     }
     if (!active()) return;
-    if (items) chooseFolder(items);
+    if (items) {
+      if (exporting) exportDestination(items);
+      else chooseFolder(items);
+    }
     if (cleanupFailed) {
       const warning = document.createElement("small");
       warning.setAttribute("role", "alert");
@@ -181,31 +193,42 @@ function chooseFolder(items) {
       '<select required id="sourceFolder"></select></label>' +
       '<label><input type="checkbox" id="nested" checked>' + tr("nested") +
       "</label>" +
+      '<label><input type="checkbox" id="groupPerFolder">' + tr("groupPerFolder") + "</label>" +
       "<label>" + tr("group") + " · " + esc(displayName(current())) +
       '<select id="targetGroup"></select></label>' +
       '<output id="preview" aria-live="polite"></output>',
     () => {
       const folder = folders[source.value];
-      const links = review.selected();
-      if (!folder || !links.length) return;
-      const destination = groups[target.value];
+      const selected = review.selected();
+      if (!folder || !selected.length) return;
       const profile = current();
-      const group = destination ||
-        {
-          name: folder.title,
-          type: "folder",
-          color: profile.groups.length % palette.length,
-          links: [],
+      const nextGroups = profile.groups.slice();
+      const destination = !split.checked && groups[target.value];
+      if (destination) {
+        nextGroups[nextGroups.indexOf(destination)] = {
+          ...destination,
+          links: destination.links.concat(selected.map(({ link }) => ({ ...link, color: destination.color }))),
         };
-      const updated = {
-        ...group,
-        links: group.links.concat(
-          links.map((l) => ({ ...l, color: group.color })),
-        ),
-      };
-      const nextGroups = destination
-        ? profile.groups.map((g) => g === destination ? updated : g)
-        : [...profile.groups, updated];
+      } else {
+        // Folder identity matters even when two paths or titles are identical.
+        const buckets = new Map();
+        for (const entry of selected) {
+          const key = split.checked ? entry.folder : folder;
+          if (!buckets.has(key)) buckets.set(key, []);
+          buckets.get(key).push(entry.link);
+        }
+        const names = new Set(profile.groups.map(g => displayName(g)));
+        for (const [source, links] of [...buckets].sort(([a], [b]) => a.start - b.start)) {
+          const title = source.title.trim() || tr("folder");
+          let name = title;
+          if (split.checked) {
+            for (let n = 2; names.has(name); n++) name = title + " (" + n + ")";
+            names.add(name);
+          }
+          const color = nextGroups.length % palette.length;
+          nextGroups.push({ name, type: "folder", color, links: links.map(link => ({ ...link, color })) });
+        }
+      }
       const next = {
         ...state,
         profiles: state.profiles.map((p) =>
@@ -222,6 +245,8 @@ function chooseFolder(items) {
     tr("copyLinks"),
   );
   const source = $("#sourceFolder"), target = $("#targetGroup");
+  const split = $("#groupPerFolder");
+  split.onchange = () => { target.disabled = split.checked; };
   source.add(new Option(tr("chooseFolder"), ""));
   folders.forEach((folder, i) =>
     source.add(new Option(folder.path || folder.title, String(i)))
@@ -258,7 +283,7 @@ function chooseFolder(items) {
               url,
               sourcePath: folder.path || folder.title,
             };
-            byUrl.set(id, { selected: true, opened, link });
+            byUrl.set(id, { selected: true, opened, link, folder });
           } catch {
             unsupported++;
           }
@@ -315,4 +340,188 @@ function countOpen(a, group) {
   a.addEventListener("auxclick", (e) => {
     if (e.button === 1) record();
   });
+}
+
+// Plan writes against a snapshot. Only matching folders under the chosen parent
+// participate in a merge. Repeated folder names are paired in sibling order.
+function bookmarkPlan(root, profiles, mode) {
+  const writes = [], removals = [];
+  let added = 0, updated = 0, kept = 0, folders = 0;
+  const replace = mode === "clear";
+  function remove(node) {
+    if (node.unmodifiable || node.folderType) throw Error(tr("bookmarkAccess"));
+    for (const child of node.children || []) remove(child);
+    removals.push(node);
+  }
+  if (replace) root.children.forEach(remove);
+  function childFolders(parent) {
+    const used = new Set();
+    return title => {
+      const old = !replace && parent.children.find(node =>
+        node.children && !node.unmodifiable && node.title === title && !used.has(node.id));
+      if (old) {
+        used.add(old.id);
+        return old;
+      }
+      const folder = {title, children:[]};
+      writes.push({parent, folder});
+      folders++;
+      return folder;
+    };
+  }
+  const profileFolder = childFolders(root);
+  for (const profile of profiles) {
+    const groupFolder = childFolders(profileFolder(displayName(profile)));
+    for (const group of profile.groups) {
+      if (group.plugin) continue;
+      const parent = groupFolder(displayName(group));
+      const byUrl = new Map();
+      for (const node of parent.children) {
+        if (node.url && !node.unmodifiable && !byUrl.has(node.url)) byUrl.set(node.url, node);
+      }
+      for (const link of group.links) {
+        const title = displayName(link), url = link.url;
+        const match = byUrl.get(url);
+        if (!match || replace) {
+          const entry = {parent, title, url};
+          writes.push(entry);
+          byUrl.set(url, entry);
+          added++;
+        } else if (mode === "update" && match.title !== title) {
+          if (match.id && !match.pending) {
+            const change = {id:match.id, title, pending:true};
+            writes.push(change);
+            byUrl.set(url, change);
+            updated++;
+          } else match.title = title;
+        } else kept++;
+      }
+    }
+  }
+  return {writes, removals, added, updated, kept, folders};
+}
+
+function bookmarkSnapshot(node) {
+  return JSON.stringify(node, ["id","parentId","title","url","children","unmodifiable","folderType"]);
+}
+
+async function writeBookmarks(api, destination, plan, progress) {
+  const [fresh] = await api.getSubTree(destination.id);
+  if (!fresh || bookmarkSnapshot(fresh) !== bookmarkSnapshot(destination)) throw Error(tr("exportChanged"));
+  let done = 0;
+  const total = plan.writes.length + plan.removals.length;
+  // Finish creating the replacement before deleting any original entries.
+  for (const {parent, folder, id, title, url} of plan.writes) {
+    if (folder) folder.id = (await api.create({parentId:parent.id, title:folder.title})).id;
+    else if (id) await api.update(id, {title});
+    else await api.create({parentId:parent.id, title, url});
+    progress(++done, total);
+  }
+  for (const node of plan.removals) {
+    const [current] = await api.get(node.id);
+    if (!current || current.parentId !== node.parentId || current.url !== node.url ||
+      current.title !== node.title) throw Error(tr("exportChanged"));
+    // Nonrecursive remove refuses to delete a folder with newly added children.
+    await api.remove(node.id);
+    progress(++done, total);
+  }
+}
+
+function bookmarkExport() {
+  modal(tr("browserExport"), "");
+  const intro = preferenceNode("p", tr("exportScope"));
+  fields.append(intro);
+  browserReader(intro, () => dialog.open && intro.isConnected, true);
+}
+
+function exportDestination(items) {
+  const targets = new Map();
+  const folder = document.createElement("select"), mode = document.createElement("select");
+  folder.id = "exportFolder";
+  mode.id = "exportMode";
+  folder.required = true;
+  folder.add(new Option(tr("chooseFolder"), ""));
+  function visit(nodes, path) {
+    for (const node of nodes) {
+      if (!node.children || node.unmodifiable || node.folderType === "managed") continue;
+      const name = [...path, node.title || tr("folder")];
+      targets.set(node.id, node);
+      folder.add(new Option(name.join(" / "), node.id));
+      visit(node.children, name);
+    }
+  }
+  visit(items, []);
+  for (const value of ["keep","update","clear"]) mode.add(new Option(tr("export_" + value), value));
+  const summary = preferenceNode("output");
+  summary.id = "exportSummary";
+  summary.setAttribute("aria-live", "polite");
+  function refresh() {
+    const target = targets.get(folder.value);
+    const submit = $("#actions .primary");
+    submit.disabled = true;
+    summary.textContent = "";
+    if (!target) return;
+    try {
+      const plan = bookmarkPlan(target, state.profiles, mode.value);
+      summary.textContent = tr("exportStats",plan.folders,plan.added,plan.updated,plan.kept);
+      if (mode.value === "clear") summary.textContent += " " + tr("exportErase", plan.removals.length);
+      submit.disabled = !plan.writes.length;
+      submit.textContent = tr(mode.value === "clear" ? "exportReview" : "exportNow");
+    } catch (error) { summary.textContent = error.message; }
+  }
+  function options() {
+    modal(tr("browserExport"), "", () => {
+      const target = targets.get(folder.value);
+      if (!target) return;
+      const plan = bookmarkPlan(target, state.profiles, mode.value);
+      if (!plan.writes.length) return;
+      if (mode.value !== "clear") return run(target, plan);
+      modal(tr("export_clear"), "", () => run(target,plan), tr("exportConfirm"));
+      fields.append(preferenceNode("b",folder.selectedOptions[0].text),
+        preferenceNode("p",tr("exportErase",plan.removals.length),"danger"),
+        preferenceNode("p",tr("exportStats",plan.folders,plan.added,plan.updated,plan.kept)));
+      const back = button(tr("back"), options);
+      actions.prepend(back);
+      back.focus();
+    },tr("exportNow"));
+    for (const [key, control] of [["folder",folder],["exportAction",mode]]) {
+      const label = preferenceNode("label",tr(key));
+      label.append(control);
+      control.onchange = refresh;
+      fields.append(label);
+    }
+    fields.append(preferenceNode("small", tr("exportScope")), summary);
+    refresh();
+  }
+  async function run(target, plan) {
+    if (dialog.dataset.exporting) return;
+    if (storageInvalid || localStorage.getItem(key) !== raw) {
+      $("#error").textContent = tr("otherTab");
+      return;
+    }
+    dialog.dataset.exporting = "true";
+    const prevent = e => e.preventDefault();
+    dialog.addEventListener("cancel", prevent);
+    $("#close").disabled = true;
+    $("form").onsubmit = prevent;
+    actions.replaceChildren();
+    const progress = document.createElement("progress");
+    fields.replaceChildren(preferenceNode("b",tr("browserExport")), progress);
+    try {
+      await writeBookmarks(chrome.bookmarks, target, plan, (done, total) => {
+        progress.max = total;
+        progress.value = done;
+      });
+      fields.replaceChildren(preferenceNode("b",tr("exportDone")),
+        preferenceNode("p",tr("exportStats",plan.folders,plan.added,plan.updated,plan.kept)));
+    } catch (error) {
+      fields.replaceChildren(preferenceNode("p",tr("exportFailure"),"danger"), preferenceNode("small",error.message));
+    } finally {
+      delete dialog.dataset.exporting;
+      dialog.removeEventListener("cancel",prevent);
+      $("#close").disabled = false;
+      actions.append(button(tr("close"), () => dialog.close()));
+    }
+  }
+  options();
 }

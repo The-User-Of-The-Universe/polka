@@ -126,7 +126,6 @@ const plugins = (() => {
           color: spec.view === "quotes" ? 0 : spec.preset === "finance" ? 1 : 2,
           visibleRows: spec.limit,
         });
-        move?.();
         if (!g) current().groups.push(item);
         resetView();
         commit();
@@ -307,7 +306,6 @@ const plugins = (() => {
         file.value = "";
       }
     };
-    const move = positionControl(current().groups, g);
   }
   function parse(text) {
     if (text.length > 1048576) fail();

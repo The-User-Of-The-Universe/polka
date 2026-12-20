@@ -12,7 +12,6 @@ for(const [v, entry] of Object.entries(changes)){
     throw Error("Invalid release notes for " + v);
   }
 }
-const previews = JSON.parse(read("previews.json"));
 const messages = JSON.parse(read("locales/translations.json"));
 for (const [key, values] of Object.entries(messages)) {
   const tokens = (s) => JSON.stringify((s.match(/\{\d+\}/g) || []).sort());
@@ -27,31 +26,22 @@ for (const [key, values] of Object.entries(messages)) {
 const share = argv.includes("--share");
 const snapshot = JSON.stringify({ id: share ? "clean-1" : "main" });
 const demoSource = share ? "const demos = [];" : read("js/demos.js");
-const favicon = readFileSync(new URL("icons/32.png", import.meta.url)).toString("base64");
+const css = ["css/style.css", "css/plugins.css", "../hub/static/hub.css"].map(read).join("\n");
+const program = [
+  demoSource,
+  "const coverPreviews = {};",
+  "const bundledChanges = " + JSON.stringify(changes) + ";",
+  "const polkaVersion = " + JSON.stringify(buildVersion) + ";",
+  "const messages = " + JSON.stringify(messages) + ";",
+  ...["js/i18n.js", "js/hills.js", "js/plugins.js", "js/plugin-examples.js", "js/covers.js", "js/app.js", "js/autosave.js", "js/solar-cities.js", "js/banner.js", "js/search.js", "js/link-previews.js", "js/bookmark-review.js", "js/bookmarks.js", "js/updates.js", "js/music.js", "js/forms.js", "../hub/static/hub.js"].map(read),
+].join("\n;\n");
 const doc = read("template.html")
-  .replace("<title>", '<link rel="icon" href="data:image/png;base64,' + favicon + '">\n<title>')
-  .replace(
-    "default-src 'self';",
-    "default-src 'none'; script-src 'unsafe-inline'; img-src 'self' data: https: http:;",
-  )
-  .replace(
-    '<link rel="stylesheet" href="css/style.css">',
-    () => "<style>" + read("css/style.css") + read("css/plugins.css") + read("../hub/static/hub.css") + "</style>",
-  )
-  .replace(
-    /<script src="js\/hills.js".*<\/script>/,
-    () =>
-      '<script id="snapshot" type="application/json">' + snapshot +
-      "</script>\n" +
-      "<script>\n" + demoSource + "\n</script>\n" +
-      "<script>const coverPreviews = " + JSON.stringify(previews) + ";</script>\n" +
-      "<script>const bundledChanges = " + JSON.stringify(changes) + ";</script>\n" +
-      "<script>const polkaVersion = " + JSON.stringify(buildVersion) + ";</script>\n" +
-      "<script>const messages = " + JSON.stringify(messages) + ";</script>\n" +
-      ["js/i18n.js", "js/hills.js", "js/plugins.js", "js/plugin-examples.js", "js/covers.js", "js/app.js", "js/autosave.js", "js/banner.js", "js/search.js", "js/link-previews.js", "js/bookmark-review.js", "js/bookmarks.js", "js/updates.js", "js/music.js", "js/forms.js", "../hub/static/hub.js"].map((name) =>
-        "<script>\n" + read(name) + "\n</script>"
-      ).join("\n"),
-  );
+  .replace("<title>", '<link rel="icon" href="icons/32.png">\n<title>')
+  .replace("default-src 'self';", "default-src 'none'; script-src 'self'; img-src 'self' data: https: http:;")
+  .replace("connect-src https:", "connect-src 'self' https:")
+  .replace(/<script src="js\/hills.js".*<\/script>/, () =>
+    '<script id="snapshot" type="application/json">' + snapshot +
+    '</script>\n<script src="js/polka.js"></script>');
 function writePage(filename) {
   const url = new URL(filename, output);
   if (
@@ -66,17 +56,22 @@ function writePage(filename) {
   }
   writeFileSync(url, doc);
 }
-if (
-  !doc.includes("const messages = ") || !doc.includes("function render()") ||
-  doc.includes("<script src=")
-) throw Error("Incomplete build");
+if (!program.includes("function render()") || !doc.includes('src="js/polka.js"')) {
+  throw Error("Incomplete build");
+}
 const output = new URL(share ? "../dist/" : "../build/", import.meta.url);
 mkdirSync(output, { recursive: true });
-mkdirSync(new URL("covers/", output), {recursive:true});
+for (const directory of ["covers/", "previews/", "icons/", "css/", "js/"]) {
+  mkdirSync(new URL(directory, output), { recursive: true });
+}
+writeFileSync(new URL("css/style.css", output), css);
+writeFileSync(new URL("js/polka.js", output), program);
+copyFileSync(new URL("icons/32.png", import.meta.url), new URL("icons/32.png", output));
 for (const key of Object.keys(messages).filter(key => key.startsWith("art_"))) {
-  const file = "covers/" + key.slice(4) + ".webp";
-  if(!/^data:image\/webp;base64,[a-zA-Z0-9+/=]+$/.test(previews[file])) throw Error("Missing preview " + file);
-  copyFileSync(new URL(file, import.meta.url),new URL(file, output));
+  for (const directory of ["covers", "previews"]) {
+    const file = directory + "/" + key.slice(4) + ".webp";
+    copyFileSync(new URL(file, import.meta.url), new URL(file, output));
+  }
 }
 if (share) {
   writePage("polka.html");

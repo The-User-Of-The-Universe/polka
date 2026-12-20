@@ -67,7 +67,7 @@ const musicRemote = (() => {
         "ytmusic-player-bar .title",
       ],
       "music.yandex.ru": [
-        '[class*="PlayerBar_root"],[class*="PlayerBarDesktop_root"],.player-controls',
+        '[class*="PlayerBar_root"],[class*="PlayerBarDesktop_root"],[class*="PlayerBarMobile_root"],[class*="PlayerControls_root"],[data-test-id="PLAYER_BAR"],.player-controls',
         [
           ".player-controls__btn_play", 'button[class*="PlayButton_root"]',
           ...["PLAY", "PAUSE", "RESUME", "PLAY_PAUSE"].map(id => '[data-test-id="' + id + '_BUTTON"]'),
@@ -95,7 +95,8 @@ const musicRemote = (() => {
       return getComputedStyle(node).visibility === "visible" && !node.closest('[aria-hidden="true"]');
     }
     const roots = Array.from(document.querySelectorAll(rootSel));
-    const root = roots.find(visible) ?? roots[0];
+    const root = roots.find(el => visible(el) && el.querySelector("button, [role=button]")) ??
+      roots.find(visible) ?? roots[0];
     const usable = node => visible(node) && !node.matches(':disabled, [aria-disabled="true"]');
     const media = Array.from(document.querySelectorAll("video,audio")).filter(
       node => node.readyState > 0 || node.srcObject || node.currentSrc
@@ -142,6 +143,68 @@ const musicRemote = (() => {
         /shuffle|перемеш|случайн|aléatoire|zufall|aleatori|casuale|随机/i,
       ),
     };
+    if (expected === "music.yandex.ru" && root) {
+      // Yandex can replace Pause with an unlabelled Play button and keep
+      // its audio outside the document. Only inspect the player controls.
+      const visible = candidates.filter(usable);
+      const previousToggle = globalThis.polkaYandexToggle?.deref();
+      const compactLabel = el => [
+        el.ariaLabel, el.title, el.getAttribute("data-tooltip"), el.textContent,
+      ].some(text => /^(?:включить|запустить|продолжить|играть|play|resume)(?:\s*\((?:пробел|space)\))?$/i.test(text?.trim()));
+      buttons.toggle ||= visible.find(compactLabel);
+      if (!buttons.toggle && visible.includes(previousToggle) &&
+        previousToggle !== buttons.prev && previousToggle !== buttons.next &&
+        previousToggle !== buttons.shuffle) {
+        buttons.toggle = previousToggle;
+      }
+      if (!buttons.toggle) {
+        // Track navigation stays in place when the play control is remounted.
+        // Include a disabled Previous at the start of a queue.
+        const prev = buttons.prev || candidates.find(el =>
+          el.matches(prevSel) || /previous|предыдущ|назад/i.test(label(el))
+        );
+        const next = buttons.next || candidates.find(el =>
+          el.matches(nextSel) || /next|следующ|впер[её]д/i.test(label(el))
+        );
+        const left = candidates.indexOf(prev), right = candidates.indexOf(next);
+        const middle = left >= 0 && right > left
+          ? candidates.slice(left + 1, right).filter(usable) : [];
+        if (middle.length === 1 && !middle[0].matches('[aria-haspopup],a,[role="switch"]') &&
+          !/like|favorite|mute|volume|repeat|shuffle|queue|нравится|громк|звук|повтор/i.test(label(middle[0]))) {
+          buttons.toggle = middle[0];
+        }
+      }
+      // Some player layouts recreate the transport controls on pause.
+      // The accessible name may live on the inner SVG instead of the button.
+      const playIcon = el => {
+        const glyph = el.querySelector("svg use, svg title, svg[aria-label]");
+        const value = glyph?.getAttribute("href") || glyph?.getAttribute("xlink:href") ||
+          glyph?.getAttribute("aria-label") || glyph?.textContent || "";
+        return /(?:^|[#/_ -])(play|pause|resume)(?:$|[_ -]|\d)|воспроизвести|слушать|пауза/i.test(value);
+      };
+      const transport = visible.filter(el =>
+        el !== buttons.prev && el !== buttons.next && el !== buttons.shuffle &&
+        !el.matches('[aria-haspopup], [role="switch"]'));
+      buttons.toggle ||= transport.find(playIcon);
+      const remembered = globalThis.polkaTransport;
+      if (!buttons.toggle && remembered) {
+        const parent = remembered.parent.deref();
+        const replacement = parent?.children[remembered.index];
+        if (replacement && transport.includes(replacement) &&
+            !/like|dislike|favorite|mute|volume|queue|любим|громк|звук|нравится/i.test(label(replacement))) {
+          buttons.toggle = replacement;
+        }
+      }
+      if (buttons.toggle?.parentElement) {
+        const parent = buttons.toggle.parentElement;
+        globalThis.polkaTransport = {
+          parent: new WeakRef(parent), index: Array.from(parent.children).indexOf(buttons.toggle),
+        };
+      }
+      if (buttons.toggle && previousToggle !== buttons.toggle) {
+        globalThis.polkaYandexToggle = new WeakRef(buttons.toggle);
+      }
+    }
     const mute = q(
       '.chrome-volume__button[data-testid="volume-button"],[data-testid="volume-bar-toggle-mute-button"],ytmusic-player-bar .volume',
     );
@@ -315,7 +378,10 @@ const musicRemote = (() => {
           el.value = Math.round(100 * (info?.volume || 0));
         }
       } else {
-        el.disabled = !info?.[cmd];
+        const fallback = cmd === "toggle" && host === "music.yandex.ru" &&
+          !!info && !info.toggle && !!(info.prev || info.next || info.title);
+        el.disabled = !info?.[cmd] && !fallback;
+        if (fallback) el.title = tr("musicStart") + " · " + tr("musicOpen");
         if (cmd === "mute") el.setAttribute("aria-pressed", !!info?.muted);
         if (el.dataset.glyph !== name) {
           el.innerHTML = svg(cmd === "mute" ? "volume" : name);
@@ -366,6 +432,9 @@ const musicRemote = (() => {
       if (id !== generation) return;
       target = value.target;
       paint(value.info, value.text);
+      if (command === "toggle" && domain === "music.yandex.ru" && value.info && !value.info.toggle) {
+        await open();
+      }
     } catch {
       if (id === generation) paint(null, tr("musicStart"));
     } finally {

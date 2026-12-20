@@ -15,7 +15,7 @@ The Python service lives in `hub/`. Its subfolders separate the collector, stati
 | autosave.js | Optional file binding, queued writes and external changes |
 | translations.json, i18n.js | Strings, locale selection and formatting |
 | banner.js | Greeting, clock and solar theme |
-| artwork/, covers/, previews.json | Original PNGs, optimized WebP covers and embedded thumbnails |
+| artwork/, covers/, previews/ | Original PNGs, optimized WebP covers and WebP thumbnails |
 | hub/ | Optional Linux monitoring service and collectors |
 | plugins.js, plugins.css, plugin-examples.js | Block definitions, background requests, rendering and trusted adapters |
 | demos.js, build.js | Sample data and standalone builds |

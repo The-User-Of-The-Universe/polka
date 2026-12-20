@@ -12,6 +12,12 @@ function coverUrl(src) {
   return location.protocol === "chrome-extension:" && isCoverPath(src)
     ? chrome.runtime.getURL(src) : src;
 }
+function thumbnail(path) {
+  if (coverPreviews[path]) return coverPreviews[path];
+  if (!artwork.has(path)) return "";
+  const file = path.replace("covers/", "previews/");
+  return location.protocol === "chrome-extension:" ? chrome.runtime.getURL(file) : file;
+}
 function chooseCoverPath() {
   const profile = current();
   modal(tr("coverPath"), '<label>' + tr("coverHelp") +
@@ -96,7 +102,7 @@ function updateCover() {
   image.onload = () => show(picture);
   image.onerror = () => {
     if (version !== coverVersion) return;
-    const fallback = coverPreviews[picture];
+    const fallback = thumbnail(picture);
     if (fallback && image.getAttribute("src") !== fallback) {
       image.src = fallback;
     } else show("");
@@ -121,7 +127,7 @@ function coverGallery() {
       tile.remove();
       if (!gallery.childElementCount) gallery.remove();
     };
-    preview.src = coverPreviews[src];
+    preview.src = thumbnail(src);
     tile.prepend(preview);
     gallery.append(tile);
   }

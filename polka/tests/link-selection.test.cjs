@@ -1,0 +1,55 @@
+const { chromium, webkit } = require("playwright");
+const assert = require("node:assert/strict");
+const path = require("node:path");
+const { pathToFileURL } = require("node:url");
+async function run(engine) {
+  const b = await engine.launch(engine === chromium && process.env.POLKA_CHROME ? { channel:"chrome" } : {});
+  try {
+    const p = await b.newPage();
+    p.setDefaultTimeout(4000);
+    await p.route(/^https?:/, r => r.abort());
+    await p.goto(pathToFileURL(path.resolve(__dirname, "../../dist/polka.html")).href);
+    await p.evaluate(() => {
+      const group = names => ({name:names,type:"folder",color:0,
+        links:[...names].map(name=>({name,url:"https://example.org/"+name,color:1}))});
+      commit({...state,active:0,profiles:[{name:"Work",groups:[group("ABC"),group("DE")]},
+        {name:"Home",groups:[group("X")]},{name:"Empty",groups:[]}]});
+    });
+    const rows = p.locator(".row");
+    const click = (i, ...modifiers) => rows.nth(i).locator("a").click({modifiers});
+    const submit = () => p.click("#actions .primary");
+    const names = () => p.evaluate(()=>state.profiles.map(p=>p.groups.map(g=>g.links.map(l=>l.name).join(""))));
+    await click(1,"Control");
+    await click(3,"Shift");
+    assert.equal(await p.locator(".linkSelected").count(),3);
+    assert.equal(await p.evaluate(()=>usage("https://example.org/B")),0);
+    await p.keyboard.press("Escape");
+    await click(2,"Control");
+    await click(0,"Control");
+    await rows.first().dragTo(rows.last(),{targetPosition:{x:30,y:5}});
+    assert.deepEqual(await names(),[["B","DACE"],["X"],[]]);
+    await rows.first().locator(".badge").click();
+    await click(2,"Control");
+    await rows.first().dragTo(p.locator("#profiles [role=tab]").nth(1));
+    assert.equal(await p.inputValue("#linkProfile"),"1");
+    await submit();
+    await p.reload();
+    assert.deepEqual(await names(),[["","DCE"],["XBA"],[]]);
+    await click(0,"Control");
+    await click(1,"Shift");
+    await p.click("#groupActions .danger");
+    await p.keyboard.press("Escape");
+    assert.equal(await rows.count(),3);
+    await p.click("#groupActions .danger");
+    await submit();
+    assert.deepEqual(await names(),[["","DCE"],["A"],[]]);
+    await click(0,"Control");
+    await p.click("#groupActions button:first-of-type");
+    await p.selectOption("#linkProfile","2");
+    await p.fill("#fields input","New group");
+    await submit();
+    assert.deepEqual(await names(),[["","DCE"],[""],["A"]]);
+    console.log(engine.name(),"link selection PASS");
+  } finally {await b.close();}
+}
+run(chromium).then(()=>run(webkit)).catch(e=>{console.error(e);process.exitCode=1});

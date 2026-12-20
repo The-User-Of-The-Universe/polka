@@ -121,7 +121,7 @@ const { chromium } = require("playwright"),
     }
     await p.selectOption("#guideBrowser", "chrome");
     assert((await p.innerText("#steps")).includes("manifest.json"));
-    await p.getByRole("button", { name: "Back" }).click();
+    await p.getByRole("button", { name: "Back", exact: true }).click();
     await p.click("#close");
     await p.fill("#query", "   ");
     await p.press("#query", "Enter");
@@ -299,10 +299,9 @@ const { chromium } = require("playwright"),
     assert.deepEqual(await urls(0), before);
     await rows(0).first().hover();
     await rows(0).first().locator(".edit").click();
-    await p.click(".position button:last-child");
+    assert.equal(await p.locator(".position").count(), 0);
     await p.click("#actions .primary");
-    assert.deepEqual(await urls(0), [before[1], before[0], ...before.slice(2)]);
-    await rows(0).nth(1).dragTo(rows(0).first());
+    assert.deepEqual(await urls(0), before);
     await rows(0).first().locator(".badge").dragTo(rows(1).nth(1));
     await p.reload();
     assert.deepEqual(await urls(0), before.slice(1));
@@ -337,8 +336,9 @@ const { chromium } = require("playwright"),
     await p.reload();
     assert.deepEqual(await titles(), [initial[1], initial[2], initial[0]]);
     await p.locator(".top button").last().click();
-    await p.click(".position button:first-of-type");
+    assert.equal(await p.locator(".position").count(), 0);
     await p.click("#actions .primary");
+    await p.locator(".top").last().dragTo(cards.nth(1), {targetPosition: {x:12, y:18}});
     assert.deepEqual(await titles(), [initial[1], initial[0], initial[2]]);
     console.log(
       await p.locator("body").innerText().then((t) => t.slice(0, 200)),
@@ -434,6 +434,7 @@ const { chromium } = require("playwright"),
     await checkCover();
     await p.reload();
     await checkCover();
+    await require("./export-folder.cjs")(p, "build");
     const dl = p.waitForEvent("download");
     await p.getByText("Download HTML").click();
     const copy = (await (await dl).path()) + ".html";
@@ -442,9 +443,11 @@ const { chromium } = require("playwright"),
     await checkCover();
     await checkOptions();
     assert.deepEqual(await tabs.allTextContents(), ["Рабочий", "Main"]);
+    await p.hover("#activeName");
     await p.click(".editProfile");
-    await p.click(".position button:first-of-type");
+    assert.equal(await p.locator(".position").count(), 0);
     await p.click("#actions .primary");
+    await tabs.last().dragTo(tabs.first());
     assert.deepEqual(await tabs.allTextContents(), ["Main", "Рабочий"]);
     assert.equal(await p.locator("#add svg").count(), 1);
     assert.equal(await p.locator("#profiles button").count(), 3);
@@ -493,10 +496,12 @@ const { chromium } = require("playwright"),
     assert(await p.locator("#create").isHidden());
     await p.getByRole("tab", { name: "Рабочий", exact: true }).click();
     assert.equal(await p.locator("h3").textContent(), "Проекты");
+    await p.hover("#activeName");
     await p.click(".editProfile");
     await p.fill("#name", "Мой рабочий профиль с очень длинным названием");
     await p.click("#actions .primary");
     assert(await p.evaluate(() => document.body.scrollWidth <= 375));
+    await p.hover("#activeName");
     await p.click(".editProfile");
     await p.click(".danger");
     await p.click("#actions .primary");

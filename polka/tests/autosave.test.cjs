@@ -13,10 +13,12 @@ const path = require("node:path");
     p.on("pageerror", (e) => console.error(e));
     await p.route(
       "**/*",
-      (r) =>
-        r.request().isNavigationRequest()
-          ? r.fulfill({ path: path.join(__dirname, "../../build/polka.html") })
-          : r.abort(),
+      (r) => {
+        const file = new URL(r.request().url()).pathname.slice(1) || "polka.html";
+        if (["polka.html", "js/polka.js", "css/style.css", "icons/32.png"].includes(file))
+          return r.fulfill({ path: path.join(__dirname, "../../build", file) });
+        return r.abort();
+      },
     );
     await p.addInitScript(() => {
       window.showSaveFilePicker = async () =>

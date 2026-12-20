@@ -7,20 +7,50 @@ import json
 source = Path(__file__).resolve().parent
 root = source.parent
 page = (root / 'dist/polka.html').read_bytes()
-if b'id="snapshot" type="application/json">{"id":"clean-1"}</script>' not in page or b'const demos = [];' not in page:
+program = (root / 'dist/js/polka.js').read_text(encoding='utf8')
+if b'id="snapshot" type="application/json">{"id":"clean-1"}</script>' not in page or 'const demos = [];' not in program:
     raise ValueError("Build the empty start page first")
 gallery = (source / 'polka-covers.html').read_text(encoding='utf-8')
 covers = sorted(set(re.findall(r'src="covers/([a-z0-9-]+\.webp)"', gallery)))
 if len(covers) != 20:
     raise ValueError("Expected 20 gallery covers")
 # MV3 extension pages load only packaged scripts. Keep the standalone HTML intact.
-scripts = []
-def externalize(match):
-    scripts.append(match.group(1))
-    return '<script src="app.js"></script>' if len(scripts) == 1 else ''
+# The standalone document retains all languages. Split only the extension.
+def split_resources(app):
+    resources = {}
+    def extract(name, replacement):
+        nonlocal app
+        pattern = rf"^const {name} = (.*?);$"
+        match = re.search(pattern, app, re.M | re.S)
+        if not match:
+            raise ValueError("Missing " + name)
+        data = json.loads(re.sub(r",\s*\]$", "]", match[1]))
+        app = app[:match.start()] + f"const {name} = {replacement};" + app[match.end():]
+        return data
 
-tab = re.sub(r'<script>(.*?)</script>', externalize, page.decode("utf-8"), flags=re.S)
-tab = tab.replace("script-src 'unsafe-inline'", "script-src 'self'").replace("connect-src https:", "connect-src 'self' https:")
+    messages = extract("messages", "window.polkaLocale.messages")
+    changes = extract("bundledChanges", "window.polkaLocale.changes")
+    cities = extract("solarCities", "null")
+    # Only the old demo names are used as lookup keys in every language.
+    defaults = {k: messages[k][0] for k in (
+        "defaultProfile", "demoServer", "bills", "work", "power", "water",
+        "globe", "insurance", "mail", "calendar", "drive")}
+    for i, lang in enumerate(("ru", "en", "de", "fr", "it", "es", "zh-CN")):
+        resources[f"locale-{lang}.json"] = {
+            "defaults": defaults,
+            "messages": {k: v[i] for k, v in messages.items()},
+            "changes": {v: {k: [line[i] for line in lines] for k, lines in entry.items()}
+                        for v, entry in changes.items()},
+        }
+        resources[f"cities-{lang}.json"] = [
+            [lat, lon, cc, name, names[i], area] for lat, lon, cc, name, names, area in cities
+        ]
+    return "document.body.hidden = false;\n" + app, {name: json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+                 for name, data in resources.items()}
+
+tab = page.decode("utf8").replace('src="js/polka.js"', 'src="loader.js"')
+tab = tab.replace('href="css/style.css"', 'href="../css/style.css"')
+tab = tab.replace('href="icons/32.png"', 'href="../icons/32.png"')
 icons = {str(n): f"icons/{n}.png" for n in (16, 24, 32, 48, 128)}
 manifest = {
     "manifest_version": 3,
@@ -54,21 +84,28 @@ output = root / 'release'
 output.mkdir(exist_ok=True)
 with ZipFile(output / 'polka.zip', 'w', ZIP_DEFLATED) as archive:
     archive.writestr('polka.html', page)
+    for asset in ("js/polka.js", "css/style.css"):
+        archive.write(root / "dist" / asset, asset)
     archive.writestr("manifest.json", json.dumps(manifest, indent=2))
     archive.writestr("newtab/index.html", tab)
     archive.writestr("newtab/import.html", tab)
     archive.writestr("newtab/permissions.html", tab)
-    archive.writestr("newtab/app.js", "\n;\n".join(scripts))
+    app, resources = split_resources(program)
+    archive.writestr("newtab/app.js", app)
+    archive.write(source / "js/loader.js", "newtab/loader.js")
+    for name, data in resources.items():
+        archive.writestr("newtab/" + name, data)
     for icon in icons.values():
         archive.write(source / icon, icon)
     popup = tab.replace("<body>", '<body class="quickSave">', 1)
-    archive.writestr("newtab/save.html", popup + '<script src="quick-save.js"></script>')
+    archive.writestr("newtab/save.html", popup)
     archive.write(source / "js/quick-save.js", "newtab/quick-save.js")
     archive.write(source / 'js/commands.js', 'newtab/commands.js')
     archive.write(source / 'start.txt', 'start.txt')
     archive.writestr('covers/gallery.html', gallery.replace('"covers/', '"'))
     for name in covers:
         archive.write(source / 'covers' / name, 'covers/' + name)
+        archive.write(source / 'previews' / name, 'previews/' + name)
 
 # Share the same user-facing notes with people running older builds.
 entry = json.loads((source / "changes.json").read_text(encoding="utf8"))[manifest["version"]]

@@ -58,6 +58,7 @@ async function run(engine) {
           [".editProfile", "editProfile"],
         ]
       ) {
+        if (selector === ".editProfile") await p.hover("#activeName");
         await p.click(selector);
         assert.equal(await p.textContent("h2"), messages[label][i]);
         if (i !== 0) {

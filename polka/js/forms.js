@@ -32,7 +32,15 @@ function permissionPage(feature,values={}) {
 }
 function modal(title, html, save, label = tr("save"), remove) {
   closeMenus();
-  leavePreferences();
+  if (dialog.open && dialog.dataset.section) {
+    dialog.dataset.panel = "";
+    fields.scrollTop = 0;
+    if (!$("#prefBack") && !["music", "hub"].includes(dialog.dataset.section)) {
+      const back = button(tr("back"), () => settings(dialog.dataset.section), "down");
+      back.id = "prefBack";
+      $("h2").before(back);
+    }
+  } else resetPreferences();
   $("h2").textContent = title;
   fields.innerHTML = html;
   actions.replaceChildren();
@@ -113,6 +121,229 @@ function sendGroup(group, profile) {
   transfer(current().groups, group, profile.groups);
   switchProfile(state.profiles.indexOf(profile));
 }
+// Selection belongs to the visible dashboard, never to a saved profile.
+const selection = (() => {
+  const selected = new Set();
+  let cards = new Map(), rows = new Map(), anchor = null, links = false;
+  function clear() {
+    selected.clear();
+    anchor = null;
+    paint();
+  }
+  function paint() {
+    for (const [group, card] of cards) {
+      card.classList.toggle("groupSelected", selected.has(group));
+      card.querySelector(".top > .glyph").setAttribute("aria-pressed", selected.has(group));
+    }
+    for (const [link, row] of rows) {
+      row.classList.toggle("linkSelected", selected.has(link));
+    }
+    $("#groupActions")?.remove();
+    if (!selected.size) return;
+    const bar = preferenceNode("div");
+    bar.id = "groupActions";
+    bar.setAttribute("role", "group");
+    const count = preferenceNode("b", tr(links ? "linksSelected" : "groupsSelected", selected.size));
+    count.setAttribute("aria-live", "polite");
+    bar.append(count);
+    if (links || state.profiles.length > 1) {
+      bar.append(settingAction(tr("moveGroups"), links ? () => moveLinks(ordered()) : move, "folder"));
+    }
+    const remove = settingAction(tr("delete"), confirmRemoval, "trash");
+    remove.className = "danger";
+    bar.append(remove, button(tr("cancel") + " (Esc)", clear, "close"));
+    document.body.append(bar);
+  }
+  function choose(group, e, linkMode = false) {
+    if (links !== linkMode) {
+      anchor = null;
+      selected.clear();
+      links = linkMode;
+    }
+    const toggle = e.ctrlKey || e.metaKey;
+    if (e.shiftKey) {
+      const items = links ? rows : cards;
+      const visible = [...items.keys()];
+      if (!items.has(anchor)) anchor = visible[0];
+      const a = visible.indexOf(anchor), b = visible.indexOf(group);
+      if (!toggle) selected.clear();
+      for (const g of visible.slice(Math.min(a,b), Math.max(a,b) + 1)) selected.add(g);
+    } else {
+      if (!toggle) selected.clear();
+      else if (selected.has(group)) selected.delete(group);
+      else selected.add(group);
+      anchor = group;
+    }
+    paint();
+  }
+  function bind(group, card, top) {
+    top.title += " · " + tr("groupSelectHint");
+    const toggle = top.firstElementChild;
+    toggle.removeAttribute("aria-hidden");
+    toggle.tabIndex = 0;
+    toggle.setAttribute("role", "button");
+    toggle.setAttribute("aria-label", displayName(group) + " · " + tr("groupSelectHint"));
+    card.addEventListener("click", e => {
+      if (e.target.closest("button,a,input,select,textarea,details,.row")) return;
+      if (e.target.closest(".top > .glyph") && !e.shiftKey && !e.metaKey && !e.ctrlKey) {
+        choose(group, { ctrlKey: true });
+      } else if (top.contains(e.target) || e.ctrlKey || e.metaKey || e.shiftKey) choose(group, e);
+    });
+    toggle.onkeydown = e => {
+      if (e.target !== toggle || ![" ", "Enter"].includes(e.key)) return;
+      e.preventDefault();
+      if (!e.repeat) choose(group, { ctrlKey: !e.shiftKey || e.ctrlKey || e.metaKey, shiftKey: e.shiftKey });
+    };
+  }
+  function bindLink(link, row, a) {
+    const toggle = e => {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      linkPreviews.hide();
+      choose(link, {ctrlKey: !e.shiftKey || e.ctrlKey || e.metaKey, shiftKey: e.shiftKey}, true);
+    };
+    a.firstElementChild.title = tr("groupSelectHint");
+    row.addEventListener("click", e => {
+      if (e.target.closest("button")) return;
+      if (e.ctrlKey || e.metaKey || e.shiftKey || e.target.closest(".badge")) toggle(e);
+    }, true);
+    a.addEventListener("keydown", e => {
+      if (e.key === " " && !e.repeat) toggle(e);
+    });
+  }
+  function sync(visible, visibleLinks) {
+    cards = visible;
+    rows = visibleLinks;
+    const items = links ? rows : cards;
+    for (const item of selected) if (!items.has(item)) selected.delete(item);
+    if (!items.has(anchor)) anchor = null;
+    paint();
+  }
+  function ordered() {
+    const items = links ? rows.keys() : cards.keys();
+    return [...items].filter(item => selected.has(item));
+  }
+  function move() {
+    const batch = ordered();
+    modal(tr("moveGroups"), '<label>' + tr("profile") + '<select id="groupTarget" required></select></label>',
+      () => apply(batch, state.profiles[$("#groupTarget").value]), tr("moveGroups"));
+    state.profiles.forEach((profile, i) => {
+      if (profile !== current()) $("#groupTarget").add(new Option(displayName(profile), String(i)));
+    });
+  }
+  function confirmRemoval() {
+    const batch = ordered();
+    if (links) {
+      confirmChange(tr("deleteLinks"), tr("deleteLinksCount", batch.length), () => applyLinks(batch, null));
+    } else {
+      const count = batch.reduce((sum, group) => sum + group.links.length, 0);
+      confirmChange(tr("deleteGroups"), tr("deleteGroupCount", batch.length, count), () => apply(batch, null));
+    }
+    const list = preferenceNode("ul");
+    for (const group of batch) list.append(preferenceNode("li", displayName(group)));
+    fields.append(list);
+    $("#actions button:first-child").focus();
+  }
+  // Save the whole operation once. A failed write leaves all source groups intact.
+  function apply(batch, destination, before, after = false) {
+    const source = current(), moving = new Set(batch);
+    if (!batch.length || batch.some(g => !source.groups.includes(g))) return;
+    const remaining = source.groups.filter(g => !moving.has(g));
+    let groups = remaining;
+    if (destination === source) {
+      const at = remaining.indexOf(before);
+      if (at < 0) return;
+      const pos = at + Number(after);
+      groups = [...remaining.slice(0,pos), ...batch, ...remaining.slice(pos)];
+    }
+    const active = destination === null ? state.active : state.profiles.indexOf(destination);
+    if (active < 0) return;
+    const profiles = state.profiles.map(p => {
+      if (p === source) return { ...p, groups };
+      if (p === destination) return { ...p, groups: [...p.groups, ...batch] };
+      return p;
+    });
+    saveBatch(profiles, active, destination && destination !== source);
+  }
+  function moveLinks(batch, initial = current()) {
+    const target = document.createElement("select"), group = document.createElement("select");
+    const name = document.createElement("input");
+    target.id = "linkProfile";
+    group.id = "linkGroup";
+    name.maxLength = 100;
+    name.placeholder = tr("newGroup");
+    name.setAttribute("aria-label", tr("newGroup"));
+    function refresh() {
+      const profile = state.profiles[target.value];
+      group.replaceChildren();
+      profile.groups.forEach((g, i) => {
+        if (!g.plugin) group.add(new Option(displayName(g), i));
+      });
+      group.add(new Option("+ " + tr("newGroup"), "new"));
+      group.onchange();
+    }
+    group.onchange = () => {
+      name.hidden = group.value !== "new";
+      name.required = !name.hidden;
+    };
+    modal(tr("moveGroups") + " · " + batch.length, "", () => {
+      const profile = state.profiles[target.value];
+      if (group.value === "new" && !name.value.trim()) throw Error(tr("needName"));
+      const destination = group.value === "new"
+        ? {name:name.value.trim(), type:"folder", color:profile.groups.length % palette.length, links:[]}
+        : profile.groups[group.value];
+      applyLinks(batch, profile, destination, null, false, group.value === "new");
+    }, tr("moveGroups"));
+    state.profiles.forEach((p, i) => target.add(new Option(displayName(p), i)));
+    target.value = String(state.profiles.indexOf(initial));
+    target.onchange = refresh;
+    refresh();
+    for (const [label, control] of [["profile",target],["group",group]]) {
+      const field = preferenceNode("label", tr(label));
+      field.append(control);
+      fields.append(field);
+    }
+    fields.append(name);
+    target.focus();
+  }
+  function applyLinks(batch, destination, target, before, after, create = false) {
+    const source = current(), moving = new Set(batch);
+    if (!batch.length || !batch.every(link => rows.has(link))) return;
+    if (destination && (!target || target.plugin || (!create && !destination.groups.includes(target)))) return;
+    if (before && (!target.links.includes(before) || moving.has(before))) return;
+    const profiles = state.profiles.map(profile => {
+      if (profile !== source && profile !== destination) return profile;
+      const groups = profile.groups.map(g => {
+        const rest = g.links.filter(l => !moving.has(l));
+        if (g !== target) return rest.length === g.links.length ? g : {...g, links:rest};
+        const at = before ? rest.indexOf(before) + Number(after) : rest.length;
+        return {...g, links:[...rest.slice(0,at), ...batch, ...rest.slice(at)]};
+      });
+      if (create && profile === destination) groups.push({...target, links:batch});
+      return {...profile, groups};
+    });
+    saveBatch(profiles, state.profiles.indexOf(destination || source), destination && destination !== source);
+  }
+  function saveBatch(profiles, active, switchView) {
+    if (active < 0) return;
+    const next = { ...state, active, profiles };
+    try {
+      saveLocal(next);
+    } catch (error) {
+      if (dialog.open) $("#error").textContent = error.message;
+      else warn(error.message);
+      return;
+    }
+    state = next;
+    jsonSync.changed();
+    if (switchView) resetView();
+    clear();
+    dialog.close();
+    render();
+    if (switchView) $("#activeName").focus();
+  }
+  return { bind, bindLink, sync, clear, apply, applyLinks, moveLinks, batch: group => selected.has(group) ? ordered() : null };
+})();
 let drag = null;
 function clearTarget() {
   drag?.target?.classList.remove("dropTarget", "insertBefore", "insertAfter", "stackedInsert");
@@ -132,7 +363,9 @@ function sortable(kind, handle, container, list, item) {
     profile: tr("dragProfile"),
   })[kind];
   handle.ondragstart = (e) => {
-    drag = { kind, list, item, container };
+    const batch = selection.batch(item);
+    if (kind !== "profile" && !batch) selection.clear();
+    drag = { kind, list, item, container, batch };
     e.dataTransfer.effectAllowed = "move";
     e.dataTransfer.setData("text/plain", item.name);
     container.classList.add("dragging");
@@ -146,7 +379,7 @@ function sortable(kind, handle, container, list, item) {
         e.stopPropagation();
         if (drag.list === list && current().groups.some(g => g.links === list && g.sortByUsage)) return;
       }
-      if (drag.item === item) return;
+      if (drag.item === item || drag.batch?.includes(item)) return;
       // The active tab has an extra pencil button after its label.
       const rect = (kind === "profile" ? handle : container).getBoundingClientRect();
       const vertical = kind === "link" ||
@@ -158,7 +391,7 @@ function sortable(kind, handle, container, list, item) {
       return position > (forward ? 0.4 : 0.6) ? "insertAfter" : "insertBefore";
     }
     if (drag.kind === "link" && kind === "group" && !item.plugin && !(item.sortByUsage && drag.list === item.links)) return "dropTarget";
-    if (drag.kind === "group" && kind === "profile" && item !== current()) {
+    if (drag.kind !== "profile" && kind === "profile" && item !== current()) {
       return "dropTarget";
     }
   }
@@ -189,6 +422,17 @@ function sortable(kind, handle, container, list, item) {
     e.stopPropagation();
     const source = drag;
     endDrag();
+    if (source.kind === "link" && kind === "profile") {
+      return selection.moveLinks(source.batch || [source.item], item);
+    }
+    if (source.kind === "link" && source.batch) {
+      const group = kind === "group" ? item : current().groups.find(g => g.links === list);
+      return selection.applyLinks(source.batch, current(), group, kind === "link" ? item : null, mark === "insertAfter");
+    }
+    if (source.batch) {
+      if (kind === "profile") return selection.apply(source.batch, item);
+      return selection.apply(source.batch, current(), item, mark === "insertAfter");
+    }
     if (source.kind === "group" && kind === "profile") {
       return sendGroup(source.item, item);
     }
@@ -205,33 +449,6 @@ function sortable(kind, handle, container, list, item) {
   };
 }
 
-// Stage the position until the user saves the form.
-function positionControl(list, item) {
-  let index = list.indexOf(item);
-  if (index < 0 || list.length < 2) return;
-  const row = document.createElement("div");
-  row.className = "position";
-  const value = document.createElement("span");
-  value.setAttribute("aria-live", "polite");
-  const prev = button(tr("earlier"), () => update(-1));
-  const next = button(tr("later"), () => update(1));
-  function update(delta) {
-    index += delta;
-    value.textContent = tr("position", index + 1, list.length);
-    prev.disabled = index === 0;
-    next.disabled = index === list.length - 1;
-  }
-  update(0);
-  row.append(value, prev, next);
-  fields.append(row);
-  return () => moveItem(list, item, index);
-}
-function hidePositionOnTransfer(select, initial) {
-  const row = fields.querySelector(".position");
-  if (row) {
-    select.onchange = () => row.hidden = select.selectedIndex !== initial;
-  }
-}
 function profileForm(profile) {
   modal(
     profile ? tr("editProfile") : tr("newProfile"),
@@ -250,7 +467,6 @@ function profileForm(profile) {
           profile.name = name;
           delete profile.defaultName;
         }
-        applyPosition?.();
         commit();
       } else {
         state.profiles.push({ name, groups: [] });
@@ -271,10 +487,12 @@ function profileForm(profile) {
       }
       : null,
   );
-  const applyPosition = positionControl(state.profiles, profile);
 }
 function profileTabs() {
   const tabs = $("#profiles");
+  const previous = tabs.querySelector(".active");
+  const reveal = !previous || previous !== tabs.children[state.active];
+  const offset = tabs.scrollLeft;
   tabs.replaceChildren();
   state.profiles.forEach((p, i) => {
     const item = document.createElement("div");
@@ -282,6 +500,11 @@ function profileTabs() {
     const choice = button(displayName(p), () => {
       if (i !== state.active) switchProfile(i);
     });
+    if (i !== state.active && !state.uniformTabs) {
+      choice.classList.add("ownTone");
+      choice.style.setProperty("--tab-hue", p.hue ?? 0);
+      choice.style.setProperty("--tab-chroma", (p.saturation ?? 100) / 100);
+    }
     choice.setAttribute("role", "tab");
     choice.setAttribute("aria-selected", i === state.active);
     choice.setAttribute("aria-controls", "groups");
@@ -297,8 +520,27 @@ function profileTabs() {
     }
     tabs.append(item);
   });
+  tabs.scrollLeft = offset;
+  if (reveal && tabs.scrollWidth > tabs.clientWidth) {
+    const active = tabs.querySelector(".active").getBoundingClientRect();
+    const strip = tabs.getBoundingClientRect();
+    if (state.active === 0) tabs.scrollLeft = 0;
+    else if (state.active === state.profiles.length - 1) tabs.scrollLeft = tabs.scrollWidth;
+    else if (active.left < strip.left) tabs.scrollLeft += active.left - strip.left - 4;
+    else if (active.right > strip.right) tabs.scrollLeft += active.right - strip.right + 4;
+  }
   $("#groups").setAttribute("aria-labelledby", "activeName");
 }
+// Leave horizontal trackpad gestures, zoom and page scrolling at either end native.
+$("#profiles").addEventListener("wheel", (e) => {
+  if (e.ctrlKey || e.shiftKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
+  const tabs = e.currentTarget;
+  const limit = tabs.scrollWidth - tabs.clientWidth;
+  if (e.deltaY < 0 ? tabs.scrollLeft <= 0 : tabs.scrollLeft >= limit) return;
+  e.preventDefault();
+  const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? tabs.clientWidth : 1;
+  tabs.scrollLeft += e.deltaY * unit;
+}, { passive: false });
 $("#profiles").onkeydown = (e) => {
   if (e.target.role !== "tab" && !e.target.matches('[role="tab"]')) return;
   const n = state.profiles.length;
@@ -332,14 +574,15 @@ document.addEventListener("focusin", (e) => {
 });
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
+    if (!dialog.open && !drag) selection.clear();
     const trigger = $('.drop [aria-expanded="true"]');
     closeMenus();
     trigger?.focus();
   }
 });
 $("#newprofile").onclick = () => profileForm();
-function nameField(item) {
-  return "<label>" + tr("name") +
+function nameField(item, label = "name") {
+  return "<label>" + tr(label) +
     '<input id="name" required maxlength="100" value="' +
     esc(item ? displayName(item) : "") + '"></label>';
 }
@@ -348,14 +591,62 @@ function titleValue() {
   if (!name) throw Error(tr("needName"));
   return name;
 }
+// Render only the selected category. Keep the current choice while browsing.
+function iconPicker(group, address) {
+  const picker = $("#glyphs");
+  const categories = document.createElement("select");
+  categories.id = "iconCategory";
+  categories.setAttribute("aria-label", tr("icon"));
+  const preview = preferenceNode("span", "", "glyph");
+  const header = preferenceNode("div", "", "iconCategory");
+  header.append(preview, categories);
+  picker.before(header);
+  const isGroup = !address;
+  let emoji = group?.emoji;
+  let type = group?.type || "folder";
+  if (isGroup) categories.add(new Option(tr("icLines"), "icLines"));
+  for (const [key, list] of Object.entries(emojiCategories)) {
+    categories.add(new Option(tr(key), key));
+    if (emoji && list.split(" ").includes(emoji)) categories.value = key;
+  }
+  function sync() {
+    const current = emoji || (isGroup ? type : "");
+    if (emoji) preview.textContent = emoji;
+    else preview.innerHTML = icon(isGroup ? type : "globe");
+    for (const opt of picker.children) {
+      opt.setAttribute("aria-pressed", opt.value === current && !address?.value.trim());
+    }
+  }
+  function draw() {
+    const lines = categories.value === "icLines";
+    const choices = lines ? Object.keys(types) : emojiCategories[categories.value].split(" ");
+    if (address) choices.unshift("");
+    picker.replaceChildren();
+    for (const value of choices) {
+      const option = button(lines ? tr(types[value]) : value || tr("auto"), () => {
+        if (lines) type = value;
+        emoji = lines ? undefined : value || undefined;
+        if (address) address.value = "";
+        sync();
+      }, lines ? value : "", !lines && value ? "glyph" : "");
+      option.value = value;
+      picker.append(option);
+    }
+    sync();
+  }
+  categories.onchange = draw;
+  if (address) address.oninput = () => {
+    if (address.value.trim()) emoji = undefined;
+    sync();
+  };
+  draw();
+  return () => ({ type, emoji });
+}
 function groupForm(g, after) {
   modal(
     g ? tr("editGroup") : tr("newGroup"),
-    nameField(g) +
-      "<label>" + tr("icon") + '<select id="type">' +
-      Object.entries(types).map(([v, t]) =>
-        `<option value="${v}">${tr(t)}</option>`
-      ).join("") + "</select></label>" +
+    nameField(g, "nameStatus") +
+      '<div class="groupIcons"><div id="glyphs"></div></div>' +
       "<label>" + tr("color") + '<select id="color">' +
       [
         tr("green"),
@@ -380,7 +671,7 @@ function groupForm(g, after) {
       const group = g || { links: [] };
       const changes = {
         name: titleValue(),
-        type: $("#type").value,
+        ...selectedIcon(),
         color: $("#color").selectedIndex,
       };
       if (changes.name !== displayName(group) || changes.type !== group.type ||
@@ -397,7 +688,6 @@ function groupForm(g, after) {
       if (destination && destination.selectedIndex !== state.active) {
         return sendGroup(group, state.profiles[destination.selectedIndex]);
       }
-      applyPosition?.();
       if (!g) current().groups.push(group);
       resetView();
       commit();
@@ -416,7 +706,7 @@ function groupForm(g, after) {
         )
       : null,
   );
-  $("#type").value = g?.type || "folder";
+  const selectedIcon = iconPicker(g);
   $("#sortByUsage").checked = !!g?.sortByUsage;
   $("#visibleRows").value = g?.visibleRows || "";
   if (g && state.profiles.length > 1) {
@@ -428,10 +718,6 @@ function groupForm(g, after) {
     select.selectedIndex = state.active;
     label.append(select);
     fields.append(label);
-  }
-  const applyPosition = positionControl(current().groups, g);
-  if ($("#destination")) {
-    hidePositionOnTransfer($("#destination"), state.active);
   }
   $("#color").selectedIndex = g?.color ??
     current().groups.length % palette.length;
@@ -450,7 +736,7 @@ function linkForm(g, l) {
   }
   modal(
     l ? tr("editLink") : tr("newLink"),
-    nameField(l) +
+    nameField(l, "nameStatus") +
       (l?.sourcePath ? '<small class="sourcePath">' + esc(l.sourcePath) + '</small>' : "") +
       "<label>" + tr("address") + '<input required id="url" placeholder="' +
       tr("urlHint") + '"  value="' +
@@ -468,12 +754,13 @@ function linkForm(g, l) {
       "</label>" +
       '<label><input id="hideUrl" type="checkbox">' + tr("hide") +
       "</label></div>" +
-      "<details " + (l?.iconUrl ? "open" : "") +
-      "><summary>" + tr("custom") + "</summary><label>" + tr("image") +
+      "<details " + (l?.iconUrl || l?.emoji ? "open" : "") +
+      "><summary>" + tr("custom") + '</summary><div id="glyphs"></div><label>' + tr("image") +
       '<input id="iconUrl" placeholder="' + tr("auto") + '"  value="' +
       esc(l?.iconUrl || "") + '"></label></details>',
     () => {
       const target = destinations[$("#group").selectedIndex];
+      const { emoji } = selectedIcon();
       const item = {
         name: titleValue(),
         url: urlOf($("#url").value),
@@ -481,21 +768,25 @@ function linkForm(g, l) {
         newWindow: $("#newWindow").checked,
         hideUrl: $("#hideUrl").checked,
         hubId: $("#hubHost") ? $("#hubHost").value || undefined : l?.hubId,
-        iconUrl: $("#iconUrl").value.trim()
+        emoji,
+        iconUrl: !emoji && $("#iconUrl").value.trim()
           ? urlOf($("#iconUrl").value)
           : undefined,
       };
       if (l) {
         if (
           item.name !== displayName(l) || item.url !== l.url || item.fav !== l.fav ||
-          item.iconUrl !== l.iconUrl
+          item.iconUrl !== l.iconUrl || item.emoji !== l.emoji
         ) {
           l.demo = false;
         }
         if (l.demo) item.name = l.name;
+        if (!item.emoji && faviconImages.get(l)?.retryAt) {
+          faviconImages.delete(l);
+          retryIcons.add(l);
+        }
         Object.assign(l, item);
-        if (target === g) applyPosition?.();
-        else transfer(g.links, l, target.links);
+        if (target !== g) transfer(g.links, l, target.links);
       } else target.links.push({ ...item, color: target.color });
       $("#query").value = "";
       if (!item.fav) onlyFav = false;
@@ -504,13 +795,12 @@ function linkForm(g, l) {
     tr("save"),
     l ? () => removeLink(g, l) : null,
   );
+  const selectedIcon = iconPicker(l, $("#iconUrl"));
   $("#group").selectedIndex = Math.max(0, destinations.indexOf(g));
   $("#fav").checked = l?.fav ?? onlyFav;
   $("#newWindow").checked = l?.newWindow === true;
   $("#hideUrl").checked = l?.hideUrl === true;
   window.polkaHub?.selectHost(fields, l?.hubId);
-  const applyPosition = l && !g.sortByUsage ? positionControl(g.links, l) : null;
-  if (l) hidePositionOnTransfer($("#group"), destinations.indexOf(g));
 }
 function download(name, type, content) {
   const a = document.createElement("a");
@@ -519,22 +809,82 @@ function download(name, type, content) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 30000);
 }
+async function exportFiles() {
+  if (location.protocol !== "file:") {
+    return async path => {
+      const url = onlineHints.extension ? chrome.runtime.getURL(path) : new URL(path, location.href);
+      const response = await fetch(url);
+      if (!response.ok) throw Error(path);
+      return response.blob();
+    };
+  }
+  // Local HTML pages cannot fetch sibling files in most browsers.
+  if (window.showDirectoryPicker) {
+    const folder = await window.showDirectoryPicker({ mode: "read" });
+    return async path => {
+      const [dir, name] = path.split("/");
+      const directory = await folder.getDirectoryHandle(dir);
+      return (await directory.getFileHandle(name)).getFile();
+    };
+  }
+  const picker = Object.assign(document.createElement("input"), { type: "file", webkitdirectory: true });
+  const files = await new Promise((resolve, reject) => {
+    picker.onchange = () => resolve(Array.from(picker.files));
+    picker.oncancel = () => reject(new DOMException("", "AbortError"));
+    picker.click();
+  });
+  const index = new Map(files.map(file => [file.webkitRelativePath.split("/").slice(1).join("/"), file]));
+  return async path => index.get(path);
+}
+
+async function embedAssets(page) {
+  const script = page.querySelector("script[src]");
+  if (!script) return;
+  const read = await exportFiles();
+  const image = async path => {
+    const file = await read(path);
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(file);
+    });
+  };
+  const extension = !!window.polkaLocale;
+  const code = await (await read(extension ? "newtab/app.js" : "js/polka.js")).text();
+  const css = await (await read("css/style.css")).text();
+  if (!code.includes("function render()") || !css.includes(".coverGallery")) throw Error();
+  const program = extension ? await window.polkaLocale.portable(code) : code;
+  const favicon = await image("icons/32.png");
+  const previews = await Promise.all([...artwork.keys()].map(async path =>
+    [path, await image(path.replace("covers/", "previews/"))]));
+  const style = document.createElement("style");
+  style.textContent = css.replaceAll("../icons/32.png", favicon);
+  page.querySelector('link[rel="stylesheet"]').replaceWith(style);
+  page.querySelector('link[rel="icon"]').href = favicon;
+  page.querySelectorAll("script[src]").forEach(el => el.remove());
+  const inline = document.createElement("script");
+  inline.textContent = program.replace("const coverPreviews = {};", () =>
+    "const coverPreviews = " + JSON.stringify(Object.fromEntries(previews)) + ";");
+  page.querySelector("body").append(inline);
+  const policy = page.querySelector("meta[http-equiv]");
+  policy.content = policy.content.replace("connect-src 'self' https:", "connect-src https:")
+    .replace("script-src 'self';", "script-src 'unsafe-inline';");
+}
+
 async function portable() {
   closeMenus();
   const page = document.documentElement.cloneNode(true);
-  page.querySelectorAll("[data-hub]").forEach((el) => el.remove());
-  const policy = page.querySelector("meta[http-equiv]");
-  policy.content = policy.content.replace("connect-src 'self' https:", "connect-src https:")
-    .replace("script-src 'self' 'unsafe-inline'", "script-src 'unsafe-inline'");
-  if (onlineHints.extension) {
-    const script = page.querySelector("script[src]");
-    const source = await fetch(chrome.runtime.getURL("newtab/app.js"));
-    if (!source.ok) throw new Error("Missing local scripts");
-    script.removeAttribute("src");
-    script.textContent = await source.text();
-    policy.content = policy.content.replace("script-src 'self';", "script-src 'unsafe-inline';");
+  page.querySelectorAll("[data-hub]").forEach(el => el.remove());
+  try {
+    await embedAssets(page);
+  } catch (error) {
+    if (error.name !== "AbortError") warn(tr("exportFolderError"));
+    return;
   }
   page.querySelector("#musicRemote")?.remove();
+  page.querySelector("#groupActions")?.remove();
+  page.querySelector("#exportBookmarks")?.remove();
   page.querySelector("#linkPreview")?.remove();
   page.querySelector("#updateNotice")?.remove();
   const gear = page.querySelector("#settings");
@@ -571,6 +921,7 @@ async function portable() {
   const settingsDialog = page.querySelector("dialog");
   settingsDialog.querySelectorAll("#prefBack, .prefRail").forEach(node => node.remove());
   settingsDialog.removeAttribute("data-section");
+  settingsDialog.removeAttribute("data-panel");
   settingsDialog.classList.remove("preferences");
   page.querySelector("dialog").removeAttribute("open");
   page.querySelector("#snapshot").textContent = JSON.stringify({
@@ -792,22 +1143,14 @@ function jsonMenu() {
   return menu;
 }
 function resetPreferences() {
+  applyTextSizes(state);
   if (dialog.classList.contains("preferences")) applyCurrentColors();
   for (const control of dialog.querySelectorAll(".prefRail, #prefBack")) control.remove();
   dialog.removeAttribute("data-section");
+  dialog.removeAttribute("data-panel");
   dialog.classList.remove("preferences");
 }
 
-function leavePreferences() {
-  const destination = dialog.dataset.section ?? dialog.querySelector("#prefBack")?.dataset.returnTo;
-  resetPreferences();
-  if (dialog.open && destination) {
-    const back = button(tr("back"), () => settings(destination), "down");
-    Object.assign(back, { id: "prefBack" });
-    back.dataset.returnTo = destination;
-    $("h2").before(back);
-  }
-}
 dialog.addEventListener("close", () => {
   if (!dialog.open) resetPreferences();
 });
@@ -869,6 +1212,8 @@ function profileColors() {
   for (const [key, id, min, max, initial, unit] of [
     ["hue", "profileHue", -180, 180, 0, "°"],
     ["saturation", "profileSaturation", 0, 200, 100, "%"],
+    ["backgroundSaturation", "backgroundSaturation", 0, 400, 100, "%"],
+    ["groupTransparency", "groupTransparency", 0, 100, 0, "%"],
   ]) {
     const row = preferenceNode("label", tr(id));
     const meter = preferenceNode("output");
@@ -882,9 +1227,18 @@ function profileColors() {
   const tint = Object.assign(document.createElement("input"), { type: "checkbox", id: "tintCover" });
   const option = preferenceNode("label");
   option.append(tint, tr("tintCover"));
-  pane.append(option);
+  const uniform = Object.assign(document.createElement("input"), {
+    type: "checkbox", id: "uniformTabs", checked: state.uniformTabs === true,
+  });
+  const tabOption = preferenceNode("label");
+  tabOption.append(uniform, tr("uniformTabs"));
+  pane.append(option, tabOption);
   function restore(source) {
-    for (const [key, { range, initial }] of controls) range.value = source[key] ?? initial;
+    for (const [key, { range, initial }] of controls) {
+      // Older profiles used a single saturation value for the entire palette.
+      const fallback = key === "backgroundSaturation" ? source.saturation : undefined;
+      range.value = source[key] ?? fallback ?? initial;
+    }
     tint.checked = !!source.tintCover;
     paint();
   }
@@ -894,16 +1248,19 @@ function profileColors() {
       range.setAttribute("aria-valuetext", meter.value);
     }
     if (owner === current()) applyProfileColor(controls.get("hue").range.valueAsNumber,
-      controls.get("saturation").range.valueAsNumber, tint.checked);
+      controls.get("saturation").range.valueAsNumber, tint.checked,
+      controls.get("backgroundSaturation").range.valueAsNumber,
+      controls.get("groupTransparency").range.valueAsNumber);
   }
   function persist() {
     if (owner !== current()) return;
     const patch = {};
     for (const [key, { range, initial }] of controls) {
-      if (range.valueAsNumber !== initial) patch[key] = range.valueAsNumber;
+      const fallback = key === "backgroundSaturation" ? (patch.saturation ?? initial) : initial;
+      if (range.valueAsNumber !== fallback) patch[key] = range.valueAsNumber;
     }
     if (tint.checked) patch.tintCover = true;
-    const { hue, saturation, tintCover, ...base } = owner;
+    const { hue, saturation, backgroundSaturation, groupTransparency, tintCover, ...base } = owner;
     const profiles = state.profiles.slice();
     profiles[state.active] = { ...base, ...patch };
     try {
@@ -920,7 +1277,19 @@ function profileColors() {
     paint();
   }
   pane.addEventListener("input", paint);
-  pane.addEventListener("change", persist);
+  pane.addEventListener("change", event => {
+    if (event.target !== uniform) return persist();
+    const next = { ...state };
+    if (uniform.checked) next.uniformTabs = true;
+    else delete next.uniformTabs;
+    try {
+      savePreference(next);
+      $("#error").textContent = "";
+    } catch (err) {
+      uniform.checked = state.uniformTabs === true;
+      $("#error").textContent = err.message;
+    }
+  });
   restore(owner);
   return pane;
 }
@@ -956,6 +1325,44 @@ function savePreference(next, disableSolar = false) {
   render();
 }
 
+function textSizes() {
+  const pane = preferenceNode("div", "", "textSizes");
+  pane.append(preferenceNode("b", tr("textSize")));
+  for (const key of ["profileSize", "groupSize", "bookmarkSize"]) {
+    const label = preferenceNode("label");
+    const title = preferenceNode("span", tr(key));
+    const output = preferenceNode("output");
+    const input = Object.assign(document.createElement("input"), {
+      type: "range", id: key, min: 80, max: 150, step: 5, value: state[key] ?? 100,
+    });
+    input.setAttribute("aria-label", tr(key));
+    output.htmlFor.add(key);
+    function preview() {
+      output.value = input.value + "%";
+      title.style.fontSize = output.value;
+      input.setAttribute("aria-valuetext", output.value);
+      applyTextSizes({ ...state, [key]: input.valueAsNumber });
+    }
+    input.oninput = preview;
+    input.onchange = () => {
+      const next = { ...state, [key]: input.valueAsNumber };
+      if (next[key] === 100) delete next[key];
+      try {
+        savePreference(next);
+        $("#error").textContent = "";
+      } catch (error) {
+        $("#error").textContent = error.message;
+        input.value = state[key] ?? 100;
+      }
+      preview();
+    };
+    label.append(title, output, input);
+    pane.append(label);
+    preview();
+  }
+  return pane;
+}
+
 function prefAppearance() {
   const themes = [];
   for (const item of document.querySelectorAll("#themeMenu button")) {
@@ -978,7 +1385,7 @@ function prefAppearance() {
   schedule.insertAdjacentHTML("beforeend", icon("down", 17));
   const locale = languageSelector();
   locale.firstChild.nodeValue = tr("language");
-  fields.append(coverSample(), profileColors(),
+  fields.append(coverSample(), profileColors(), textSizes(),
     choiceRow("themeMode", tr("appearance"), themes, themeMode, chooseTheme),
     choiceRow("columns", tr("groupColumns"), [1,2,3,4,5,6].map(n => [n, String(n)]),
       () => state.columns || 3, columns => savePreference({ ...state, columns })),
@@ -1023,31 +1430,41 @@ function settings(start = "appearance") {
   dialog.classList.add("preferences");
   dialog.querySelector("form").prepend(sidebar);
   const actions = new Map();
-  function page(id, key, glyph, draw) {
-    const tab = settingAction(tr(key), () => {
+  const submitDefault = $("form").onsubmit;
+  function page(id, key, glyph, draw, customTab) {
+    const tab = customTab || settingAction(tr(key), null, glyph);
+    tab.onclick = () => {
+      // Tear down the previous pane's form before installing its replacement.
+      $("form").onsubmit = submitDefault;
+      $("#actions").replaceChildren();
+      $("#prefBack")?.remove();
+      dialog.removeAttribute("data-panel");
       nav.querySelector("[aria-current]")?.removeAttribute("aria-current");
       tab.setAttribute("aria-current", "page");
       dialog.dataset.section = id;
-      $("h2").textContent = tr(key);
+      $("h2").textContent = customTab ? tab.textContent : tr(key);
       $("#error").replaceChildren();
       fields.replaceChildren();
       draw();
       fields.scrollTop = 0;
       updates.notice();
       if (nav.scrollWidth > nav.clientWidth) tab.scrollIntoView({ inline: "nearest", block: "nearest" });
-    }, glyph);
-    tab.id = "pref-" + id;
+    };
+    if (!customTab) tab.id = "pref-" + id;
     actions.set(id, tab);
     nav.append(tab);
   }
   page("appearance", "prefLook", "prefPaint", prefAppearance);
   page("search", "prefSearch", "search", searchPreferences);
-  if (musicRemote.enabled) nav.append(settingAction(tr("music"), musicRemote.setting, "prefMusic"));
+  if (musicRemote.enabled) page("music", "music", "prefMusic", () => musicRemote.setting());
   page("data", "prefData", "prefDisk", () => {
     fields.append(preferenceNode("p", tr("about")), jsonMenu(),
-      button(tr("bookmarks"), startBookmarkImport), button(tr("download"), portable));
+      button(tr("bookmarks"), startBookmarkImport));
+    if (onlineHints.extension) fields.append(button(tr("browserExport"), startBookmarkExport));
+    fields.append(button(tr("download"), portable));
   });
-  nav.append(window.polkaHub.settingsButton());
+  const hubTab = window.polkaHub?.settingsButton();
+  if (hubTab) page("hub", null, null, hubTab.onclick, hubTab);
   page("updates", "prefUpdates", "prefUpdate", () => {
     const notes = updates.settingsPanel();
     notes.classList.add("prefUpdates");
@@ -1085,6 +1502,15 @@ for (const b of document.querySelectorAll("[data-icon]")) {
 $("#newlink").onclick = $("#add").onclick = () => linkForm();
 $("#newgroup").onclick = () => groupForm();
 $("#importBookmarks").onclick = startBookmarkImport;
+function startBookmarkExport() {
+  location.assign(chrome.runtime.getURL("newtab/import.html?export"));
+}
+if (onlineHints.extension && !quickSave) {
+  const exportButton = settingAction(tr("browserExport"), startBookmarkExport, "folder");
+  exportButton.dataset.text = "browserExport";
+  exportButton.id = "exportBookmarks";
+  $("#importBookmarks").after(exportButton);
+}
 $("#newplugin").onclick = () => plugins.editor();
 $("#close").onclick = () => dialog.close();
 $("#settings").onclick = () => settings();
@@ -1165,7 +1591,8 @@ if (!quickSave) {
   }
 }
 if (onlineHints.extension && location.pathname === "/newtab/import.html") {
-  bookmarkImport();
+  if (location.search === "?export") bookmarkExport();
+  else bookmarkImport();
   dialog.addEventListener("close", () => {
     history.replaceState(null, "", "index.html");
   }, { once: true });

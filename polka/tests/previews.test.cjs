@@ -26,7 +26,7 @@ async function run(engine) {
           contentType: "text/html",
           headers,
           body:
-            '<title>Fallback</title><meta property="og:title" content="News &amp; events"><meta name="description" content="About the article"><meta property="og:image" content="/cover.webp"><script>window.untrusted=true</script>',
+            '<title>Fallback</title><!-- <meta property="og:title" content="Ignore"> --><script>const sample = "<meta name=description content=Ignore>"</script><meta onload="window.untrusted=true" property="og:title" content="News &amp; events"><meta name="description" content="About the article"><meta property="og:image" content="/cover.webp"><script>window.untrusted=true</script><body onload="window.untrusted=true"><img src="/unused" onerror="window.untrusted=true">',
         });
       }
       if (req.url() === "https://news.example.org/cover.webp") {
@@ -75,6 +75,14 @@ async function run(engine) {
     await p.press("#previewDelay", "Tab");
     await p.click("#close");
     await p.reload();
+    await p.evaluate(() => {
+      window.violations = [];
+      document.addEventListener("securitypolicyviolation", e => window.violations.push(e.violatedDirective));
+      const policy = document.createElement("meta");
+      policy.httpEquiv = "Content-Security-Policy";
+      policy.content = "script-src 'self'";
+      document.head.append(policy);
+    });
     await rows.first().hover();
     await p.mouse.move(1, 1);
     await p.waitForTimeout(380);
@@ -94,6 +102,7 @@ async function run(engine) {
     assert((await p.innerText("#linkPreview")).includes("Bar / Work"));
     assert.equal(await p.evaluate(() => window.untrusted), undefined);
     assert.equal(requests.length, 2);
+    assert.deepEqual(await p.evaluate(() => window.violations), []);
     await p.keyboard.press("Escape");
     assert.equal(await p.locator("#linkPreview").count(), 0);
     assert.match(await rows.first().getAttribute("title"), /Bar \/ Work/);

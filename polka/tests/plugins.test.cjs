@@ -147,11 +147,12 @@ async function run(engine) {
     await p.click("#close");
     await p.getByText("Allow requests").click();
     await p.getByText("From Hub").waitFor();
-    const exported = await p.evaluate(() => {
+    await require("./export-folder.cjs")(p, "dist");
+    const exported = await p.evaluate(async () => {
       let html;
       const old = download;
       download = (_, __, s) => html = s;
-      portable();
+      await portable();
       download = old;
       return html + JSON.stringify(localStorage);
     });

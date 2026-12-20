@@ -8,7 +8,8 @@ const path = require("node:path");
   try {
     const page = await browser.newPage();
     const root = path.join(__dirname, "artwork");
-    const previews = {};
+    const previews = path.join(__dirname, "previews");
+    fs.mkdirSync(previews, { recursive: true });
     for (const file of fs.readdirSync(root).filter((x) => x.endsWith(".png"))) {
       const { encoded, thumb } = await page.evaluate(async (data) => {
         const img = new Image();
@@ -32,12 +33,9 @@ const path = require("node:path");
         path.join(__dirname, "covers", file.replace(/\.png$/, ".webp")),
         buffer,
       );
-      previews["covers/" + file.replace(".png", ".webp")] = thumb;
+      fs.writeFileSync(path.join(previews, file.replace(".png", ".webp")),
+        Buffer.from(thumb.split(",")[1], "base64"));
     }
-    fs.writeFileSync(
-      path.join(__dirname, "previews.json"),
-      JSON.stringify(previews, null, 2) + "\n",
-    );
   } finally {
     await browser.close();
   }

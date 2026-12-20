@@ -1,4 +1,73 @@
 {
+  "0.1.37": {
+    "features": [
+      [
+        "Выбирайте ссылки и группы с Ctrl/⌘ или Shift, переносите их вместе между профилями и удаляйте с подтверждением.",
+        "Select links and groups with Ctrl/⌘ or Shift, move them across profiles and confirm bulk deletions.",
+        "Links und Gruppen mit Strg/⌘ oder Umschalt auswählen, zwischen Profilen verschieben und gesammelt mit Bestätigung löschen.",
+        "Sélectionnez des liens et groupes avec Ctrl/⌘ ou Maj, déplacez-les entre profils et confirmez la suppression groupée.",
+        "Seleziona link e gruppi con Ctrl/⌘ o Maiusc, spostali tra profili ed eliminali con conferma.",
+        "Selecciona enlaces y grupos con Ctrl/⌘ o Mayús, muévelos entre perfiles y confirma el borrado en lote.",
+        "用 Ctrl/⌘ 或 Shift 多选链接和分组，跨配置移动或确认批量删除。"
+      ],
+      [
+        "Расширение экспортирует профили и группы в папки закладок браузера. При импорте можно создать группу для каждой папки.",
+        "Export profiles and groups to browser bookmark folders in the extension. Import each folder as its own group.",
+        "Profile und Gruppen als Lesezeichenordner exportieren. Beim Import kann jeder Ordner eine eigene Gruppe bilden.",
+        "Exportez profils et groupes dans les favoris du navigateur. Importez chaque dossier dans son propre groupe.",
+        "Esporta profili e gruppi nelle cartelle dei preferiti. Importa ogni cartella come gruppo distinto.",
+        "Exporta perfiles y grupos a carpetas de marcadores. Importa cada carpeta como un grupo.",
+        "扩展可将配置和分组导出为浏览器书签文件夹。导入时可为每个文件夹创建分组。"
+      ],
+      [
+        "Настройте приветствие, размеры текста, цвет фона и прозрачность групп. Добавлены вкладки-стрелки, статусы в скобках и категории эмодзи.",
+        "Customize your greeting, text sizes, background and group transparency. New arrow tabs, bracketed status labels and emoji categories.",
+        "Begrüßung, Schriftgrößen, Hintergrund und Gruppentransparenz anpassen. Neue Pfeilreiter, Statusangaben in Klammern und Emoji-Kategorien.",
+        "Personnalisez le message, les tailles de texte, le fond et la transparence des groupes. Onglets fléchés, statuts entre crochets et catégories d’émojis.",
+        "Personalizza saluto, dimensioni del testo, sfondo e trasparenza dei gruppi. Schede a freccia, stati tra parentesi e categorie di emoji.",
+        "Personaliza el saludo, el tamaño del texto, el fondo y la transparencia de grupos. Pestañas de flecha, estados entre corchetes y categorías de emojis.",
+        "自定义问候语、字号、背景及分组透明度。新增箭头标签、方括号状态和表情分类。"
+      ],
+      [
+        "В расширении иконки сайтов хранятся локально, а переводы и список городов загружаются по мере необходимости.",
+        "The extension caches site icons locally and loads translations and city data on demand.",
+        "Die Erweiterung speichert Website-Symbole lokal und lädt Übersetzungen und Städte bei Bedarf.",
+        "L’extension conserve les icônes en local et charge les traductions et les villes à la demande.",
+        "L’estensione memorizza le icone in locale e carica traduzioni e città su richiesta.",
+        "La extensión guarda los iconos localmente y carga traducciones y ciudades cuando se necesitan.",
+        "扩展在本地缓存网站图标，按需加载翻译和城市数据。"
+      ],
+      [
+        "Для солнечной темы теперь можно выбрать широту ползунком. Полка предлагает до четырёх городов в пределах ±2° и подставляет координаты выбранного города.",
+        "Choose daylight latitude with a slider. Polka suggests up to four cities within ±2° and fills in both coordinates when you choose one.",
+        "Wählen Sie den Breitengrad per Regler. Polka schlägt bis zu vier Städte im Bereich ±2° vor und übernimmt beide Koordinaten der gewählten Stadt.",
+        "Réglez la latitude avec le curseur. Polka propose jusqu’à quatre villes à ±2° et renseigne les coordonnées de la ville choisie.",
+        "Regola la latitudine con il cursore. Polka suggerisce fino a quattro città entro ±2° e inserisce le coordinate della città scelta.",
+        "Elige la latitud con el control deslizante. Polka sugiere hasta cuatro ciudades a ±2° y completa las coordenadas de la ciudad elegida.",
+        "使用滑块选择日照主题的纬度。Polka 会在纬度 ±2° 范围内推荐最多四个城市，选择后自动填入经纬度。"
+      ]
+    ],
+    "fixes": [
+      [
+        "Оранжевый значок исчезает, когда установлена актуальная версия. История изменений остаётся доступной.",
+        "The orange badge clears when Polka is up to date. Release notes remain available.",
+        "Das orange Symbol verschwindet, wenn Polka aktuell ist. Die Versionshinweise bleiben verfügbar.",
+        "Le badge orange disparaît quand Polka est à jour. Les notes restent disponibles.",
+        "Il simbolo arancione scompare quando Polka è aggiornata. Le note restano disponibili.",
+        "El indicador naranja desaparece cuando Polka está al día. Las notas siguen disponibles.",
+        "Polka 已是最新版本时，橙色标记自动消失。更新说明仍可查看。"
+      ],
+      [
+        "Пульт Яндекс Музыки распознаёт кнопку воспроизведения при смене подписи или замене кнопки после паузы.",
+        "Yandex Music controls can find Play after the player changes the label or replaces the button on pause.",
+        "Die Yandex Music-Steuerung erkennt die Wiedergabetaste auch nach einer Änderung der Beschriftung oder einem Austausch der Taste beim Pausieren.",
+        "La télécommande Yandex Music détecte le bouton de lecture même si son libellé change ou si le bouton est remplacé après une pause.",
+        "Il telecomando di Yandex Music riconosce il pulsante di riproduzione anche se cambia etichetta o viene sostituito dopo la pausa.",
+        "El mando de Yandex Music reconoce el botón de reproducción aunque cambie la etiqueta o se sustituya el botón al pausar.",
+        "暂停后，即使 Yandex Music 更改播放按钮的标签或替换按钮，遥控器也能识别它。"
+      ]
+    ]
+  },
   "0.1.36": {
     "features": [
       [

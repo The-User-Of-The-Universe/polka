@@ -1,5 +1,15 @@
 const $ = (s) => document.querySelector(s);
 const icons = {
+  chat: "M3 4h18v13H9l-6 4zM7 9h10M7 13h6",
+  heart: "M12 21 3.7 12.5a5.5 5.5 0 0 1 8.3-7 5.5 5.5 0 0 1 8.3 7Z",
+  chart: "M3 3v18h18M7 16v-4m5 4V6m5 10V9",
+  cart: "M2 3h3l3 13h11l3-9H6M10 20a1 1 0 1 1-2 0 1 1 0 0 1 2 0M19 20a1 1 0 1 1-2 0 1 1 0 0 1 2 0",
+  book: "M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14",
+  pin: "M20 10q0 5-8 12-8-7-8-12a8 8 0 1 1 16 0M15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0",
+  lock: "M5 10h14v11H5zM8 10V7a4 4 0 1 1 8 0v3M12 14v3",
+  wifi: "M2 8q10-9 20 0M5 12q7-6 14 0M8 16q4-4 8 0M12 20h.01",
+  film: "M3 4h18v16H3zM10 9l5 3-5 3Z",
+  terminal: "M3 4h18v16H3zM7 9l3 3-3 3M13 15h4",
   prefPaint: "M12 3a9 9 0 1 0 0 18c4 0-1-6 4-6h2c5 0 4-12-6-12Z M7 12h.2 M9 8h.2 M14 7h.2 M17 10h.2",
   prefSun: "M2 17h20M5 21h14M6 17a6 6 0 0 1 12 0 M12 2v5M3 8l2 2M21 8l-2 2",
   prefMusic: "M9 18V6l11-3v12 M9 18a3 2 0 1 1-6 0 3 2 0 1 1 6 0 M20 15a3 2 0 1 1-6 0 3 2 0 1 1 6 0",
@@ -58,7 +68,29 @@ const types = {
   code: "code",
   star: "star",
   shield: "shield",
+  mail: "mail", calendar: "calendar", monitor: "icMonitor", person: "icPerson",
+  photo: "icPhoto", prefMusic: "music", prefDisk: "icDisk", gear: "settings",
+  search: "search", bolt: "icBolt", water: "water", sun: "icSun",
+  chat: "icChat", heart: "icHeart", chart: "icChart", cart: "icCart",
+  book: "icBook", pin: "icMap", lock: "icLock", wifi: "icWifi",
+  film: "icFilm", terminal: "icTerminal",
 };
+// System emoji are local text glyphs, including in the offline HTML export.
+const groupGlyphs = {
+  server: "🖥️", home: "🏠", work: "💼", folder: "📁", globe: "🌐",
+  wallet: "💳", cloud: "☁️", code: "💻", star: "⭐", shield: "🛡️",
+};
+const emojiCategories = {
+  icCommon: "⭐ ❤️ 📌 🔗 💡 🚀 🌐 🔒 📁 💼 🏠 ☁️ 🎯 ✅ 🔖 🔥",
+  icTech: "🖥️ 💻 📱 🖨️ ⌨️ 🖱️ 💾 💿 📡 🔌 🔋 ⚙️ 🛡️ 🔑 🤖 🧰 🔧 🧲 🛰️ 🧩",
+  icOffice: "📧 📅 💬 📚 📝 📰 📎 📋 📊 📂 📒 📐 ✏️ 🗃️ 📞 ✉️ 🎓 🧠 🔬 🧪",
+  icMoney: "💳 🛒 📈 🏦 💰 💵 🏷️ 🛍️ 🧾 📉 🪙 💎 🎁 📦 💹 🏪 💶 💷",
+  icFun: "🎵 🎬 🎮 📷 🎧 🎸 🎤 🎹 🎨 🎭 📺 📻 🎲 🎻 🥁 🎼 🎟️ 🕹️ 🎥 📸",
+  icTrips: "✈️ 🚗 🗺️ 🏔️ 🎿 🚆 🚲 🛳️ ⛺ 🏖️ 🏝️ 🏨 🧳 🚇 🚕 🛵 ⛵ 🧭 🌍 📍",
+  icLife: "🍽️ 🛋️ 🛏️ 🧹 🧺 🪴 🍳 ☕ 🍕 🍎 🥗 🍰 🏡 🐶 🐱 🌻 🌳 🌙 ☀️ 💧",
+  icSport: "⚽ 🏀 🎾 🏓 🏒 🏆 🥇 🏊 🏃 🧘 🏋️ 🚴 💊 🏥 🩺 🩹",
+};
+const linkGlyphs = new Set(Object.values(emojiCategories).flatMap(row => row.split(" ")));
 const palette = [
   "#1b7764",
   "#c27425",
@@ -109,6 +141,17 @@ function check(data) {
   if (!Number.isInteger(data.columns) || data.columns < 1 || data.columns > 6) {
     delete data.columns;
   }
+  if (data.uniformTabs !== true) delete data.uniformTabs;
+  // Earlier builds used one scale for both kinds of headings.
+  if (Object.hasOwn(data, "headingSize")) {
+    data.profileSize ??= data.headingSize;
+    data.groupSize ??= data.headingSize;
+    delete data.headingSize;
+  }
+  for (const key of ["profileSize", "groupSize", "bookmarkSize"]) {
+    const size = data[key];
+    if (!Number.isInteger(size) || size < 80 || size > 150) delete data[key];
+  }
   for (const profile of data.profiles) checkProfile(profile);
   checkCover(data.cover);
   return data;
@@ -121,7 +164,7 @@ function checkCover(cover) {
   ) throw Error(tr("badCover"));
 }
 function checkProfile(data) {
-  for (const [key, low, high] of [["hue", -180, 180], ["saturation", 0, 200]]) {
+  for (const [key, low, high] of [["hue", -180, 180], ["saturation", 0, 200], ["backgroundSaturation", 0, 400], ["groupTransparency", 0, 100]]) {
     const n = data[key];
     if (!Number.isInteger(n) || n < low || n > high) delete data[key];
   }
@@ -132,6 +175,7 @@ function checkProfile(data) {
     !Array.isArray(data.groups)
   ) throw Error(tr("badProfile"));
   for (const g of data.groups) {
+    if (!linkGlyphs.has(g.emoji)) delete g.emoji;
     if (!Number.isSafeInteger(g.visibleRows) || g.visibleRows < 1) {
       delete g.visibleRows;
     }
@@ -149,6 +193,7 @@ function checkProfile(data) {
       }
       if (typeof l.sourcePath !== "string") delete l.sourcePath;
       l.url = urlOf(l.url);
+      if (!linkGlyphs.has(l.emoji)) delete l.emoji;
       if (l.iconUrl) l.iconUrl = urlOf(l.iconUrl);
       if (!Number.isInteger(l.color) || !palette[l.color]) l.color = g.color;
       if (!Object.hasOwn(icons, l.symbol)) delete l.symbol;
@@ -222,7 +267,10 @@ const siteIcons = new Map([
   ],
   [
     "gemini.google.com",
-    "https://www.gstatic.com/lamda/images/gemini_sparkle_4g_512_lt_f94943af3be039176192d.png",
+    [
+      "https://www.gstatic.com/lamda/images/gemini_sparkle_aurora_33f86dc0c0257da337c63.svg",
+      "https://www.gstatic.com/lamda/images/gemini_sparkle_4g_512_lt_f94943af3be039176192d.png",
+    ],
   ],
   ["mail.google.com", "https://ssl.gstatic.com/ui/v1/icons/mail/rfr/gmail.ico"],
   [
@@ -230,24 +278,146 @@ const siteIcons = new Map([
     "/googlecalendar/images/favicons_2020q4/calendar_31.ico",
   ],
 ]);
+// The extension worker keeps images in Cache Storage. Standalone HTML
+// retains the path hint and ordinary browser image caching.
+let iconStoragePromise;
+function iconStorage() {
+  if (location.protocol !== "chrome-extension:" || !navigator.serviceWorker || !window.caches) return null;
+  return iconStoragePromise ??= (async () => {
+    if (!navigator.serviceWorker.controller) {
+      await Promise.race([
+        navigator.serviceWorker.ready,
+        new Promise(resolve => setTimeout(resolve, 1200)),
+      ]);
+      if (!navigator.serviceWorker.controller) return null;
+    }
+    return caches.open("polka-icons-v1");
+  })().catch(() => null);
+}
+function iconToken(id, index) {
+  return id.slice(-32) + "-" + index;
+}
+// Only used as a Cache API key. No request is sent to this address.
+function iconStorageKey(id, index) {
+  return "https://polka.invalid/icons/" + iconToken(id, index);
+}
+const iconDay = 24 * 60 * 60 * 1000;
+const iconPrefix = key + ".favicons.v1.";
+// Discard expired entries even after a bookmark was removed.
+async function pruneIcons() {
+  try {
+    const cache = await iconStorage();
+    const last = key + ".iconCleanup";
+    if (Date.now() - Number(localStorage.getItem(last)) < iconDay) return;
+    localStorage.setItem(last, Date.now());
+    const ids = Object.keys(localStorage).filter(id => id.startsWith(iconPrefix));
+    for (const id of ids) {
+      const entry = cachedIcon(id, Infinity);
+      if (!entry) localStorage.removeItem(id);
+    }
+    if (cache) {
+      for (const request of await cache.keys()) {
+        const token = request.url.match(/icons\/([a-f0-9]{32})-(\d+)$/);
+        if (!token) continue;
+        const entry = cachedIcon(iconPrefix + token[1], Infinity);
+        if (entry?.index !== Number(token[2])) await cache.delete(request, { ignoreVary: true });
+      }
+    }
+  } catch { /* Private browsing can disable persistent storage. */ }
+}
+if (!quickSave) setTimeout(pruneIcons, 5000);
+
+async function iconCacheKey(paths) {
+  try {
+    const data = new TextEncoder().encode(JSON.stringify(paths));
+    const digest = await crypto.subtle.digest("SHA-256", data);
+    return iconPrefix + Array.from(new Uint8Array(digest, 0, 16),
+      n => n.toString(16).padStart(2, "0")).join("");
+  } catch {
+    return null; // Insecure HTTP contexts may lack Web Crypto.
+  }
+}
+function cachedIcon(id, count) {
+  if (!id) return;
+  try {
+    const entry = JSON.parse(localStorage.getItem(id));
+    if (entry && Number.isInteger(entry.index) && entry.index >= -1 &&
+        entry.index < count && Number.isFinite(entry.until) && entry.until > Date.now()) {
+      return entry;
+    }
+    if (entry) localStorage.removeItem(id);
+  } catch { /* Icon caching is optional. */ }
+}
+
+async function resolveIcon(image, paths, retryFailure = false) {
+  const id = await iconCacheKey(paths);
+  let saved = cachedIcon(id, paths.length);
+  if (retryFailure && saved?.index === -1) saved = undefined;
+  if (saved?.index === -1) {
+    image.retryAt = saved.until;
+    return;
+  }
+  const order = paths.map((_, i) => i);
+  if (saved) order.unshift(...order.splice(saved.index, 1));
+  function remember(index) {
+    const until = Date.now() + (index < 0 ? iconDay : 30 * iconDay);
+    if (index < 0) image.retryAt = until;
+    if (!id) return;
+    try {
+      localStorage.setItem(id, JSON.stringify({ index, until }));
+    } catch { /* Storage limits must not interfere with bookmarks. */ }
+  }
+  const cache = id && await iconStorage();
+  let position = 0, local = false;
+  function requestIcon() {
+    const index = order[position], url = new URL(paths[index]);
+    local = false;
+    if (cache && !url.hash) url.hash = "polka-icon-" + iconToken(id, index);
+    image.src = url.href;
+  }
+  image.onload = () => {
+    image.classList.add("loaded");
+    const index = order[position];
+    if (!local || saved.until - Date.now() < 29 * iconDay) remember(index);
+  };
+  image.onerror = async () => {
+    // Opaque responses can be error pages. Keep only decodable images.
+    if (cache) await cache.delete(iconStorageKey(id, order[position]), { ignoreVary: true }).catch(() => {});
+    if (!navigator.onLine) return;
+    if (local) return requestIcon();
+    if (++position < order.length) requestIcon();
+    else remember(-1);
+  };
+  if (cache && saved) {
+    const hit = await cache.match(iconStorageKey(id, saved.index), { ignoreVary: true }).catch(() => null);
+    if (hit) {
+      local = true;
+      image.src = chrome.runtime.getURL("newtab/cached-icon/" + iconToken(id, saved.index));
+      return;
+    }
+  }
+  requestIcon();
+}
+
+// Explicitly saving an unavailable icon can retry it before the daily timeout.
+const retryIcons = new WeakSet();
 function showFavicon(badge, link, url) {
   if (link.demo && !demoSites.has(url.origin)) return;
-  const primary = siteIcons.get(url.hostname);
   const paths = [
     link.iconUrl,
-    primary,
+    siteIcons.get(url.hostname),
     "/favicon.ico",
     "/favicon.svg",
     "/favicon.png",
     "/assets/favicon.ico",
     "/apple-touch-icon.png",
-  ].filter(Boolean);
+  ].flat().filter(Boolean);
   if (!link.iconUrl && url.port === "9443") {
     paths.unshift("/assets/ico/favicon.ico");
   }
   let image = faviconImages.get(link);
   if (
-    !image || image.dataset.origin !== url.origin ||
+    !image || image.retryAt <= Date.now() || image.dataset.origin !== url.origin ||
     image.dataset.icon !== (link.iconUrl || "")
   ) {
     image = new Image(22, 22);
@@ -258,12 +428,8 @@ function showFavicon(badge, link, url) {
     image.referrerPolicy = "no-referrer";
     image.decoding = "async";
     image.loading = "lazy";
-    image.onload = () => image.classList.add("loaded");
-    let index = 0;
-    image.onerror = () => {
-      if (++index < paths.length) image.src = new URL(paths[index], url).href;
-    };
-    image.src = new URL(paths[0], url).href;
+    const candidates = [...new Set(paths.map(path => new URL(path, url).href))];
+    resolveIcon(image, candidates, retryIcons.delete(link));
     faviconImages.set(link, image);
   }
   badge.append(image);
@@ -272,7 +438,7 @@ window.addEventListener("online", () => {
   for (const group of current().groups) {
     for (const link of group.links) {
       const image = faviconImages.get(link);
-      if (image?.complete && !image.naturalWidth) faviconImages.delete(link);
+      if (image?.complete && !image.naturalWidth && !image.retryAt) faviconImages.delete(link);
     }
   }
   render();
@@ -337,15 +503,17 @@ function applyTheme() {
 systemTheme.addEventListener("change", () => {
   if (themeMode() === "auto") applyTheme();
 });
-function applyProfileColor(hue = 0, saturation = 100, tintCover = false) {
+function applyProfileColor(hue = 0, saturation = 100, tintCover = false, backgroundSaturation = saturation, groupTransparency = 0) {
   const { style, classList } = document.body;
   const changed = Boolean(hue || saturation !== 100);
   const tint = tintCover && changed
     ? `hue-rotate(${hue}deg) saturate(${saturation}%)` : "none";
   if (dialog?.matches(".preferences")) classList.remove("profileFade");
   classList.toggle("profileTone", changed);
+  classList.toggle("pageTone", Boolean(hue || backgroundSaturation !== 100));
   for (const [property, value] of Object.entries({
-    tone: hue, chroma: saturation * 0.01, "image-tone": tint,
+    "group-alpha": (100 - groupTransparency) + "%",
+    tone: hue, chroma: saturation * 0.01, "page-chroma": backgroundSaturation / 100, "image-tone": tint,
   })) style.setProperty("--" + property, value);
   // A pending cover swap needs the outgoing layer's original tint.
   if (!quickSave && requestedPicture === (activeCover() || "")) $("#scene").style.filter = tint;
@@ -364,13 +532,31 @@ function applyCurrentColors() {
     if (animate) finishFade = setTimeout(() => classes.remove("profileFade"), 560);
     lastProfile = profile;
   }
-  applyProfileColor(profile.hue, profile.saturation, profile.tintCover);
+  applyProfileColor(profile.hue, profile.saturation, profile.tintCover, profile.backgroundSaturation, profile.groupTransparency);
+}
+function applyTextSizes(settings) {
+  const target = $("main").style;
+  target.setProperty("--profile-scale", (settings.profileSize ?? 100) / 100);
+  target.setProperty("--group-scale", (settings.groupSize ?? 100) / 100);
+  target.setProperty("--bookmark-scale", (settings.bookmarkSize ?? 100) / 100);
+}
+// Split only a trailing bracketed label, preserving the stored and searchable name.
+function titleMarkup(item) {
+  const name = displayName(item);
+  const suffix = /\[([^\[\]\r\n]+)\]\s*$/.exec(name);
+  if (!suffix || !suffix[1].trim() || !name.slice(0, suffix.index).trim()) return esc(name);
+  return `<span class="titlePair"><span>${esc(name.slice(0, suffix.index))}</span><span class="statusPill">${esc(suffix[1].trim())}</span></span>`;
 }
 function render() {
   if (quickSave) return;
   linkPreviews.hide();
+  if (window.polkaLocale && !window.polkaLocale.ready(state.language)) {
+    window.polkaLocale.load(state.language).then(render).catch(() => warn(tr("unread")));
+    return;
+  }
   setLanguage(state.language);
   updates.notice();
+  applyTextSizes(state);
   $("main").style.setProperty("--columns", state.columns || 3);
   applyTheme();
   applyCurrentColors();
@@ -391,6 +577,7 @@ function render() {
     if (owner) groupScroll.set(owner, list.scrollTop);
   }
   grid.replaceChildren();
+  const visibleGroups = new Map(), visibleLinks = new Map();
   for (const g of current().groups) {
     const links = g.links.filter((l) =>
       (!onlyFav || l.fav) &&
@@ -408,11 +595,13 @@ function render() {
       links.sort((a, b) => counts.get(b) - counts.get(a));
     }
     const card = document.createElement("article");
-    card.innerHTML = `<div class="top"><span>${icon(g.type, 21)}</span><h3>${
-      esc(displayName(g))
+    card.innerHTML = `<div class="top"><span class="glyph" aria-hidden="true">${g.emoji ? esc(g.emoji) : icon(g.type, 21)}</span><h3>${
+      titleMarkup(g)
     }</h3><small>${links.length}</small></div>`;
     const top = card.firstChild;
     sortable("group", top, card, current().groups, g);
+    visibleGroups.set(g, card);
+    selection.bind(g, card, top);
     tint(top.firstChild, g.color);
     top.append(
       button(
@@ -452,9 +641,9 @@ function render() {
       if (l.newWindow === true) a.target = "_blank";
       a.rel = "noopener noreferrer";
       const url = new URL(l.url);
-      a.innerHTML = `<span class="badge"><span>${
-        l.symbol ? icon(l.symbol) : esc(displayName(l)[0]?.toUpperCase() || "•")
-      }</span></span><b>${esc(displayName(l))}</b>`;
+      a.innerHTML = `<span class="badge" aria-hidden="true"><span class="glyph">${
+        l.emoji ? esc(l.emoji) : l.symbol ? icon(l.symbol) : g.emoji ? esc(g.emoji) : groupGlyphs[g.type] || icon(g.type)
+      }</span></span><b>${titleMarkup(l)}</b>`;
       if (l.hideUrl !== true) {
         a.title = l.url;
         const host = document.createElement("em");
@@ -466,10 +655,12 @@ function render() {
         a.title = firstLine.replace(/[\r\n]+/g, " ") + "\n" + l.sourcePath;
         a.setAttribute("aria-description", l.sourcePath);
       }
+      visibleLinks.set(l, row);
+      selection.bindLink(l, row, a);
       countOpen(a, g);
       tint(a.firstChild, l.color);
       window.polkaHub?.bind(a.lastElementChild, l.hubId);
-      showFavicon(a.firstChild, l, url);
+      if (!l.emoji) showFavicon(a.firstChild, l, url);
       row.append(
         a,
         button(
@@ -501,6 +692,7 @@ function render() {
     grid.append(card);
     if (remember && groupScroll.has(g)) list.scrollTop = groupScroll.get(g);
   }
+  selection.sync(visibleGroups, visibleLinks);
   if (!grid.children.length) {
     grid.innerHTML = '<div class="empty">' +
       (q ? tr("noResults") : onlyFav ? tr("noFav") : tr("empty")) +

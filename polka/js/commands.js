@@ -7,3 +7,35 @@ function openSearch(command) {
   }
 }
 chrome.commands.onCommand.addListener(openSearch);
+
+// Persist only tagged favicon responses. The opaque body never needs to be
+// read by the extension, and a cache hit uses a local extension URL.
+const iconStore = "polka-icons-v1";
+const iconKey = token => "https://polka.invalid/icons/" + token;
+self.addEventListener("activate", event => event.waitUntil(self.clients.claim()));
+self.addEventListener("fetch", event => {
+  const request = event.request;
+  if (request.destination !== "image" || request.method !== "GET") return;
+  const url = new URL(request.url);
+  if (url.origin === self.location.origin) {
+    const hit = url.pathname.match(/^\/newtab\/cached-icon\/([a-f0-9]{32}-\d+)$/);
+    if (hit) event.respondWith(caches.open(iconStore)
+      .then(cache => cache.match(iconKey(hit[1]), { ignoreVary: true }))
+      .then(response => response || Response.error()));
+    return;
+  }
+  const tag = url.hash.match(/^#polka-icon-([a-f0-9]{32}-\d+)$/);
+  if (!tag || !/^https?:$/.test(url.protocol)) return;
+  event.respondWith((async () => {
+    const response = await fetch(request, {
+      credentials: "omit", referrerPolicy: "no-referrer",
+    }).catch(() => Response.error());
+    if (response.ok || response.type === "opaque") {
+      try {
+        const cache = await caches.open(iconStore);
+        await cache.put(iconKey(tag[1]), response.clone());
+      } catch { /* A full cache should not hide a working icon. */ }
+    }
+    return response;
+  })());
+});

@@ -43,7 +43,7 @@ id_ed25519*
 hub.env
 
 !polka-covers.html
-!polka/previews.json
+!polka/previews/*.webp
 !polka/changes.json
 !polka/artwork/*.png
 !polka/covers/*.webp

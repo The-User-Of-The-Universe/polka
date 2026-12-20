@@ -1,6 +1,7 @@
 const banner = (() => {
   const storageKey = key + ".banner";
-  const cities = new Map(Object.entries({
+  // Keep previously saved city IDs valid. New selections store coordinates.
+  const legacyCities = new Map(Object.entries({
     Basel: [47.56, 7.59],
     Bern: [46.95, 7.45],
     Genève: [46.2, 6.14],
@@ -53,7 +54,7 @@ const banner = (() => {
   }
   function position(p) {
     if (!p.enabled) return;
-    if (p.city !== "custom") return cities.get(p.city);
+    if (p.city !== "custom") return legacyCities.get(p.city);
     if (
       Number.isFinite(p.lat) && Math.abs(p.lat) <= 90 &&
       Number.isFinite(p.lon) && Math.abs(p.lon) <= 180
@@ -92,6 +93,20 @@ const banner = (() => {
     localStorage.setItem(storageKey, JSON.stringify(next));
     prefs = next;
   }
+  function greetingText(key) {
+    const custom = typeof prefs.text === "string" && prefs.text.trim();
+    if (custom) return custom;
+    const text = tr(key);
+    const name = typeof prefs.name === "string" && prefs.name.trim();
+    if (!name) return text;
+    if (language === "ru") return name + ", " + text.toLocaleLowerCase("ru");
+    if (language === "zh-CN") return name + "，" + text;
+    const base = text.replace(/\s*!$/, "");
+    if (language === "en") return base + ", " + name + ".";
+    if (language === "fr") return base + " " + name + " !";
+    if (language === "de") return base + " " + name + "!";
+    return base + ", " + name + "!";
+  }
   function refresh() {
     const now = new Date(), h = now.getHours();
     const greeting = h < 5 || h >= 23
@@ -101,8 +116,7 @@ const banner = (() => {
       : h < 18
       ? "afternoon"
       : "evening";
-    $("h1").textContent = typeof prefs.text === "string" && prefs.text.trim() ||
-      tr(greeting);
+    $("h1").textContent = greetingText(greeting);
     $("#date").textContent = now.toLocaleDateString(language, {
       weekday: "long",
       day: "numeric",
@@ -142,12 +156,26 @@ const banner = (() => {
       }<input id="greeting" maxlength="60" placeholder="${
         tr("byTime")
       }"></label>
+      <label>${tr("greetingName")}<input id="greetingName" autocomplete="off" maxlength="40"
+        placeholder="${tr("greetingAutoName")}"></label>
       <label><input type="checkbox" id="showTime"> ${tr("showTime")}</label>
       <div class="dateline" id="sizePreview" aria-hidden="true"><span></span><span></span></div>
       <div id="sizeSliders"></div>
       <label><input type="checkbox" id="sunlight"> ${tr("sunlight")}</label>
       <div id="solarOptions">
-        <label>${tr("office")}<select id="office"></select></label>
+        <div class="latitudeHeader">
+          <label for="latitudeRange">${tr("lat")}</label>
+          <output id="latitudeValue" for="latitudeRange"></output>
+        </div>
+        <input type="range" id="latitudeRange" min="-90" max="90" step="0.1">
+        <div class="latitudeScale" aria-hidden="true">
+          <span>−90° · ${tr("south")}</span><span>0°</span><span>${tr("north")} · +90°</span>
+        </div>
+        <input id="citySearch" type="search" autocomplete="off" spellcheck="false"
+          aria-label="${tr("citySearch")}" aria-controls="latitudeCities"
+          placeholder="${tr("citySearch")} · ${tr("solarCities")}">
+        <div id="latitudeCities" role="group" aria-label="${tr("solarCities")}"></div>
+        <small>${tr("solarHint")}</small>
         <div id="coordinates">
           <label>${
         tr("lat")
@@ -167,11 +195,11 @@ const banner = (() => {
         dialog.close();
       },
     );
-    const city = $("#office"),
-      lat = $("#lat"),
+    const lat = $("#lat"),
       lon = $("#lon"),
       enabled = $("#sunlight");
     $("#greeting").value = prefs.text ?? "";
+    $("#greetingName").value = prefs.name ?? "";
     $("#showTime").checked = !!prefs.clock;
     for (const id of ["date", "clock"]) {
       const name = id + "Size", label = document.createElement("label");
@@ -204,47 +232,154 @@ const banner = (() => {
     };
     $("#showTime").onchange();
     enabled.checked = enableSolar === true || !!prefs.enabled;
-    city.add(new Option(tr("cityPrompt"), ""));
-    city.add(new Option(tr("manualCoords"), "custom"));
-    for (const name of cities.keys()) city.add(new Option(name, name));
-    city.value = prefs.city || "";
-    city.required = true;
-    lat.value = prefs.lat ?? "";
-    lon.value = prefs.lon ?? "";
+    const range = $("#latitudeRange"), list = $("#latitudeCities");
+    const search = $("#citySearch");
+    const normalize = text => text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+    const cityName = names => typeof names === "string" ? names : names[column];
+    const saved = position({ ...prefs, enabled: true });
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+    const zoneName = zone.split("/").pop().replaceAll("_", " ");
+    let cities = solarCities;
+    let requested = false, edited = false;
+    const zoneMatch = () => cities?.find(c => c[3] === zoneName ||
+      (Array.isArray(c[4]) && c[4][1] === zoneName));
+    // A time zone is only a starting point, never a location request.
+    const year = new Date().getFullYear();
+    const offset = Math.max(new Date(year, 0, 1).getTimezoneOffset(),
+      new Date(year, 6, 1).getTimezoneOffset());
+    const point = saved || zoneMatch() || [0, Math.max(-180, Math.min(180, -offset / 4))];
+    lat.value = point[0];
+    lon.value = point[1];
     function draft() {
       const value = {
         text: $("#greeting").value.trim(),
+        name: $("#greetingName").value.trim(),
         clock: $("#showTime").checked,
         dateSize: $("#dateSize").valueAsNumber,
         clockSize: $("#clockSize").valueAsNumber,
         enabled: enabled.checked,
-        city: city.value,
+        city: "custom",
+        lat: lat.valueAsNumber,
+        lon: lon.valueAsNumber,
       };
-      if (city.value === "custom") {
-        Object.assign(value, {
-          lat: lat.valueAsNumber,
-          lon: lon.valueAsNumber,
-        });
+      if (!enabled.checked && !position({ ...value, enabled: true })) {
+        value.lat = point[0];
+        value.lon = point[1];
       }
       return value;
     }
+    const degrees = value => value.toLocaleString(language, {
+      maximumFractionDigits: 2, signDisplay: "exceptZero",
+    }) + "°";
+    const shortRegion = {
+      ru: { NA: "СА", SA: "ЮА", EU: "ЕВ", AS: "АЗ", AF: "АФ", OC: "ОК" },
+      "zh-CN": { NA: "北美", SA: "南美", EU: "欧洲", AS: "亚洲", AF: "非洲", OC: "大洋洲" },
+    }[language];
+    const places = new Intl.DisplayNames(language, { type: "region" });
+    function suggest(latitude) {
+      const countries = new Set();
+      if (!cities) {
+        if (requested) return;
+        requested = true;
+        window.polkaLocale.cities(language).then(rows => {
+          if (!list.isConnected) return;
+          cities = rows;
+          const match = zoneMatch();
+          if (!saved && !edited && match) {
+            lat.value = match[0];
+            lon.value = match[1];
+          }
+          preview();
+        }).catch(() => { list.textContent = tr("solarEmpty"); });
+        return;
+      }
+      const query = normalize(search.value.trim());
+      list.setAttribute("aria-label", tr(query ? "citySearch" : "solarCities"));
+      const nearest = query
+        ? cities.map(city => {
+            const keys = [cityName(city[4]), city[3]].map(normalize);
+            const rank = keys.includes(query) ? 0 : keys.some(k => k.startsWith(query)) ? 1
+              : keys.some(k => k.includes(query)) ? 2 : 3;
+            return { city, rank };
+          }).filter(row => row.rank < 3).sort((a, b) => a.rank - b.rank).map(row => row.city)
+        : cities.filter(c => Math.abs(c[0] - latitude) <= 2)
+            .sort((a, b) => Math.abs(a[0] - latitude) - Math.abs(b[0] - latitude));
+      const items = [];
+      for (const [y, x, country, , names, region] of nearest) {
+        if (!query && countries.has(country)) continue;
+        countries.add(country);
+        const item = button("", () => {
+          search.value = "";
+          lat.value = y;
+          lon.value = x;
+          preview();
+          list.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true });
+        });
+        item.dataset.country = country;
+        const codes = region.split("/");
+        const area = codes.map(code => tr("region" + code)).join(" / ");
+        const name = cityName(names);
+        item.title = [name, places.of(country), area, degrees(y) + ", " + degrees(x)].join(" · ");
+        item.setAttribute("aria-label", item.title);
+        const label = document.createElement("span");
+        label.textContent = name;
+        item.setAttribute("aria-pressed", y === latitude && x === lon.valueAsNumber);
+        const caption = document.createElement("small");
+        caption.textContent = codes.map(code => shortRegion?.[code] ?? code).join("/") + " · " + degrees(y);
+        item.append(label, caption);
+        items.push(item);
+        if (items.length === 4) break;
+      }
+      list.replaceChildren(...items);
+      if (!items.length) list.textContent = tr(query ? "cityMissing" : "solarEmpty");
+      list.scrollTop = 0;
+    }
     function preview() {
-      city.disabled = $("#solarOptions").hidden = !enabled.checked;
-      lat.disabled =
-        lon.disabled =
-        $("#coordinates").hidden =
-          !enabled.checked || city.value !== "custom";
-      const point = position(draft());
-      $("#nowLevel").value = point
-        ? tr(
-          "nowLevel",
-          Math.round(darkness(new Date(), point) * 100),
-        )
+      const off = !enabled.checked;
+      range.disabled = lat.disabled = lon.disabled = $("#solarOptions").hidden = off;
+      if (off) return;
+      const y = lat.valueAsNumber;
+      if (lat.validity.valid) {
+        range.value = y;
+        range.setAttribute("aria-valuetext", degrees(y));
+        $("#latitudeValue").value = degrees(y);
+        suggest(y);
+      } else {
+        $("#latitudeValue").value = "";
+        if (search.value.trim()) suggest(y);
+        else list.replaceChildren();
+      }
+      const location = position(draft());
+      $("#nowLevel").value = location
+        ? tr("nowLevel", Math.round(darkness(new Date(), location) * 100))
         : "";
     }
-    for (const el of [enabled, city, lat, lon]) el.oninput = preview;
+    search.oninput = () => suggest(lat.valueAsNumber);
+    search.onkeydown = event => {
+      if (event.isComposing) return;
+      if (event.key === "Enter" || event.key === "ArrowDown") {
+        event.preventDefault();
+        const first = list.querySelector("button");
+        if (event.key === "Enter" && search.value.trim()) first?.click();
+        else first?.focus();
+      } else if (event.key === "Escape" && search.value) {
+        event.preventDefault();
+        event.stopPropagation();
+        search.value = "";
+        preview();
+      }
+    };
+    range.oninput = () => {
+      search.value = "";
+      edited = true;
+      lat.value = range.value;
+      preview();
+    };
+    enabled.oninput = preview;
+    for (const el of [lat, lon]) el.oninput = () => { search.value = ""; edited = true; preview(); };
     preview();
-    actions.prepend(button(tr("back"), settings));
+    if (enableSolar === true) range.focus();
+    if (!$("#prefBack")) actions.prepend(button(tr("back"), settings));
   }
   return { open, refresh, solarMix, disable };
 })();

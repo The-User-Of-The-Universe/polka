@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.37
+
+- Select links and groups with Ctrl/⌘ or Shift, move them across profiles and confirm bulk deletions.
+- Export profiles and groups to browser bookmark folders in the extension. Import each folder as its own group.
+- Customize your greeting, text sizes, background and group transparency. New arrow tabs, bracketed status labels and emoji categories.
+- The extension caches site icons locally and loads translations and city data on demand.
+- Choose daylight latitude with a slider. Polka suggests up to four cities within ±2° and fills in both coordinates when you choose one.
+- The orange badge clears when Polka is up to date. Release notes remain available.
+- Yandex Music controls can find Play after the player changes the label or replaces the button on pause.
+
 ## 0.1.36
 
 - Set hue and saturation for each profile. Colors fade smoothly when switching profiles. Optionally apply the same colors to the cover.

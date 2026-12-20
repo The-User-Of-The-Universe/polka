@@ -8,7 +8,7 @@ const languages = {
   "zh-CN": "简体中文",
 };
 const defaultLanguage = "en";
-let language = defaultLanguage, column = Object.keys(languages).indexOf(language);
+let language = window.polkaLocale?.active ?? defaultLanguage, column = Object.keys(languages).indexOf(language);
 function tr(key, ...args) {
   return messages[key][column].replace(/\{(\d+)\}/g, (_, i) => String(args[i]));
 }
@@ -67,7 +67,18 @@ function languageSelector() {
     select.add(new Option(name, id));
   }
   select.value = language;
-  select.onchange = () => {
+  select.onchange = async () => {
+    if (window.polkaLocale) {
+      select.disabled = true;
+      try { await window.polkaLocale.load(select.value); }
+      catch {
+        select.value = language;
+        select.disabled = false;
+        warn(tr("unread"));
+        return;
+      }
+      if (!select.isConnected) return;
+    }
     state.language = select.value;
     commit();
     settings();
