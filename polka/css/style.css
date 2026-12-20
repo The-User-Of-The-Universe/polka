@@ -1301,24 +1301,36 @@ main:has(#musicRemote) .searchDock .search {pointer-events:auto}
 #sizeSliders input, #musicTint input {display:block;width:100%;padding:0;accent-color:var(--green)}
 #musicTint[hidden] {display:none}
 
-/* Settings center */
+/* The sidebar and the active pane scroll independently. */
 dialog.preferences {
-  width:min(914px,96vw); height:min(620px,94vh); height:min(620px,94dvh);
-  max-height:96dvh; border-radius:24px; padding:0; overflow:hidden;
-  box-shadow:0 24px 84px #0d211d36,0 4px 14px #152e2717;
+  --rail: 248px;
+  width: min(96vw, 914px);
+  height: min(94vh, 715px);
+  height: min(94dvh, 715px);
+  max-height: 96dvh;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 24px;
+  box-shadow: 0 22px 78px rgb(13 33 29 / 21%), 0 3px 14px rgb(21 46 39 / 9%);
 }
 .preferences form {
-  height:100%; display:grid;
-  grid-template-columns:248px minmax(0,1fr);
-  grid-template-rows:auto minmax(0,1fr) auto;
+  display: grid;
+  height: 100%;
+  grid-template: auto minmax(0, 1fr) auto / var(--rail) minmax(0, 1fr);
 }
-.preferences header {grid-column:2;margin:0;padding:24px 26px 20px 34px}
-.preferences h2 {font-size:25px;letter-spacing:-.035em}
-.preferences #actions,.preferences #error:empty {display:none}
-.preferences #error {grid-column:2;margin:8px 32px 16px}
+.preferences header, .preferences #error {grid-column: 2}
+.preferences header {margin: 0; padding: 24px 26px 20px 34px}
+.preferences h2 {font-size: 25px; letter-spacing: -.035em}
+.preferences :is(#actions, #error:empty) {display: none}
+.preferences #error {margin: 8px 32px 16px}
 .prefRail {
-  grid-row:1/-1;display:flex;flex-direction:column;padding:26px 16px 20px;
-  background:var(--bg);border-right:1px solid var(--line);overflow:auto;
+  display: flex;
+  flex-flow: column nowrap;
+  grid-row: 1 / -1;
+  overflow: auto;
+  padding: 26px 16px 20px;
+  background-color: var(--bg);
+  border-right: 1px solid var(--line);
 }
 .prefRail>div:first-child {
   display:flex;align-items:center;gap:11px;font-size:21px;font-weight:700;
@@ -1467,7 +1479,7 @@ body.night.profileTone {
 .profileTone .preferences #fields input[type=checkbox]:checked {background:var(--green);color:var(--on-green,var(--paper))}
 .profileTone .preferences #fields input[type=checkbox]:checked:before {background:var(--on-green,var(--paper))}
 .prefPreview :is(canvas,img) {filter:var(--image-tone,none)}
-dialog.preferences {height:min(715px,94dvh)}
+
 .profileColors {display:grid;grid-template-columns:1fr 1fr;column-gap:26px;row-gap:11px;margin:15px 0 0}
 .profileColors>div,.profileColors>label:last-child {grid-column:1/-1;display:flex;align-items:center;gap:10px}
 .profileColors b {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
@@ -1497,9 +1509,9 @@ dialog.preferences {height:min(715px,94dvh)}
 @property --muted {syntax:"<color>";inherits:true;initial-value:#62736e}
 @media(prefers-reduced-motion:no-preference){
   body.profileFade {
-    transition-property:--green,--wash,--line,--bg,--paper,--ink,--muted;
-    transition-duration:540ms;
-    transition-timing-function:ease-in-out;
+    transition: --green 540ms ease-in-out, --wash 540ms ease-in-out,
+      --line 540ms ease-in-out, --bg 540ms ease-in-out, --paper 540ms ease-in-out,
+      --ink 540ms ease-in-out, --muted 540ms ease-in-out;
   }
   body.profileFade.samePhoto #scene {transition:filter 540ms ease-in-out}
 }

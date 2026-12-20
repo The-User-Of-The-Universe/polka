@@ -568,10 +568,10 @@ async function portable() {
       "h2",
     ]
   ) page.querySelector(s).replaceChildren();
-  page.querySelector(".prefRail")?.remove();
-  page.querySelector("#prefBack")?.remove();
-  page.querySelector("dialog").classList.remove("preferences");
-  delete page.querySelector("dialog").dataset.section;
+  const settingsDialog = page.querySelector("dialog");
+  settingsDialog.querySelectorAll("#prefBack, .prefRail").forEach(node => node.remove());
+  settingsDialog.removeAttribute("data-section");
+  settingsDialog.classList.remove("preferences");
   page.querySelector("dialog").removeAttribute("open");
   page.querySelector("#snapshot").textContent = JSON.stringify({
     id: crypto.randomUUID(),
@@ -793,271 +793,270 @@ function jsonMenu() {
 }
 function resetPreferences() {
   if (dialog.classList.contains("preferences")) applyCurrentColors();
+  for (const control of dialog.querySelectorAll(".prefRail, #prefBack")) control.remove();
+  dialog.removeAttribute("data-section");
   dialog.classList.remove("preferences");
-  dialog.querySelector(".prefRail")?.remove();
-  dialog.querySelector("#prefBack")?.remove();
-  delete dialog.dataset.section;
 }
+
 function leavePreferences() {
-  const section = dialog.dataset.section || $("#prefBack")?.dataset.returnTo;
+  const destination = dialog.dataset.section ?? dialog.querySelector("#prefBack")?.dataset.returnTo;
   resetPreferences();
-  if (!section || !dialog.open) return;
-  const back = button(tr("back"), () => settings(section), "down");
-  back.id = "prefBack";
-  back.dataset.returnTo = section;
-  dialog.querySelector("header").prepend(back);
+  if (dialog.open && destination) {
+    const back = button(tr("back"), () => settings(destination), "down");
+    Object.assign(back, { id: "prefBack" });
+    back.dataset.returnTo = destination;
+    $("h2").before(back);
+  }
 }
 dialog.addEventListener("close", () => {
   if (!dialog.open) resetPreferences();
 });
 
-function prefChoice(id, title, options, selected, change) {
-  const row = document.createElement("div");
-  row.className = "prefChoice";
-  const group = document.createElement("div");
-  group.id = id;
-  group.setAttribute("role", "group");
-  group.setAttribute("aria-label", title);
-  row.append(title, group);
-  function mark(value) {
-    for (const b of group.children)
-      b.setAttribute("aria-pressed", String(b.value === String(value)));
-  }
-  for (const [value, name, symbol] of options) {
-    const b = button(name, () => {
+function preferenceNode(tag, text = "", className = "") {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+
+function settingAction(label, run, glyph) {
+  const action = button(label, run);
+  if (glyph) action.insertAdjacentHTML("afterbegin", icon(glyph, 17));
+  return action;
+}
+
+function choiceRow(id, label, choices, read, write) {
+  const row = preferenceNode("div", label, "prefChoice");
+  const buttons = preferenceNode("div");
+  buttons.id = id;
+  buttons.setAttribute("aria-label", label);
+  buttons.setAttribute("role", "group");
+  const sync = () => {
+    const selected = String(read());
+    for (const child of buttons.children) child.setAttribute("aria-pressed", child.value === selected);
+  };
+  for (const [value, text, glyph] of choices) {
+    const action = settingAction(text, () => {
       try {
-        change(value);
-        if (group.isConnected) mark(selected());
-      } catch (e) {
-        $("#error").textContent = e.message;
+        write(value);
+        sync();
+      } catch (error) {
+        $("#error").textContent = error.message;
       }
-    });
-    b.value = value;
-    if (symbol) b.insertAdjacentHTML("afterbegin", icon(symbol, 17));
-    group.append(b);
+    }, glyph);
+    action.value = value;
+    buttons.append(action);
   }
-  mark(selected());
+  sync();
+  row.append(buttons);
   return row;
 }
 
 function profileColors() {
-  const profile = current();
-  const box = document.createElement("div");
-  box.className = "profileColors";
-  const heading = document.createElement("div");
-  const name = document.createElement("b");
-  name.textContent = tr("profile") + " · " + displayName(profile);
-  name.title = name.textContent;
+  const owner = current();
+  const pane = preferenceNode("div", "", "profileColors");
+  const title = preferenceNode("b", tr("profile") + " · " + displayName(owner));
+  title.title = title.textContent;
+  const header = preferenceNode("div");
   const reset = button(tr("resetColors"), () => {
-    hue.value = 0;
-    saturation.value = 100;
-    cover.checked = false;
-    save();
+    restore({});
+    persist();
   });
   reset.id = "resetColors";
-  heading.append(name, reset);
-  box.append(heading);
-  function slider(key, min, max, value, unit) {
-    const label = document.createElement("label");
-    const output = document.createElement("output");
-    const input = document.createElement("input");
-    input.type = "range";
-    input.id = key;
-    input.min = min;
-    input.max = max;
-    input.value = value;
-    input.setAttribute("aria-label", tr(key));
-    output.htmlFor.add(key);
-    label.append(tr(key), output, input);
-    box.append(label);
-    input.show = () => {
-      output.value = input.value + unit;
-      input.setAttribute("aria-valuetext", output.value);
-    };
-    input.oninput = preview;
-    input.onchange = save;
-    return input;
+  header.append(title, reset);
+  pane.append(header);
+  const controls = new Map();
+  for (const [key, id, min, max, initial, unit] of [
+    ["hue", "profileHue", -180, 180, 0, "°"],
+    ["saturation", "profileSaturation", 0, 200, 100, "%"],
+  ]) {
+    const row = preferenceNode("label", tr(id));
+    const meter = preferenceNode("output");
+    const range = Object.assign(document.createElement("input"), { type: "range", id, min, max });
+    range.setAttribute("aria-label", tr(id));
+    meter.htmlFor.add(id);
+    controls.set(key, { range, meter, initial, unit });
+    row.append(meter, range);
+    pane.append(row);
   }
-  const hue = slider("profileHue", -180, 180, profile.hue ?? 0, "°");
-  const saturation = slider("profileSaturation", 0, 200, profile.saturation ?? 100, "%");
-  const label = document.createElement("label");
-  const cover = document.createElement("input");
-  cover.type = "checkbox";
-  cover.id = "tintCover";
-  cover.checked = profile.tintCover === true;
-  cover.onchange = save;
-  label.append(cover, tr("tintCover"));
-  box.append(label);
-  function preview() {
-    hue.show();
-    saturation.show();
-    if (current() === profile) applyProfileColor(+hue.value, +saturation.value, cover.checked);
+  const tint = Object.assign(document.createElement("input"), { type: "checkbox", id: "tintCover" });
+  const option = preferenceNode("label");
+  option.append(tint, tr("tintCover"));
+  pane.append(option);
+  function restore(source) {
+    for (const [key, { range, initial }] of controls) range.value = source[key] ?? initial;
+    tint.checked = !!source.tintCover;
+    paint();
   }
-  function save() {
-    if (current() !== profile) return;
-    const next = { ...profile, hue: +hue.value, saturation: +saturation.value };
-    if (cover.checked) next.tintCover = true;
-    else delete next.tintCover;
-    if (!next.hue) delete next.hue;
-    if (next.saturation === 100) delete next.saturation;
-    try {
-      saveLocal({ ...state, profiles: state.profiles.map(p => p === profile ? next : p) });
-      delete profile.tintCover;
-      delete profile.hue;
-      delete profile.saturation;
-      Object.assign(profile, next);
-      jsonSync.changed();
-      $("#error").textContent = "";
-    } catch (e) {
-      hue.value = profile.hue ?? 0;
-      saturation.value = profile.saturation ?? 100;
-      $("#error").textContent = e.message;
+  function paint() {
+    for (const { range, meter, unit } of controls.values()) {
+      meter.value = range.value + unit;
+      range.setAttribute("aria-valuetext", meter.value);
     }
-    preview();
+    if (owner === current()) applyProfileColor(controls.get("hue").range.valueAsNumber,
+      controls.get("saturation").range.valueAsNumber, tint.checked);
   }
-  preview();
-  return box;
+  function persist() {
+    if (owner !== current()) return;
+    const patch = {};
+    for (const [key, { range, initial }] of controls) {
+      if (range.valueAsNumber !== initial) patch[key] = range.valueAsNumber;
+    }
+    if (tint.checked) patch.tintCover = true;
+    const { hue, saturation, tintCover, ...base } = owner;
+    const profiles = state.profiles.slice();
+    profiles[state.active] = { ...base, ...patch };
+    try {
+      saveLocal({ ...state, profiles });
+    } catch (error) {
+      $("#error").textContent = error.message;
+      restore(owner);
+      return;
+    }
+    for (const key of [...controls.keys(), "tintCover"]) delete owner[key];
+    Object.assign(owner, patch);
+    $("#error").textContent = "";
+    jsonSync.changed();
+    paint();
+  }
+  pane.addEventListener("input", paint);
+  pane.addEventListener("change", persist);
+  restore(owner);
+  return pane;
 }
-function prefAppearance() {
-  const preview = document.createElement("div");
-  preview.className = "prefPreview";
-  const photo = $("#cover");
-  const layer = document.createElement("canvas");
-  const scene = $("#scene canvas");
-  layer.width = scene.width;
-  layer.height = scene.height;
-  layer.getContext("2d").drawImage(scene, 0, 0);
-  preview.append(layer);
-  const src = activeCover();
-  if (src) {
-    const img = new Image();
-    img.alt = "";
-    img.onerror = () => img.remove();
-    img.src = !photo.hidden && displayedPicture === src ? photo.src : coverUrl(src);
-    preview.append(img);
+
+function coverSample() {
+  const panel = preferenceNode("div", "", "prefPreview");
+  const backdrop = $("#scene canvas");
+  const canvas = backdrop.cloneNode(false);
+  canvas.removeAttribute("id");
+  canvas.hidden = false;
+  canvas.getContext("2d").drawImage(backdrop, 0, 0);
+  panel.append(canvas);
+  const picture = activeCover();
+  if (picture) {
+    const photo = new Image();
+    photo.alt = "";
+    photo.addEventListener("error", () => photo.remove());
+    photo.src = displayedPicture === picture && !$("#cover").hidden ? $("#cover").src : coverUrl(picture);
+    panel.append(photo);
   }
-  const date = document.createElement("span"), greeting = document.createElement("b");
-  date.textContent = [$("#date").textContent, $("#clock").textContent].join("  ");
-  greeting.textContent = $("h1").textContent;
-  const cover = button(tr("cover"), coverSettings);
-  cover.insertAdjacentHTML("afterbegin", icon("photo", 17));
-  preview.append(date, greeting, cover);
-  const themes = Array.from(document.querySelectorAll("#themeMenu button"), b => [
-    b.dataset.theme, b.dataset.theme === "auto" ? tr("prefSystem") : b.textContent,
-    b.dataset.theme === "solar" ? "prefSun" : b.dataset.icon,
-  ]);
-  const bannerButton = button(tr("banner"), () => banner.open());
-  bannerButton.id = "prefBanner";
-  const clock = document.createElement("span");
-  clock.textContent = $("#clock").hidden ? tr("prefNoClock") : $("#clock").textContent;
-  bannerButton.append(clock);
-  bannerButton.insertAdjacentHTML("beforeend", icon("down", 17));
-  const languageRow = languageSelector();
-  languageRow.firstChild.textContent = tr("language");
-  fields.append(
-    preview, profileColors(),
-    prefChoice("themeMode", tr("appearance"), themes, themeMode, mode => {
-      if (mode === "solar") return banner.open(true);
-      if (mode === themeMode()) return;
-      const next = { ...state, theme: mode };
-      if (mode === "auto") delete next.night;
-      else next.night = mode === "dark";
-      savePreference(next, themeMode() === "solar");
-    }),
-    prefChoice("columns", tr("groupColumns"),
-      Array.from({length: 6}, (_, i) => [i + 1, String(i + 1)]),
-      () => state.columns || 3, columns => savePreference({ ...state, columns })),
-    bannerButton, languageRow,
-  );
+  const time = $("#clock");
+  const stamp = [$("#date").textContent, time.hidden ? "" : time.textContent].join(" ").trim();
+  panel.append(preferenceNode("span", stamp), preferenceNode("b", $("h1").textContent),
+    settingAction(tr("cover"), coverSettings, "photo"));
+  return panel;
 }
 
 function savePreference(next, disableSolar = false) {
   saveLocal(next);
-  state = next;
   if (disableSolar) banner.disable();
+  state = next;
   jsonSync.changed();
   render();
+}
+
+function prefAppearance() {
+  const themes = [];
+  for (const item of document.querySelectorAll("#themeMenu button")) {
+    const { theme, icon } = item.dataset;
+    themes.push([theme, theme === "auto" ? tr("prefSystem") : item.textContent,
+      theme === "solar" ? "prefSun" : icon]);
+  }
+  function chooseTheme(theme) {
+    const previous = themeMode();
+    if (theme === "solar") return banner.open(true);
+    if (theme === previous) return;
+    const { night, ...settings } = state;
+    if (theme !== "auto") settings.night = theme === "dark";
+    savePreference({ ...settings, theme }, previous === "solar");
+  }
+  const clock = $("#clock");
+  const schedule = button(tr("banner"), () => banner.open());
+  schedule.id = "prefBanner";
+  schedule.append(preferenceNode("span", clock.hidden ? tr("prefNoClock") : clock.textContent));
+  schedule.insertAdjacentHTML("beforeend", icon("down", 17));
+  const locale = languageSelector();
+  locale.firstChild.nodeValue = tr("language");
+  fields.append(coverSample(), profileColors(),
+    choiceRow("themeMode", tr("appearance"), themes, themeMode, chooseTheme),
+    choiceRow("columns", tr("groupColumns"), [1,2,3,4,5,6].map(n => [n, String(n)]),
+      () => state.columns || 3, columns => savePreference({ ...state, columns })),
+    schedule, locale);
+}
+
+function searchPreferences() {
+  const engine = $("#engine");
+  const picker = engine.cloneNode(true);
+  picker.id = "prefEngine";
+  picker.value = engine.value;
+  const label = preferenceNode("label", tr("engine"));
+  label.append(picker);
+  const hints = preferenceNode("div");
+  hints.id = "prefHints";
+  const refresh = () => hints.replaceChildren(onlineHints.settingsControl());
+  picker.addEventListener("change", () => {
+    try {
+      onlineHints.cancel();
+      if (engine.querySelector('[value="browser"]')) {
+        engine.value = picker.value;
+        render();
+      } else savePreference({ ...state, engine: picker.value });
+      refresh();
+    } catch (error) {
+      picker.value = engine.value;
+      $("#error").textContent = error.message;
+    }
+  });
+  refresh();
+  fields.append(label, shortcutSetting(), hints, linkPreviews.settingsControl());
 }
 
 function settings(start = "appearance") {
   resetPreferences();
   modal(tr("settings"), "");
+  const nav = preferenceNode("div");
+  const sidebar = preferenceNode("aside", "", "prefRail");
+  const title = preferenceNode("div", tr("settings"));
+  title.prepend($("main header strong svg").cloneNode(true));
+  sidebar.append(title, nav, preferenceNode("small", "Polka · v" + polkaVersion));
   dialog.classList.add("preferences");
-  const rail = document.createElement("aside");
-  rail.className = "prefRail";
-  const brand = document.createElement("div");
-  brand.append($("main header strong svg").cloneNode(true), tr("settings"));
-  const version = document.createElement("small");
-  version.textContent = "Polka · v" + polkaVersion;
-  const links = document.createElement("div");
-  rail.append(brand, links, version);
-  $("form").prepend(rail);
-  function section(id, name, symbol, populate) {
-    const b = button(name, () => {
-      for (const item of links.children) item.removeAttribute("aria-current");
-      b.setAttribute("aria-current", "page");
+  dialog.querySelector("form").prepend(sidebar);
+  const actions = new Map();
+  function page(id, key, glyph, draw) {
+    const tab = settingAction(tr(key), () => {
+      nav.querySelector("[aria-current]")?.removeAttribute("aria-current");
+      tab.setAttribute("aria-current", "page");
       dialog.dataset.section = id;
-      $("h2").textContent = name;
+      $("h2").textContent = tr(key);
+      $("#error").replaceChildren();
       fields.replaceChildren();
+      draw();
       fields.scrollTop = 0;
-      $("#error").textContent = "";
-      populate();
       updates.notice();
-      if (links.scrollWidth > links.clientWidth)
-        b.scrollIntoView({ block: "nearest", inline: "nearest" });
-    });
-    b.id = "pref-" + id;
-    b.insertAdjacentHTML("afterbegin", icon(symbol));
-    links.append(b);
+      if (nav.scrollWidth > nav.clientWidth) tab.scrollIntoView({ inline: "nearest", block: "nearest" });
+    }, glyph);
+    tab.id = "pref-" + id;
+    actions.set(id, tab);
+    nav.append(tab);
   }
-  section("appearance", tr("prefLook"), "prefPaint", prefAppearance);
-  section("search", tr("prefSearch"), "search", () => {
-    const engine = $("#engine");
-    const label = document.createElement("label");
-    label.textContent = tr("engine");
-    const choice = engine.cloneNode(true);
-    choice.id = "prefEngine";
-    choice.value = engine.value;
-    choice.onchange = () => {
-      try {
-        onlineHints.cancel();
-        if (engine.querySelector('[value="browser"]')) {
-          engine.value = choice.value;
-          render();
-        } else savePreference({ ...state, engine: choice.value });
-        $("#prefHints").replaceChildren(onlineHints.settingsControl());
-      } catch (err) {
-        choice.value = engine.value;
-        $("#error").textContent = err.message;
-      }
-    };
-    label.append(choice);
-    const hints = document.createElement("div");
-    hints.id = "prefHints";
-    hints.append(onlineHints.settingsControl());
-    fields.append(label, shortcutSetting(), hints, linkPreviews.settingsControl());
+  page("appearance", "prefLook", "prefPaint", prefAppearance);
+  page("search", "prefSearch", "search", searchPreferences);
+  if (musicRemote.enabled) nav.append(settingAction(tr("music"), musicRemote.setting, "prefMusic"));
+  page("data", "prefData", "prefDisk", () => {
+    fields.append(preferenceNode("p", tr("about")), jsonMenu(),
+      button(tr("bookmarks"), startBookmarkImport), button(tr("download"), portable));
   });
-  if (musicRemote.enabled) {
-    const music = button(tr("music"), musicRemote.setting);
-    music.insertAdjacentHTML("afterbegin", icon("prefMusic"));
-    links.append(music);
-  }
-  section("data", tr("prefData"), "prefDisk", () => {
-    const note = document.createElement("p");
-    note.textContent = tr("about");
-    fields.append(note, jsonMenu(), button(tr("bookmarks"), startBookmarkImport),
-      button(tr("download"), portable));
+  nav.append(window.polkaHub.settingsButton());
+  page("updates", "prefUpdates", "prefUpdate", () => {
+    const notes = updates.settingsPanel();
+    notes.classList.add("prefUpdates");
+    fields.append(notes);
   });
-  links.append(window.polkaHub.settingsButton());
-  section("updates", tr("prefUpdates"), "prefUpdate", () => {
-    const panel = updates.settingsPanel();
-    panel.className = "prefUpdates";
-    fields.append(panel);
-  });
-  section("help", tr("prefHelp"), "prefHelp", () => fields.append(button(tr("guide"), newTabGuide)));
-  const first = document.getElementById("pref-" + start) || $("#pref-appearance");
-  first.click();
-  first.focus({preventScroll:true});
+  page("help", "prefHelp", "prefHelp", () => fields.append(button(tr("guide"), newTabGuide)));
+  const selected = actions.get(start) ?? nav.firstElementChild;
+  selected.click();
+  selected.focus({ preventScroll: true });
 }
 $("#file").onchange = async (e) => {
   const f = e.target.files[0];

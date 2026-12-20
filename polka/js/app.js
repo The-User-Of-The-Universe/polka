@@ -121,10 +121,11 @@ function checkCover(cover) {
   ) throw Error(tr("badCover"));
 }
 function checkProfile(data) {
-  if (!Number.isInteger(data.hue) || Math.abs(data.hue) > 180) delete data.hue;
-  if (!Number.isInteger(data.saturation) || data.saturation < 0 || data.saturation > 200)
-    delete data.saturation;
-  if (data.tintCover !== true) delete data.tintCover;
+  for (const [key, low, high] of [["hue", -180, 180], ["saturation", 0, 200]]) {
+    const n = data[key];
+    if (!Number.isInteger(n) || n < low || n > high) delete data[key];
+  }
+  if (true !== data.tintCover) delete data.tintCover;
   if (data.cover !== null) checkCover(data.cover);
   if (
     typeof data.name !== "string" || !data.name.trim() ||
@@ -337,33 +338,33 @@ systemTheme.addEventListener("change", () => {
   if (themeMode() === "auto") applyTheme();
 });
 function applyProfileColor(hue = 0, saturation = 100, tintCover = false) {
-  const body = document.body;
-  if (dialog?.classList.contains("preferences")) body.classList.remove("profileFade");
-  const custom = hue !== 0 || saturation !== 100;
-  body.classList.toggle("profileTone", custom);
-  body.style.setProperty("--tone", hue);
-  body.style.setProperty("--chroma", saturation / 100);
-  const filter = tintCover && custom
-    ? "hue-rotate(" + hue + "deg) saturate(" + saturation + "%)" : "none";
-  body.style.setProperty("--image-tone", filter);
-  // Keep the current scene unchanged while a new cover loads. Its clone
-  // carries its own filter during the transition between profiles.
-  if (!quickSave && (activeCover() || "") === requestedPicture) {
-    $("#scene").style.filter = filter;
-  }
+  const { style, classList } = document.body;
+  const changed = Boolean(hue || saturation !== 100);
+  const tint = tintCover && changed
+    ? `hue-rotate(${hue}deg) saturate(${saturation}%)` : "none";
+  if (dialog?.matches(".preferences")) classList.remove("profileFade");
+  classList.toggle("profileTone", changed);
+  for (const [property, value] of Object.entries({
+    tone: hue, chroma: saturation * 0.01, "image-tone": tint,
+  })) style.setProperty("--" + property, value);
+  // A pending cover swap needs the outgoing layer's original tint.
+  if (!quickSave && requestedPicture === (activeCover() || "")) $("#scene").style.filter = tint;
 }
-let colorOwner, colorTimer;
+
+let lastProfile;
+let finishFade;
 function applyCurrentColors() {
-  if (colorOwner !== current()) {
-    const fade = colorOwner && !matchMedia("(prefers-reduced-motion: reduce)").matches;
-    document.body.classList.toggle("profileFade", !!fade);
-    document.body.classList.toggle("samePhoto", (activeCover() || "") === requestedPicture);
-    clearTimeout(colorTimer);
-    if (fade) colorTimer = setTimeout(() => document.body.classList.remove("profileFade"), 600);
-    colorOwner = current();
+  const profile = current();
+  const classes = document.body.classList;
+  if (profile !== lastProfile) {
+    clearTimeout(finishFade);
+    const animate = !!lastProfile && matchMedia("(prefers-reduced-motion: no-preference)").matches;
+    classes.toggle("samePhoto", requestedPicture === (activeCover() || ""));
+    classes.toggle("profileFade", animate);
+    if (animate) finishFade = setTimeout(() => classes.remove("profileFade"), 560);
+    lastProfile = profile;
   }
-  const { hue, saturation, tintCover } = current();
-  applyProfileColor(hue, saturation, tintCover);
+  applyProfileColor(profile.hue, profile.saturation, profile.tintCover);
 }
 function render() {
   if (quickSave) return;

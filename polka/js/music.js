@@ -68,7 +68,10 @@ const musicRemote = (() => {
       ],
       "music.yandex.ru": [
         '[class*="PlayerBar_root"],[class*="PlayerBarDesktop_root"],.player-controls',
-        '.player-controls__btn_play,[data-test-id="PLAY_BUTTON"],[data-test-id="PAUSE_BUTTON"],[data-test-id="PLAY_PAUSE_BUTTON"],[data-test-id="RESUME_BUTTON"],button[class*="PlayButton_root"]',
+        [
+          ".player-controls__btn_play", 'button[class*="PlayButton_root"]',
+          ...["PLAY", "PAUSE", "RESUME", "PLAY_PAUSE"].map(id => '[data-test-id="' + id + '_BUTTON"]'),
+        ].join(","),
         '.player-controls__btn_prev,[data-test-id="PREVIOUS_TRACK_BUTTON"]',
         '.player-controls__btn_next,[data-test-id="NEXT_TRACK_BUTTON"]',
         '.player-controls__btn_shuffle,[data-test-id="SHUFFLE_BUTTON"]',
@@ -87,54 +90,51 @@ const musicRemote = (() => {
     };
     const [rootSel, playSel, prevSel, nextSel, mixSel, volSel, titleSel] =
       selectors[expected];
-    const roots = [...document.querySelectorAll(rootSel)];
-    const root = roots.find(el => el.getClientRects().length &&
-      getComputedStyle(el).visibility !== "hidden") || roots[0];
-    const media = [...document.querySelectorAll("audio,video")].filter((m) =>
-      m.currentSrc || m.srcObject || m.readyState
+    function visible(node) {
+      if (!node?.getClientRects().length) return false;
+      return getComputedStyle(node).visibility === "visible" && !node.closest('[aria-hidden="true"]');
+    }
+    const roots = Array.from(document.querySelectorAll(rootSel));
+    const root = roots.find(visible) ?? roots[0];
+    const usable = node => visible(node) && !node.matches(':disabled, [aria-disabled="true"]');
+    const media = Array.from(document.querySelectorAll("video,audio")).filter(
+      node => node.readyState > 0 || node.srcObject || node.currentSrc
     );
-    // The site can preload a second track. Remember the playing element
-    // only in this tab's isolated world, never in the bookmark data.
-    const active = media.find(m => !m.paused && !m.ended);
-    const previous = globalThis.polkaPlayingElement?.deref();
-    if (active && active !== previous) {
-      globalThis.polkaPlayingElement = new WeakRef(active);
-    }
-    const track = active || (media.length === 1 ? media[0] :
-      media.includes(previous) && !previous.ended ? previous : null);
-    const usable = (el) =>
-      el &&
-      !el.matches(':disabled,[aria-disabled="true"],[aria-hidden="true"]') &&
-      !!el.getClientRects().length && getComputedStyle(el).visibility !== "hidden";
-    const candidates = [
-      ...(root?.querySelectorAll(
-        "button,[role=button],tp-yt-paper-icon-button,yt-icon-button",
-      ) || []),
-    ];
-    const label = (el) =>
-      [
-        el?.ariaLabel,
-        el?.title,
-        el?.getAttribute("data-tooltip"),
-        el?.getAttribute("aria-label"),
-        el?.getAttribute("data-testid"),
-        el?.getAttribute("data-test-id"),
-      ].join(" ");
-    function control(sel, pattern, last = false) {
-      const exact = [...(root?.querySelectorAll(sel) || [])];
-      if (apple && sel === ".skip__button") {
-        if (exact.length !== 2) return null;
-        const skip = last ? exact[1] : exact[0];
-        return usable(skip) ? skip : null;
+    function playbackTarget() {
+      const playing = media.find(node => !(node.ended || node.paused));
+      if (playing) {
+        globalThis.polkaLastMedia = new WeakRef(playing);
+        return playing;
       }
-      return exact.find(usable) ||
-        candidates.find(el => pattern.test(label(el)) && usable(el)) || null;
+      if (media.length < 2) return media[0] ?? null;
+      const saved = globalThis.polkaLastMedia?.deref();
+      return media.find(node => node === saved && !node.ended) ?? null;
     }
+    const track = playbackTarget();
+    const candidates = root ? Array.from(root.querySelectorAll(
+      'button, [role="button"], yt-icon-button, tp-yt-paper-icon-button'
+    )) : [];
+    function label(node) {
+      if (!node) return "";
+      return ["aria-label", "title", "data-test-id", "data-testid", "data-tooltip"]
+        .map(attr => node.getAttribute(attr)).filter(Boolean).join(" ");
+    }
+    function control(selector, pattern, last = false) {
+      if (!root) return null;
+      const matches = root.querySelectorAll(selector);
+      if (selector === ".skip__button" && apple) {
+        const action = matches[last ? 1 : 0];
+        return matches.length === 2 && usable(action) ? action : null;
+      }
+      for (const action of matches) if (usable(action)) return action;
+      for (const action of candidates) {
+        if (pattern.test(label(action)) && usable(action)) return action;
+      }
+      return null;
+    }
+    const playLabel = /(?:^|[\s_-])(?:play|pause|resume)(?:$|[\s_-])|воспроизв|пауз|играть|продолжить|слушать|возобновить|включить трек/i;
     const buttons = {
-      toggle: control(
-        playSel,
-        /play_button|pause_button|\b(play|pause|resume)\b|воспроизвести|воспроизведение|слушать|пауз|продолжить|возобновить|играть|включить трек/i,
-      ),
+      toggle: control(playSel, playLabel),
       prev: control(prevSel, /previous|предыдущ|назад/i),
       next: control(nextSel, /next|следующ|впер[её]д/i, apple),
       shuffle: control(
