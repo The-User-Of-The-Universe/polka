@@ -1,6 +1,6 @@
 # Polka
 
-[Overview](#overview) · [Features](#features) · [Install](#installation) · [Search](#search) · [Backups](#backups) · [Covers](#covers) · [Plugins](#plugins) · [Hub](#optional-components) · [Updates](#updates) · [Русский](README.ru.md)
+[Overview](#overview) · [Features](#features) · [Install](#installation) · [Search](#search) · [Backups](#backups) · [Covers](#covers) · [Plugins](#plugins) · [Hub](#optional-components) · [Updates](#updates) · [Русский](README.ru.md) · [Deutsch](README.de.md)
 
 ## Overview
 

@@ -23,6 +23,7 @@ playwright-report/
 *.png
 !docs/preview.png
 !docs/preview.ru.png
+!docs/preview.de.png
 !polka/icons/*.png
 *.webp
 *.jpg
