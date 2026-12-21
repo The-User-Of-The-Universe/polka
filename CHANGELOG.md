@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.42
+
+- Protect each group with its own password. Bookmark titles and URLs stay encrypted in JSON and WebDAV. Groups lock on profile switch, reload or after 5 minutes of inactivity. Lost passwords cannot be recovered.
+- Choose from 40 Swiss and Canadian covers for profiles and groups. Add profile icons and adjust banner height, panel transparency and blur.
+- Set favorites, new-window behavior and URL visibility for multiple bookmarks at once. Sort selected groups by most opened and add bookmarks with + in the group header. Hover over the header to reveal the add and menu buttons.
+- JSON now records the Polka version and restores appearance, greeting, clock and daylight coordinates. Improved file access checks for autosave.
+- Player volume changes as you drag the slider.
+
 ## 0.1.41
 
 - Search bookmarks across all profiles. Results and suggestions show the source profile.

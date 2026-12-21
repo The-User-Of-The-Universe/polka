@@ -31,6 +31,7 @@ function permissionPage(feature,values={}) {
   location.assign(url.href);
 }
 function modal(title, html, save, label = tr("save"), remove) {
+  vault.clearDialog();
   closeMenus();
   if (dialog.open && dialog.dataset.section) {
     dialog.dataset.panel = "";
@@ -130,6 +131,49 @@ const selection = (() => {
     anchor = null;
     paint();
   }
+  function batchOptions(bar) {
+    const groups = links ? [] : [...selected].filter(group => !group.plugin && !group.vault);
+    const bookmarks = links ? [...selected] : groups.flatMap(group => group.links);
+    const options = preferenceNode("div", "", "batchOptions");
+    function add(items, key, text) {
+      if (!items.length) return;
+      const label = preferenceNode("label", tr(text));
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.name = key;
+      box.checked = items.every(item => item[key] === true);
+      box.indeterminate = !box.checked && items.some(item => item[key] === true);
+      box.onchange = () => {
+        // Keep object identities for selection, scroll positions and Shift ranges.
+        const previous = items.map(item => item[key]);
+        for (const item of items) {
+          if (box.checked) item[key] = true;
+          else delete item[key];
+        }
+        try {
+          saveLocal(state);
+        } catch (error) {
+          items.forEach((item, i) => {
+            if (previous[i] === undefined) delete item[key];
+            else item[key] = previous[i];
+          });
+          paint();
+          warn(error.message);
+          return;
+        }
+        jsonSync.changed();
+        render();
+        document.querySelector('#groupActions input[name="' + key + '"]')?.focus({preventScroll:true});
+      };
+      label.prepend(box);
+      options.append(label);
+    }
+    add(bookmarks, "fav", "fav");
+    add(bookmarks, "newWindow", "window");
+    add(bookmarks, "hideUrl", "hide");
+    add(groups, "sortByUsage", "byUsage");
+    if (options.childElementCount) bar.append(options);
+  }
   function paint() {
     for (const [group, card] of cards) {
       card.classList.toggle("groupSelected", selected.has(group));
@@ -146,6 +190,7 @@ const selection = (() => {
     const count = preferenceNode("b", tr(links ? "linksSelected" : "groupsSelected", selected.size));
     count.setAttribute("aria-live", "polite");
     bar.append(count);
+    batchOptions(bar);
     if (links || state.profiles.length > 1) {
       bar.append(settingAction(tr("moveGroups"), links ? () => moveLinks(ordered()) : move, "folder"));
     }
@@ -237,7 +282,7 @@ const selection = (() => {
       confirmChange(tr("deleteLinks"), tr("deleteLinksCount", batch.length), () => applyLinks(batch, null));
     } else {
       const count = batch.reduce((sum, group) => sum + group.links.length, 0);
-      confirmChange(tr("deleteGroups"), tr("deleteGroupCount", batch.length, count), () => apply(batch, null));
+      confirmChange(tr("deleteGroups"), batch.some(g => g.vault) ? tr("vaultDelete") : tr("deleteGroupCount", batch.length, count), () => apply(batch, null));
     }
     const list = preferenceNode("ul");
     const visible = links ? rows : cards;
@@ -277,7 +322,7 @@ const selection = (() => {
       const profile = state.profiles[target.value];
       group.replaceChildren();
       profile.groups.forEach((g, i) => {
-        if (!g.plugin) group.add(new Option(displayName(g), i));
+        if (!g.plugin && !g.vault) group.add(new Option(displayName(g), i));
       });
       group.add(new Option("+ " + tr("newGroup"), "new"));
       group.onchange();
@@ -309,7 +354,7 @@ const selection = (() => {
   function applyLinks(batch, destination, target, before, after, create = false) {
     const source = current(), moving = new Set(batch);
     if (!batch.length || !batch.every(link => rows.has(link))) return;
-    if (destination && (!target || target.plugin || (!create && !destination.groups.includes(target)))) return;
+    if (destination && (!target || target.plugin || target.vault || (!create && !destination.groups.includes(target)))) return;
     if (before && (!target.links.includes(before) || moving.has(before))) return;
     const profiles = state.profiles.map(profile => {
       if (profile !== destination && !profile.groups.some(g => g.links.some(l => moving.has(l)))) return profile;
@@ -390,7 +435,7 @@ function sortable(kind, handle, container, list, item, owner = current()) {
       const forward = drag.list === list && list.indexOf(drag.item) < list.indexOf(item);
       return position > (forward ? 0.4 : 0.6) ? "insertAfter" : "insertBefore";
     }
-    if (drag.kind === "link" && kind === "group" && !item.plugin && !(item.sortByUsage && drag.list === item.links)) return "dropTarget";
+    if (drag.kind === "link" && kind === "group" && !item.plugin && !item.vault && !(item.sortByUsage && drag.list === item.links)) return "dropTarget";
     if (drag.kind !== "profile" && kind === "profile" && (item !== drag.owner || (drag.batch && $("#query").value.trim()))) {
       return "dropTarget";
     }
@@ -452,7 +497,7 @@ function sortable(kind, handle, container, list, item, owner = current()) {
 function profileForm(profile) {
   modal(
     profile ? tr("editProfile") : tr("newProfile"),
-    nameField(profile),
+    nameField(profile) + '<div class="groupIcons"><div id="glyphs"></div></div>',
     () => {
       const name = titleValue();
       if (
@@ -462,14 +507,17 @@ function profileForm(profile) {
       ) {
         throw Error(tr("duplicate"));
       }
+      const {type,emoji} = selectedIcon();
+      const settings = {symbol:emoji ? undefined : type || undefined,emoji,cover:selectedScene()};
       if (profile) {
+        Object.assign(profile,settings);
         if (name !== displayName(profile)) {
           profile.name = name;
           delete profile.defaultName;
         }
         commit();
       } else {
-        state.profiles.push({ name, groups: [] });
+        state.profiles.push({ name, ...settings, groups: [] });
         switchProfile(state.profiles.length - 1);
       }
     },
@@ -487,6 +535,8 @@ function profileForm(profile) {
       }
       : null,
   );
+  const selectedIcon = iconPicker(profile, null, true);
+  const selectedScene = scenePicker(profile?.cover, true);
 }
 function profileTabs() {
   const tabs = $("#profiles");
@@ -500,6 +550,12 @@ function profileTabs() {
     const choice = button(displayName(p), () => {
       if (i !== state.active) switchProfile(i);
     });
+    if (p.emoji || p.symbol) {
+      const glyph = preferenceNode("span",p.emoji || "","profileIcon");
+      glyph.setAttribute("aria-hidden","true");
+      if (!p.emoji) glyph.innerHTML = icon(p.symbol,18);
+      choice.prepend(glyph);
+    }
     if (i !== state.active && !state.uniformTabs) {
       choice.classList.add("ownTone");
       choice.style.setProperty("--tab-hue", p.hue ?? 0);
@@ -521,7 +577,11 @@ function profileTabs() {
     tabs.append(item);
   });
   tabs.scrollLeft = offset;
-  if (reveal && tabs.scrollWidth > tabs.clientWidth) {
+  if (reveal) revealProfile(tabs);
+  $("#groups").setAttribute("aria-labelledby", "activeName");
+}
+function revealProfile(tabs) {
+  if (tabs.scrollWidth > tabs.clientWidth && tabs.querySelector(".active")) {
     const active = tabs.querySelector(".active").getBoundingClientRect();
     const strip = tabs.getBoundingClientRect();
     if (state.active === 0) tabs.scrollLeft = 0;
@@ -529,8 +589,8 @@ function profileTabs() {
     else if (active.left < strip.left) tabs.scrollLeft += active.left - strip.left - 4;
     else if (active.right > strip.right) tabs.scrollLeft += active.right - strip.right + 4;
   }
-  $("#groups").setAttribute("aria-labelledby", "activeName");
 }
+window.addEventListener("resize", () => revealProfile($("#profiles")));
 // Leave horizontal trackpad gestures, zoom and page scrolling at either end native.
 $("#profiles").addEventListener("wheel", (e) => {
   if (e.ctrlKey || e.shiftKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
@@ -592,7 +652,7 @@ function titleValue() {
   return name;
 }
 // Render only the selected category. Keep the current choice while browsing.
-function iconPicker(group, address) {
+function iconPicker(group, address, profile = false) {
   const picker = $("#glyphs");
   const categories = document.createElement("select");
   categories.id = "iconCategory";
@@ -603,7 +663,7 @@ function iconPicker(group, address) {
   picker.before(header);
   const isGroup = !address;
   let emoji = group?.emoji;
-  let type = group?.type || "folder";
+  let type = profile ? group?.symbol || "" : group?.type || "folder";
   if (isGroup) categories.add(new Option(tr("icLines"), "icLines"));
   for (const [key, list] of Object.entries(emojiCategories)) {
     categories.add(new Option(tr(key), key));
@@ -612,7 +672,7 @@ function iconPicker(group, address) {
   function sync() {
     const current = emoji || (isGroup ? type : "");
     if (emoji) preview.textContent = emoji;
-    else preview.innerHTML = icon(isGroup ? type : "globe");
+    else preview.innerHTML = isGroup && !type ? "" : icon(isGroup ? type : "globe");
     for (const opt of picker.children) {
       opt.setAttribute("aria-pressed", opt.value === current && !address?.value.trim());
     }
@@ -620,11 +680,11 @@ function iconPicker(group, address) {
   function draw() {
     const lines = categories.value === "icLines";
     const choices = lines ? Object.keys(types) : emojiCategories[categories.value].split(" ");
-    if (address) choices.unshift("");
+    if (address || profile) choices.unshift("");
     picker.replaceChildren();
     for (const value of choices) {
-      const option = button(lines ? tr(types[value]) : value || tr("auto"), () => {
-        if (lines) type = value;
+      const option = button(!value ? tr(profile ? "noGlyph" : "auto") : lines ? tr(types[value]) : value, () => {
+        if (lines || !value) type = value;
         emoji = lines ? undefined : value || undefined;
         if (address) address.value = "";
         sync();
@@ -668,10 +728,11 @@ function groupForm(g, after, owner = current()) {
       if (!Number.isSafeInteger(limit) || limit < 0) {
         throw Error(tr("integer"));
       }
-      const group = g || { links: [] };
+      const group = g ? {...g} : { links: [] };
       const changes = {
         name: titleValue(),
         ...selectedIcon(),
+        scene: selectedScene(),
         color: $("#color").selectedIndex,
       };
       if (changes.name !== displayName(group) || changes.type !== group.type ||
@@ -685,20 +746,36 @@ function groupForm(g, after, owner = current()) {
       if (limit) group.visibleRows = limit;
       else delete group.visibleRows;
       const destination = $("#destination");
-      if (destination && state.profiles[destination.selectedIndex] !== owner) {
-        return sendGroup(group, state.profiles[destination.selectedIndex], owner);
+      const target = destination ? state.profiles[destination.selectedIndex] : owner;
+      function finish(patch) {
+        Object.assign(group,patch);
+        const profiles = state.profiles.map(profile => {
+          if (profile !== target && profile !== owner) return profile;
+          const groups = profile.groups.slice();
+          if (profile === owner && g) groups.splice(groups.indexOf(g),1,...(owner === target ? [group] : []));
+          if (profile === target && (!g || target !== owner)) groups.push(group);
+          return {...profile,groups};
+        });
+        const stateIndex = state.profiles.indexOf(owner);
+        const next = {...state, profiles};
+        if (target !== owner) next.active = state.profiles.indexOf(target);
+        saveLocal(next);
+        state = next;
+        jsonSync.changed();
+        if (target !== owner || state.active === stateIndex) resetView();
+        dialog.close();
+        render();
+        after?.(group);
       }
-      if (!g) owner.groups.push(group);
-      if (owner === current()) resetView();
-      commit();
-      after?.(group);
+      if (after) finish();
+      else vault.change(g,finish);
     },
     tr("save"),
     g
       ? () =>
         confirmChange(
           tr("delGroup"),
-          tr("loseGroup", displayName(g), g.links.length),
+          g.vault ? displayName(g) + " · " + tr("vaultDelete") : tr("loseGroup", displayName(g), g.links.length),
           () => {
             const index = owner.groups.indexOf(g);
             if (index >= 0) owner.groups.splice(index, 1);
@@ -708,6 +785,8 @@ function groupForm(g, after, owner = current()) {
       : null,
   );
   const selectedIcon = iconPicker(g);
+  const selectedScene = scenePicker(g?.scene);
+  if (!after) vault.options(g);
   $("#sortByUsage").checked = !!g?.sortByUsage;
   $("#visibleRows").value = g?.visibleRows || "";
   if (g && state.profiles.length > 1) {
@@ -725,13 +804,16 @@ function groupForm(g, after, owner = current()) {
 }
 function removeLink(g, l) {
   confirmChange(tr("delLink"), displayName(l), () => {
+    if (g.vault) return vault.update(g,l,null);
     const index = g.links.indexOf(l);
     if (index >= 0) g.links.splice(index, 1);
     commit();
   });
+  if (g.vault) dialog.dataset.private = "";
 }
 function linkForm(g, l, owner = current()) {
-  const destinations = owner.groups.filter(item => !item.plugin);
+  if (g?.vault && !vault.open(g)) return;
+  const destinations = g?.vault ? [g] : owner.groups.filter(item => !item.plugin && !item.vault);
   if (!destinations.length) {
     return groupForm(null, (group) => linkForm(group));
   }
@@ -774,6 +856,7 @@ function linkForm(g, l, owner = current()) {
           ? urlOf($("#iconUrl").value)
           : undefined,
       };
+      if (g?.vault) return vault.update(g,l,item);
       if (l) {
         if (
           item.name !== displayName(l) || item.url !== l.url || item.fav !== !!l.fav ||
@@ -801,7 +884,10 @@ function linkForm(g, l, owner = current()) {
   $("#fav").checked = l?.fav ?? onlyFav;
   $("#newWindow").checked = l?.newWindow === true;
   $("#hideUrl").checked = l?.hideUrl === true;
-  window.polkaHub?.selectHost(fields, l?.hubId);
+  if (g?.vault) {
+    dialog.dataset.private = "";
+    $("#group").disabled = true;
+  } else window.polkaHub?.selectHost(fields, l?.hubId);
 }
 function download(name, type, content) {
   const a = document.createElement("a");
@@ -927,7 +1013,8 @@ async function portable() {
   page.querySelector("dialog").removeAttribute("open");
   page.querySelector("#snapshot").textContent = JSON.stringify({
     id: crypto.randomUUID(),
-    data: davTree.compactState(state),
+    // Standalone HTML must not contain the greeting or location.
+    data: davTree.compactState({...state, banner:undefined}),
   }).replaceAll("<", "\\u003c");
   download(
     "polka.html",
@@ -944,6 +1031,7 @@ function coverSettings() {
   if (["file:", "chrome-extension:", "moz-extension:"].includes(location.protocol)) {
     fields.append(button(tr("coverPath"), chooseCoverPath));
   }
+  fields.append(heightControl());
   coverGallery();
   if (activeCover()) {
     fields.append(button(tr("mountains"), () => {
@@ -1215,6 +1303,8 @@ function profileColors() {
     ["saturation", "profileSaturation", 0, 200, 100, "%"],
     ["backgroundSaturation", "backgroundSaturation", 0, 400, 100, "%"],
     ["groupTransparency", "groupTransparency", 0, 100, 0, "%"],
+    ["panelTransparency", "panelTransparency", 0, 100, 14, "%"],
+    ["panelBlur", "panelBlur", 0, 40, 14, " px"],
   ]) {
     const row = preferenceNode("label", tr(id));
     const meter = preferenceNode("output");
@@ -1251,7 +1341,9 @@ function profileColors() {
     if (owner === current()) applyProfileColor(controls.get("hue").range.valueAsNumber,
       controls.get("saturation").range.valueAsNumber, tint.checked,
       controls.get("backgroundSaturation").range.valueAsNumber,
-      controls.get("groupTransparency").range.valueAsNumber);
+      controls.get("groupTransparency").range.valueAsNumber,
+      controls.get("panelTransparency").range.valueAsNumber,
+      controls.get("panelBlur").range.valueAsNumber);
   }
   function persist() {
     if (owner !== current()) return;
@@ -1261,7 +1353,7 @@ function profileColors() {
       if (range.valueAsNumber !== fallback) patch[key] = range.valueAsNumber;
     }
     if (tint.checked) patch.tintCover = true;
-    const { hue, saturation, backgroundSaturation, groupTransparency, tintCover, ...base } = owner;
+    const { hue, saturation, backgroundSaturation, groupTransparency, panelTransparency, panelBlur, tintCover, ...base } = owner;
     const profiles = state.profiles.slice();
     profiles[state.active] = { ...base, ...patch };
     try {
@@ -1319,8 +1411,8 @@ function coverSample() {
 }
 
 function savePreference(next, disableSolar = false) {
+  if (disableSolar) next.banner = bannerSettings({ ...next.banner, enabled:false });
   saveLocal(next);
-  if (disableSolar) banner.disable();
   state = next;
   jsonSync.changed();
   render();
@@ -1531,7 +1623,7 @@ function setTheme(mode) {
   closeMenus();
   if (mode === themeMode()) return;
   if (mode === "solar") return banner.open(true);
-  if (themeMode() === "solar") banner.disable();
+  if (themeMode() === "solar") state.banner = bannerSettings({ ...state.banner, enabled:false });
   state.theme = mode;
   if (mode === "auto") delete state.night;
   else state.night = mode === "dark";

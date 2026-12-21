@@ -30,6 +30,7 @@ nav button, #hub button, #groups :is(a, button) { scroll-margin-top: 78px; }
 main {
   --search-height: 51px;
   --hero-bottom: 37px;
+  --rail: 0px;
   --hero-inset: 4%;
   width: min(max(1140px, calc(var(--columns, 3) * 360px)), 92%);
   margin: auto;
@@ -88,7 +89,7 @@ svg {
   position: relative;
   isolation: isolate;
   border-radius: 23px;
-  padding: 37px var(--hero-inset) calc(var(--hero-bottom) + var(--search-height));
+  padding: 37px var(--hero-inset) calc(var(--hero-bottom) + var(--search-height) + var(--rail));
   background: #edf3ed;
 }
 .night #hero {
@@ -318,8 +319,47 @@ nav button {
   position: relative;
   min-width: 0;
 }
+/* Keep the sticky search outside the banner. Reserve the bottom strip for tabs
+   unless a connected Hub places its panel between search and navigation. */
+main:not(:has(#hub:not([hidden]))) {--rail-gap:20px;--rail:calc(46px + var(--rail-gap))}
 main:not(:has(#hub:not([hidden]))) > nav {
-  margin-top: calc(17px + var(--hero-bottom));
+  position:relative;
+  width:fit-content;
+  max-width:calc(100% - 2 * var(--rail-gap));
+  margin:calc(var(--hero-bottom) - 15px) var(--rail-gap) 0;
+  min-height:51px;
+  padding:5px;
+  border-radius:15px;
+  border:1px solid transparent;
+  isolation:isolate;
+  backdrop-filter:blur(var(--panel-blur,14px));
+}
+main:not(:has(#hub:not([hidden]))) > nav::before {
+  content:"";
+  position:absolute;
+  inset:-1px;
+  z-index:-1;
+  border-radius:inherit;
+  pointer-events:none;
+  opacity:var(--panel-alpha,86%);
+  border:1px solid color-mix(in srgb,var(--ink) 16%,transparent);
+  background:var(--paper);
+  box-shadow:0 3px 12px #0615231f,inset 0 1px #ffffff26;
+}
+main:not(:has(#hub:not([hidden]))) > nav + #groups {margin-top:30px}
+#hero.sizedBanner {display:grid;align-content:center;grid-template-columns:minmax(0,1fr)}
+.coverPhoto[src$="/ca-quebec.webp"],.prefPreview img[src$="/ca-quebec.webp"] {object-position:50% 8%}
+.coverPhoto:is([src$="/ca-toronto.webp"],[src$="/ca-ottawa.webp"],[src$="/ca-atlantic.webp"],
+  [src$="/ca-nunavut.webp"],[src$="/ca-badlands.webp"],[src$="/ca-tofino.webp"]) {object-position:50% 15%}
+#fields .heightControl {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.heightControl input {flex:1;min-width:90px;max-width:100%;accent-color:var(--green)}
+.heightControl output {font-variant-numeric:tabular-nums}
+#fields .heightControl button {margin:0;padding:6px 10px;min-height:32px;width:auto}
+.heightControl .heightView {width:min(220px,100%);border-radius:8px;background:center / cover}
+@media(max-width:690px){
+  main:not(:has(#hub:not([hidden]))) {--hero-inset:12px;--rail-gap:12px}
+  .heightControl .heightView {display:none}
+  .coverPhoto[src*="/ca-"] {object-position:72% center}
 }
 #favorites {
   padding: 10px;
@@ -367,6 +407,8 @@ main:not(:has(#hub:not([hidden]))) > nav {
   color:color-mix(in srgb,var(--tab-color) 76%,var(--ink));
   --ribbon:color-mix(in srgb,var(--tab-color) 16%,var(--paper));
 }
+.profileIcon {display:inline-flex;vertical-align:middle;margin-inline-end:.4em;line-height:1}
+.profileIcon svg {width:1.2em;height:1.2em}
 .profiles [role="tab"]::before {
   content:"";
   position:absolute;
@@ -543,6 +585,34 @@ body:has(#groupActions) main {padding-bottom:96px}
   box-shadow:0 6px 32px #142c2530;
 }
 #groupActions b {padding:0 14px;font-size:14px}
+.batchOptions {
+  display:flex;align-items:center;gap:2px;
+  border-inline:1px solid var(--line);padding-inline:6px;
+}
+.batchOptions label {
+  display:flex;align-items:center;gap:7px;padding:9px 8px;
+  font-size:13px;font-weight:500;cursor:pointer;border-radius:9px;
+}
+.batchOptions label:hover,.batchOptions label:focus-within {background:var(--wash)}
+.batchOptions input {margin:0;flex:none;width:15px;height:15px;accent-color:var(--green);cursor:pointer}
+@media(max-width:1300px) {
+  body:has(.batchOptions) main {padding-bottom:175px}
+  #groupActions {flex-wrap:wrap;justify-content:center;max-height:70vh;overflow:auto}
+  .batchOptions {
+    order:1;flex:1 0 100%;flex-wrap:wrap;justify-content:center;
+    border-inline:0;border-top:1px solid var(--line);padding:4px 0 0;
+  }
+}
+@media(max-width:960px) {
+  .batchOptions:has(label:nth-child(4)) {
+    display:grid;grid-template-columns:repeat(2,minmax(0,max-content));
+  }
+}
+@media(max-width:760px) {
+  .batchOptions,.batchOptions:has(label:nth-child(4)) {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .batchOptions label {padding:6px;overflow-wrap:anywhere}
+  body:has(.batchOptions) main {padding-bottom:215px}
+}
 #groupActions button {color:var(--green);white-space:nowrap}
 #groupActions button:hover {background:var(--wash)}
 #groupActions .danger {color:#bc413b}
@@ -611,6 +681,16 @@ article {
   padding: 9px 0 15px;
   border-bottom: 1px solid var(--line);
 }
+.groupPreview {height:72px;margin-top:6px;background:center / cover;border-radius:10px}
+.top.sceneHeader {
+  margin:-9px -13px 5px;
+  padding:18px 20px 15px;
+  border-radius:18px 18px 0 0;
+  background:linear-gradient(90deg,var(--paper),color-mix(in srgb,var(--paper) 88%,transparent) 32%,color-mix(in srgb,var(--paper) 28%,transparent) 76%), var(--landscape) center / cover;
+}
+.resultProfile + .sceneHeader {margin-top:0;border-radius:10px}
+.sceneHeader :is(h3,button,small) {background:color-mix(in srgb,var(--paper) 92%,transparent);border-radius:8px}
+.sceneHeader h3 {padding:3px 5px;margin-inline:-5px}
 .top > span, .badge {
   display: grid;
   place-items: center;
@@ -647,9 +727,22 @@ small, .statusPill {
   padding: 2px 7px;
   border-radius: 12px;
 }
+.vaultOpen {width:100%;color:var(--green);margin-top:5px;background:var(--bg)}
+.vaultOptions small {display:block;padding:10px;line-height:1.45}
+.top .groupAdd + .vaultLock,.top .vaultLock + .editGroup {margin-left:-10px}
 .top button {
   margin-left: auto;
+  flex: none;
 }
+.top .groupAdd + .editGroup {margin-left:-10px}
+.top .groupAdd {color:var(--green)}
+@media (hover:hover) and (pointer:fine) and (not (any-pointer:coarse)) {
+  .top:not(:hover):not(:focus-within) :is(.groupAdd,.editGroup) {
+    opacity:0;
+    pointer-events:none;
+  }
+}
+.top .groupAdd:is(:hover,:focus-visible) {opacity:1;background:var(--wash)}
 #rowsHint {
   display: block;
   margin-top: 5px;
@@ -1240,6 +1333,9 @@ summary {
   border-radius:inherit; overflow:hidden;
 }
 dialog:not(.preferences):has(.coverGallery) { width:min(860px, 94vw); max-height:90vh; }
+.coverCollections {display:flex;gap:4px;padding:4px;background:var(--bg);border-radius:13px}
+#fields .coverCollections button {flex:1;border:0;margin:0}
+#fields .coverCollections [aria-pressed=true] {background:var(--paper);color:var(--green);box-shadow:0 1px 5px #0002}
 .coverGallery {
   display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px;
 }
@@ -1267,7 +1363,7 @@ dialog:not(.preferences):has(.coverGallery) { width:min(860px, 94vw); max-height
   position: sticky;
   top: -1px;
   z-index: 3;
-  margin-top: calc(-11px - var(--search-height) - var(--hero-bottom));
+  margin-top: calc(-11px - var(--search-height) - var(--hero-bottom) - var(--rail));
   padding: 11px var(--hero-inset) 10px;
 }
 .searchDock.pinned {
@@ -1348,7 +1444,7 @@ dialog:not(.preferences):has(.coverGallery) { width:min(860px, 94vw); max-height
 main:has(#musicRemote) .searchDock:not(.pinned) {pointer-events:none}
 main:has(#musicRemote) .searchDock .search {pointer-events:auto}
 #musicRemote {
-  position:absolute;right:6%;bottom:32px;width:305px;max-width:100%;
+  position:absolute;right:6%;bottom:calc(32px + var(--rail));width:305px;max-width:100%;
   border-radius:18px;padding:10px 15px 13px;
   color:var(--ink);border:1px solid rgb(255 255 255 / calc(.4 * var(--music-alpha)));
   background:color-mix(in srgb,var(--paper) calc(100% * var(--music-alpha)),transparent);
@@ -1692,7 +1788,11 @@ body.night.profileTone {
   appearance:none;width:100%;height:22px;border:none;background:transparent;cursor:pointer;
   padding:0;margin:3px 0 0;display:block;
 }
-#groupTransparency {--track:linear-gradient(90deg,var(--green),var(--line))}
+@media(min-width:591px) {
+  .profileColors>label:has(input[type=range]) {grid-column:span 2}
+}
+#panelBlur {--track:linear-gradient(90deg,var(--line),var(--green))}
+#groupTransparency,#panelTransparency {--track:linear-gradient(90deg,var(--green),var(--line))}
 #profileHue {--track:linear-gradient(90deg,#ee829f,#df9b50,#99b85f,#42b092,#51a1d7,#a68ce3,#ee829f)}
 #profileSaturation,#backgroundSaturation {--track:linear-gradient(90deg,#9a9a9a,hsl(calc(168 + var(--tone)) 100% 45%))}
 @supports (color:oklch(from red l c h)) {
@@ -1715,6 +1815,8 @@ body.night.profileTone {
 @property --green {syntax:"<color>";inherits:true;initial-value:#176353}
 @property --wash {syntax:"<color>";inherits:true;initial-value:#e3efe8}
 @property --line {syntax:"<color>";inherits:true;initial-value:#e1e6df}
+@property --panel-blur {syntax:"<length>";inherits:true;initial-value:14px}
+@property --panel-alpha {syntax:"<percentage>";inherits:true;initial-value:86%}
 @property --group-alpha {syntax:"<percentage>";inherits:true;initial-value:100%}
 @property --page-bg {syntax:"<color>";inherits:true;initial-value:#f7f8f5}
 @property --bg {syntax:"<color>";inherits:true;initial-value:#f7f8f5}
@@ -1724,7 +1826,7 @@ body.night.profileTone {
 @media(prefers-reduced-motion:no-preference){
   body.profileFade {
     transition: --green 540ms ease-in-out, --wash 540ms ease-in-out,
-      --group-alpha 540ms ease-in-out, --page-bg 540ms ease-in-out, --line 540ms ease-in-out, --bg 540ms ease-in-out, --paper 540ms ease-in-out,
+      --panel-blur 540ms ease-in-out, --panel-alpha 540ms ease-in-out, --group-alpha 540ms ease-in-out, --page-bg 540ms ease-in-out, --line 540ms ease-in-out, --bg 540ms ease-in-out, --paper 540ms ease-in-out,
       --ink 540ms ease-in-out, --muted 540ms ease-in-out;
   }
   body.profileFade.samePhoto #scene {transition:filter 540ms ease-in-out}

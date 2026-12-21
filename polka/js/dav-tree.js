@@ -54,6 +54,8 @@ const davTree = (() => {
       if (data.hue === 0) delete data.hue;
       if (data.saturation === 100) delete data.saturation;
       if (data.groupTransparency === 0) delete data.groupTransparency;
+      if (data.panelTransparency === 14) delete data.panelTransparency;
+      if (data.panelBlur === 14) delete data.panelBlur;
       // A missing background saturation inherits the profile's saturation.
       if (data.backgroundSaturation === (data.saturation ?? 100)) delete data.backgroundSaturation;
     } else if (data.demo === false) delete data.demo;
@@ -114,7 +116,9 @@ const davTree = (() => {
   }
   function compactState(state) {
     if (state.version !== 2) return state;
-    const data = {...state,profiles:compactProfiles(state.profiles)};
+    // version identifies the schema. polkaVersion identifies the defaults
+    // used to omit fields. Restamp on save, never on initial load.
+    const data = {...state,polkaVersion,profiles:compactProfiles(state.profiles)};
     if (data.ctrlOpen === false) delete data.ctrlOpen;
     if (data.language === "en") delete data.language;
     if (data.engine === "google") delete data.engine;
@@ -159,6 +163,10 @@ const davTree = (() => {
         }
         continue;
       }
+      // An encrypted group is atomic. Never silently drop a concurrent edit.
+      if (left.depth === 1 && (left.data.vault || right.data.vault || before?.data.vault) &&
+          !same(left.data.vault,right.data.vault) && !same(left.data.vault,before?.data.vault) &&
+          !same(right.data.vault,before?.data.vault)) throw Error("Encrypted group conflict");
       if (left.depth !== right.depth) throw Error("Invalid WebDAV hierarchy");
       let conflict = false;
       function pick(old,a,c) {

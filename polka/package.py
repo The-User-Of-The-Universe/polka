@@ -12,8 +12,8 @@ if b'id="snapshot" type="application/json">{"id":"clean-1"}</script>' not in pag
     raise ValueError("Build the empty start page first")
 gallery = (source / 'polka-covers.html').read_text(encoding='utf-8')
 covers = sorted(set(re.findall(r'src="covers/([a-z0-9-]+\.webp)"', gallery)))
-if len(covers) != 20:
-    raise ValueError("Expected 20 gallery covers")
+if len(covers) != 40 or sum(name.startswith("ca-") for name in covers) != 20:
+    raise ValueError("Expected 20 Swiss and 20 Canadian covers")
 # MV3 extension pages load only packaged scripts. Keep the standalone HTML intact.
 # The standalone document retains all languages. Split only the extension.
 def split_resources(app):

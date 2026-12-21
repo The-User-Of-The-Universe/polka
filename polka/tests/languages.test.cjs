@@ -66,12 +66,13 @@ async function run(engine) {
       assert(await p.evaluate(() => document.body.scrollWidth <= innerWidth));
       for (
         const [selector, label] of [
-          [".top button", "editGroup"],
+          [".top .editGroup", "editGroup"],
           [".edit", "editLink"],
           ["#changeCover", "coverProfile"],
           [".editProfile", "editProfile"],
         ]
       ) {
+        if (selector === ".top .editGroup") await p.hover(".top");
         if (selector === ".editProfile") await p.hover("#activeName");
         await p.click(selector);
         assert.equal(await p.textContent("h2"), messages[label][i]);

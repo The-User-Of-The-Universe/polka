@@ -122,7 +122,7 @@ const webDav = (() => {
         const token = crypto.randomUUID();
         c.pending = {token,local};
         const packed = davTree.forServer(profiles,remote);
-        const body = JSON.stringify({polkaDav:1,collection:doc.collection,profiles:packed,writes:[...doc.writes.slice(-63),token]});
+        const body = JSON.stringify({polkaDav:1,polkaVersion,collection:doc.collection,profiles:packed,writes:[...doc.writes.slice(-63),token]});
         await store(c);
         if (!available() || before !== raw) return changed();
         const put = await request(c,create ? {"If-None-Match":"*"} : {"If-Match":etag},body);

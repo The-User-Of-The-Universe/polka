@@ -212,7 +212,7 @@ function chooseFolder(items, origin = "") {
     folder.end = folders.length;
   }
   visit(items, origin || tr("bookmarks"), "");
-  const groups = current().groups.filter((g) => !g.plugin);
+  const groups = current().groups.filter((g) => !g.plugin && !g.vault);
   const existing = new Set();
   for (const profile of state.profiles) {
     for (const group of profile.groups) {
@@ -409,7 +409,7 @@ function bookmarkPlan(root, profiles, mode) {
   for (const profile of profiles) {
     const groupFolder = childFolders(profileFolder(displayName(profile)));
     for (const group of profile.groups) {
-      if (group.plugin) continue;
+      if (group.plugin || group.vault) continue;
       const parent = groupFolder(displayName(group));
       const byUrl = new Map();
       for (const node of parent.children) {

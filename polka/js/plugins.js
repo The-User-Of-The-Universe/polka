@@ -117,6 +117,7 @@ const plugins = (() => {
         const item = g || { links: [] };
         Object.assign(item, {
           plugin: spec,
+          scene: selectedScene(),
           name: spec.name,
           type: spec.view === "quotes"
             ? "wallet"
@@ -139,6 +140,7 @@ const plugins = (() => {
           })
         : null,
     );
+    const selectedScene = scenePicker(g?.scene);
     const kind = $("#pluginKind"),
       mode = $("#pluginMode"),
       src = $("#pluginSource"),

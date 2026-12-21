@@ -46,6 +46,16 @@ async function run(engine) {
     await click(3,"Shift");
     assert.equal(await p.locator(".linkSelected").count(),3);
     assert.equal(await p.evaluate(()=>usage("https://example.org/B")),0);
+    assert.equal(await p.locator(".batchOptions input").count(),3);
+    for (const key of ["fav","hideUrl","newWindow"]) {
+      await p.check('.batchOptions input[name="'+key+'"]');
+    }
+    assert.equal(await p.locator('.linkSelected a[target="_blank"]').count(),3);
+    assert.equal(await p.locator('.linkSelected em').count(),0);
+    assert.equal(await p.locator('.row button.on').count(),3);
+    assert.equal(await p.locator('.row em').count(),2);
+    await p.uncheck('.batchOptions input[name="fav"]');
+    assert.equal(await p.locator('.row button.on').count(),0);
     await p.keyboard.press("Escape");
     await click(2,"Control");
     await click(0,"Control");
@@ -79,7 +89,8 @@ async function run(engine) {
     await submit();
     assert.deepEqual(await names(),[["","CE"],[""],[""]]);
     await p.fill("#query","example.org");
-    await p.click(".top button");
+    await p.hover(".top");
+    await p.click(".top .editGroup");
     assert.equal(await p.inputValue("#destination"),"Work");
     await p.click("#actions .danger");
     await submit();

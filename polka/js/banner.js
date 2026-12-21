@@ -1,5 +1,45 @@
+// JSON is user supplied. Keep only display settings, never permissions or credentials.
+function bannerSettings(value) {
+  const result = {};
+  if (!value || typeof value !== "object") return result;
+  if (Number.isInteger(value.musicTransparency) && value.musicTransparency >= 0 &&
+      value.musicTransparency <= 100 && value.musicTransparency !== 12) {
+    result.musicTransparency = value.musicTransparency;
+  }
+  for (const field of ["clock", "hideGreeting"]) {
+    if (value[field] === true) result[field] = true;
+  }
+  for (const field of ["clockSize", "dateSize"]) {
+    const n = value[field];
+    if (Number.isInteger(n) && n >= 80 && n <= 300 && n !== 100) result[field] = n;
+  }
+  for (const [field, limit] of [["name", 40], ["text", 60]]) {
+    if (typeof value[field] === "string" && value[field].trim()) {
+      result[field] = value[field].trim().slice(0, limit);
+    }
+  }
+  if (Number.isFinite(value.lat) && Math.abs(value.lat) <= 90 &&
+      Number.isFinite(value.lon) && Math.abs(value.lon) <= 180) {
+    Object.assign(result, {city:"custom", lat:value.lat, lon:value.lon});
+  } else if (typeof value.city === "string" && value.city !== "custom") {
+    result.city = value.city.slice(0, 80);
+  }
+  if (value.enabled === true && result.city) result.enabled = true;
+  return result;
+}
+
 const banner = (() => {
-  const storageKey = key + ".banner";
+  // Migrate the pre-JSON preferences only when the local collection lacks them.
+  if (!state.banner) {
+    try {
+      state.banner = bannerSettings({
+        ...JSON.parse(localStorage.getItem(key + ".banner")),
+        musicTransparency: Number(localStorage.getItem(key + ".musicHost.transparency") ?? 12),
+      });
+    } catch {
+      state.banner = {};
+    }
+  }
   // Keep previously saved city IDs valid. New selections store coordinates.
   const legacyCities = new Map(Object.entries({
     Basel: [47.56, 7.59],
@@ -45,13 +85,6 @@ const banner = (() => {
   function scale(n) {
     return Number.isInteger(n) && n >= 80 && n <= 300 ? n : 100;
   }
-  function read() {
-    try {
-      return JSON.parse(localStorage.getItem(storageKey)) || {};
-    } catch {
-      return {};
-    }
-  }
   function position(p) {
     if (!p.enabled) return;
     if (p.city !== "custom") return legacyCities.get(p.city);
@@ -83,15 +116,10 @@ const banner = (() => {
     const t = Math.min(1, Math.max(0, (elevation + 6) / 18));
     return 1 - t * t * (3 - 2 * t);
   }
-  let prefs = read(), timer;
+  let prefs = state.banner, timer;
   function solarMix() {
-    const point = position(prefs);
+    const point = position(state.banner || {});
     return point ? darkness(new Date(), point) : null;
-  }
-  function disable() {
-    const next = { ...prefs, enabled: false };
-    localStorage.setItem(storageKey, JSON.stringify(next));
-    prefs = next;
   }
   function greetingText(key) {
     const custom = typeof prefs.text === "string" && prefs.text.trim();
@@ -112,6 +140,7 @@ const banner = (() => {
     return base + ", " + name + "!";
   }
   function refresh() {
+    prefs = state.banner || {};
     const now = new Date(), h = now.getHours();
     const greeting = h < 5 || h >= 23
       ? "nightHello"
@@ -142,12 +171,9 @@ const banner = (() => {
     clearTimeout(timer);
     timer = setTimeout(refresh, 60000 - Date.now() % 60000);
   }
-  window.addEventListener("storage", (e) => {
-    if (e.key === storageKey || e.key === null) {
-      prefs = read();
-      refresh();
-    }
-  });
+  function sync() {
+    if (prefs !== state.banner) refresh();
+  }
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) refresh();
   });
@@ -195,10 +221,12 @@ const banner = (() => {
       </div>
       <small>${tr("localBanner")}</small>`,
       () => {
-        const next = draft();
-        localStorage.setItem(storageKey, JSON.stringify(next));
-        prefs = next;
-        refresh();
+        const next = { ...draft(), musicTransparency:prefs.musicTransparency };
+        if (!saved && !edited && !next.enabled) {
+          delete next.lat;
+          delete next.lon;
+        }
+        savePreference({ ...state, banner: bannerSettings(next) });
         dialog.close();
       },
     );
@@ -324,6 +352,7 @@ const banner = (() => {
         countries.add(country);
         const item = button("", () => {
           search.value = "";
+          edited = true;
           lat.value = y;
           lon.value = x;
           preview();
@@ -395,5 +424,5 @@ const banner = (() => {
     if (enableSolar === true) range.focus();
     if (!$("#prefBack")) actions.prepend(button(tr("back"), settings));
   }
-  return { open, refresh, solarMix, disable };
+  return { open, refresh, solarMix, sync };
 })();

@@ -81,6 +81,23 @@ async function run(engine) {
       await p.locator(".coverGallery button[title='" + name + "']").click();
       await p.waitForSelector("#cover:visible");
     };
+    await p.click(".coverCollections button:last-child");
+    assert.equal(await p.locator(".coverGallery img").count(),20);
+    await p.waitForFunction(() => {
+      const images = [...document.querySelectorAll(".coverGallery img")];
+      return images.length === 20 && images.every(im => im.complete && im.naturalWidth);
+    });
+    await p.locator("#heroHeight").evaluate(el=>{
+      el.value = "400";
+      el.dispatchEvent(new Event("input"));
+      el.dispatchEvent(new Event("change"));
+    });
+    await choose("Moraine Lake");
+    await p.waitForSelector('#cover[src="covers/ca-banff.webp"]');
+    await p.reload();
+    await p.click("#changeCover");
+    assert.equal(await p.locator(".coverCollections [aria-pressed=true]").textContent(),"Canada");
+    await p.click(".coverCollections button:first-child");
     await choose("Office");
     await p.waitForFunction(() =>
       document.querySelector("#cover").getAttribute("src") ===
@@ -89,20 +106,39 @@ async function run(engine) {
     await p.click("#expand");
     await p.click("#newprofile");
     await p.fill("#name", "Trips");
+    await p.selectOption("#profileTheme", "covers/ca-niagara.webp");
     await p.click("#actions .primary");
+    await p.waitForSelector('#cover[src="covers/ca-niagara.webp"]');
+    await p.reload();
+    assert.deepEqual(await p.evaluate(()=>state.profiles.map(p=>p.cover)),["covers/office.webp","covers/ca-niagara.webp"]);
     await p.click("#changeCover");
+    assert.equal(await p.locator(".coverCollections [aria-pressed=true]").textContent(),"Canada");
+    await p.click(".coverCollections button:first-child");
     await choose("Travel");
     await p.waitForFunction(() =>
       document.querySelector("#cover").getAttribute("src") ===
         "covers/travel.webp"
     );
+    const bounds = () => p.evaluate(()=>{
+      const hero = document.querySelector("#hero").getBoundingClientRect();
+      const nav = document.querySelector("nav").getBoundingClientRect();
+      return [hero.height,nav.top,nav.bottom <= hero.bottom];
+    });
+    const initial = await bounds();
+    assert.equal(initial[0],400);
+    assert(initial[2]);
     await p.getByRole("tab", { name: "Main", exact: true }).click();
+    assert.deepEqual(await bounds(),initial);
     await p.waitForFunction(() =>
       document.querySelector("#cover").getAttribute("src") ===
         "covers/office.webp"
     );
     assert(await p.locator(".oldScene").count());
     await p.waitForSelector(".oldScene", { state: "detached" });
+    await p.click("#changeCover");
+    await p.click(".heightControl button");
+    assert.equal(await p.evaluate(()=>state.heroHeight),undefined);
+    await p.click("#close");
     await p.emulateMedia({ reducedMotion: "reduce" });
     await p.getByRole("tab", { name: "Trips", exact: true }).click();
     await p.waitForFunction(() =>

@@ -125,6 +125,8 @@ Use the extension to sync profiles, covers, groups and bookmarks without a Hub. 
 
 Offline edits stay local until the next successful sync. The visible page checks about once per minute and on focus or reconnect. After the first sync, deletes propagate unless the other browser edited the same object. Conflicting bookmark edits keep both copies. For conflicting profile or group fields the server wins. Download recovery copies from the last five saved states before disconnecting. Disconnect removes the connection and recovery history from this browser, leaving local bookmarks and the server file. Use a trusted server with versioning. [Privacy](PRIVACY.md)
 
+JSON backups and autosave include themes, profile colors, text sizes, the greeting and name, clock settings, player panel transparency and saved daylight coordinates. Keep the file private. Linked custom covers need the same file in covers/ on each device. Upload a picture through Polka to embed it instead.
+
 **Using Nextcloud or another synced folder**. Keep autosave on the primary device. Back up local bookmarks on the second device, wait for the file to sync and choose **Connect JSON as read-only**. Confirming replaces the local collection. Polka checks for updates on opening, on focus and every 30 seconds while visible. Switching profiles does not pause updates. Editing the collection locally pauses incoming changes. Save a separate copy before reconnecting.
 
 **Connect existing JSON** enables writes. Nextcloud can take time to deliver changes from other devices. There is no automatic merge. Use only one writer per shared file.
@@ -133,7 +135,11 @@ Offline edits stay local until the next successful sync. The visible page checks
 
 ## Covers
 
-Click the picture icon on the banner. Choose from **20 built-in covers**, apply one to all profiles or give each its own. Switching profiles fades between covers where supported. Polka respects reduced motion.
+Click the picture icon on the banner. Choose from **40 built-in covers, 20 each from Switzerland and Canada**, apply one to all profiles or give each its own. Switching profiles fades between covers where supported. Polka respects reduced motion.
+
+Choose a symbol, emoji and cover in the profile editor. Use the picture button on the banner to adjust its height for all profiles. Each group can have its own picture from either collection, independent of the profile cover.
+
+To protect a group, open its menu and set a separate password of at least 4 characters. The group title remains visible. Links lock on profile change, reload or five minutes of inactivity. Search and browser bookmark export skip protected links. JSON, standalone HTML and WebDAV retain the encrypted contents. Old copies may still contain readable links. Keep your password safe. Polka cannot recover it.
 
 | Method | What travels with the JSON |
 | --- | --- |

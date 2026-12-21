@@ -252,7 +252,8 @@ const { chromium } = require("playwright"),
     });
     await p.reload();
     const limitRows = async (n) => {
-      await p.locator(".top button").first().click();
+      await p.locator(".top").first().hover();
+      await p.locator(".top .editGroup").first().click();
       await p.fill("#visibleRows", n);
       await p.click("#actions .primary");
     };
@@ -336,7 +337,8 @@ const { chromium } = require("playwright"),
     await p.locator(".top").first().dragTo(p.locator("article").last());
     await p.reload();
     assert.deepEqual(await titles(), [initial[1], initial[2], initial[0]]);
-    await p.locator(".top button").last().click();
+    await p.locator(".top").last().hover();
+    await p.locator(".top .editGroup").last().click();
     assert.equal(await p.locator(".position").count(), 0);
     await p.click("#actions .primary");
     await p.locator(".top").last().dragTo(cards.nth(1), {targetPosition: {x:12, y:18}});
@@ -408,7 +410,8 @@ const { chromium } = require("playwright"),
     assert.deepEqual(await titles(), ["Проекты"]);
     assert.deepEqual(await urls(0), []);
     await tabs.first().click();
-    await p.locator(".top button").click();
+    await p.locator(".top").hover();
+    await p.locator(".top .editGroup").click();
     await p.selectOption("#destination", { label: "Рабочий" });
     await p.click("#actions .primary");
     assert.deepEqual(await titles(), ["Проекты", "Test"]);

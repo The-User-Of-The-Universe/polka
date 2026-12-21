@@ -42,7 +42,7 @@ async function openQuickSave() {
   function fillGroups() {
     group.replaceChildren();
     state.profiles[profile.selectedIndex].groups.forEach((g, i) => {
-      if (!g.plugin) group.add(new Option(displayName(g), i));
+      if (!g.plugin && !g.vault) group.add(new Option(displayName(g), i));
     });
     group.parentElement.hidden = !group.options.length;
     group.add(new Option("+ " + tr("newGroup"), ""));

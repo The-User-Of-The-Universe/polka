@@ -16,6 +16,7 @@ const jsonSync = (() => {
     blocked = false,
     status = "",
     level = "",
+    needsWrite = false,
     db;
   let running = Promise.resolve();
   function database() {
@@ -73,6 +74,7 @@ const jsonSync = (() => {
     show(status, level);
   }
   function saved() {
+    if (!record.readOnly && needsWrite) return show("JSON · " + tr("jsonWrite"), "error");
     if (record.readOnly) return show("JSON · " + tr("readOnlyStatus"));
     show(
       "JSON · " + tr("saved") + " " +
@@ -125,6 +127,7 @@ const jsonSync = (() => {
     if (!readOnly) return fingerprint(local);
     const data = JSON.parse(local);
     delete data.active;
+    delete data.polkaVersion;
     return fingerprint(JSON.stringify(data));
   }
   async function remember(handle, hash, local, readOnly = record?.readOnly === true) {
@@ -145,7 +148,10 @@ const jsonSync = (() => {
     assertLocal();
     const local = raw;
     if (!local) throw Error(tr("noData"));
-    const output = davTree.backup(JSON.parse(local));
+    const snapshot = JSON.parse(local);
+    // A newly connected file may be the first save after upgrading.
+    snapshot.banner ??= state.banner;
+    const output = davTree.backup(snapshot);
     show("JSON · " + tr("writing"), "pending");
     const stream = await handle.createWritable();
     try {
@@ -177,8 +183,10 @@ const jsonSync = (() => {
     record = stored;
     assertLocal();
     const { handle } = record;
-    if (await handle.queryPermission(access(record.readOnly)) !== "granted") {
-      show("JSON · " + tr("access"), "error");
+    const permission = await handle.queryPermission(access(record.readOnly));
+    needsWrite = !record.readOnly && permission !== "granted";
+    if (permission !== "granted" && (!needsWrite || await handle.queryPermission(access(true)) !== "granted")) {
+      show("JSON · " + tr(permission === "denied" ? "noAccess" : "access"), "error");
       return;
     }
     const file = await read(handle);
@@ -206,6 +214,8 @@ const jsonSync = (() => {
       await remember(handle, file.hash, raw);
     } else if (dirty && record.readOnly) {
       show("JSON · " + tr("localEditsOnly"), "error");
+    } else if (dirty && needsWrite) {
+      show("JSON · " + tr("jsonDirty"), "error");
     } else if (dirty) await write(handle, file.hash);
     else saved();
   }
@@ -226,6 +236,7 @@ const jsonSync = (() => {
     await binding(null);
     clearTimeout(timer);
     record = null;
+    needsWrite = false;
     show("");
     if (load) {
       const data = check(JSON.parse(file.text));
@@ -285,7 +296,8 @@ const jsonSync = (() => {
   }
   async function retry() {
     try {
-      if (await record.handle.requestPermission(access(record.readOnly)) !== "granted") {
+      const mode = access(record.readOnly);
+      if (await record.handle.requestPermission(mode) !== "granted") {
         throw Error(tr("noAccess"));
       }
       dialog.close();

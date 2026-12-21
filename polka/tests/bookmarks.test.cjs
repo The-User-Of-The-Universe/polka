@@ -216,12 +216,14 @@ async function test(engine) {
       a.addEventListener("click", (e) => e.preventDefault());
       a.click();
     });
-    await p.click(".top button");
+    await p.hover(".top");
+    await p.click(".top .editGroup");
     await p.check("#sortByUsage");
     await submit();
     await p.reload();
     assert.match(await p.textContent(".row b"), /^Two/);
-    await p.click(".top button");
+    await p.hover(".top");
+    await p.click(".top .editGroup");
     await p.uncheck("#sortByUsage");
     await submit();
     assert.match(await p.textContent(".row b"), /^One/);

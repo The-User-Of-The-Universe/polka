@@ -154,7 +154,12 @@ function check(data) {
     const size = data[key];
     if (!Number.isInteger(size) || size < 80 || size > 150) delete data[key];
   }
+  if (!Number.isInteger(data.heroHeight) || data.heroHeight < 300 || data.heroHeight > 480) delete data.heroHeight;
   for (const profile of data.profiles) checkProfile(profile);
+  // Missing in old backups means preserve this browser's greeting. An
+  // explicit empty object in new backups resets it to the defaults.
+  if (Object.hasOwn(data, "banner")) data.banner = bannerSettings(data.banner);
+  else if (state?.banner) data.banner = state.banner;
   checkCover(data.cover);
   return data;
 }
@@ -166,7 +171,9 @@ function checkCover(cover) {
   ) throw Error(tr("badCover"));
 }
 function checkProfile(data) {
-  for (const [key, low, high] of [["hue", -180, 180], ["saturation", 0, 200], ["backgroundSaturation", 0, 400], ["groupTransparency", 0, 100]]) {
+  if (!linkGlyphs.has(data.emoji)) delete data.emoji;
+  if (data.emoji || !Object.hasOwn(types,data.symbol)) delete data.symbol;
+  for (const [key, low, high] of [["hue", -180, 180], ["saturation", 0, 200], ["backgroundSaturation", 0, 400], ["groupTransparency", 0, 100], ["panelTransparency", 0, 100], ["panelBlur", 0, 40]]) {
     const n = data[key];
     if (!Number.isInteger(n) || n < low || n > high) delete data[key];
   }
@@ -177,6 +184,7 @@ function checkProfile(data) {
     !Array.isArray(data.groups)
   ) throw Error(tr("badProfile"));
   for (const g of data.groups) {
+    if (!artwork.has(g.scene)) delete g.scene;
     if (!linkGlyphs.has(g.emoji)) delete g.emoji;
     if (!Number.isSafeInteger(g.visibleRows) || g.visibleRows < 1) {
       delete g.visibleRows;
@@ -185,6 +193,14 @@ function checkProfile(data) {
       typeof g.name !== "string" || !Object.hasOwn(types, g.type) ||
       !Number.isInteger(g.color) || !palette[g.color] || !Array.isArray(g.links)
     ) throw Error(tr("badGroup"));
+    if (g.vault !== undefined) {
+      const box = g.vault;
+      if (g.links.length || g.plugin !== undefined || box?.v !== 1 ||
+          typeof box.salt !== "string" || !/^[A-Za-z0-9+/]{22}==$/.test(box.salt) ||
+          typeof box.iv !== "string" || !/^[A-Za-z0-9+/]{16}$/.test(box.iv) ||
+          typeof box.data !== "string" || box.data.length < 24 ||
+          !/^[A-Za-z0-9+/]+=*$/.test(box.data)) throw Error(tr("badGroup"));
+    }
     if (g.plugin !== undefined) {
       if (g.links.length) throw Error(tr("badGroup"));
       g.plugin = plugins.validate(g.plugin);
@@ -204,8 +220,9 @@ function checkProfile(data) {
   return data;
 }
 const current = () => state.profiles[state.active];
-let state = check(embedded.data ?? { version: 1, groups: demos }),
-  raw = null,
+let state;
+state = check(embedded.data ?? { version: 1, groups: demos });
+let raw = null,
   storageInvalid = false,
   onlyFav = false;
 try {
@@ -223,6 +240,9 @@ function saveLocal(next, restore = false) {
     throw Error(tr("otherTab"));
   }
   if (webDav.active()) davTree.identify(next.profiles);
+  for (const profile of next.profiles) {
+    if (profile.groups.some(g => g.vault && g.links.length)) throw Error(tr("badGroup"));
+  }
   const value = davTree.backup(next);
   localStorage.setItem(key, value);
   raw = value;
@@ -523,7 +543,7 @@ function applyTheme() {
 systemTheme.addEventListener("change", () => {
   if (themeMode() === "auto") applyTheme();
 });
-function applyProfileColor(hue = 0, saturation = 100, tintCover = false, backgroundSaturation = saturation, groupTransparency = 0) {
+function applyProfileColor(hue = 0, saturation = 100, tintCover = false, backgroundSaturation = saturation, groupTransparency = 0, panelTransparency = 14, panelBlur = 14) {
   const { style, classList } = document.body;
   const changed = Boolean(hue || saturation !== 100);
   const tint = tintCover && changed
@@ -532,6 +552,8 @@ function applyProfileColor(hue = 0, saturation = 100, tintCover = false, backgro
   classList.toggle("profileTone", changed);
   classList.toggle("pageTone", Boolean(hue || backgroundSaturation !== 100));
   for (const [property, value] of Object.entries({
+    "panel-blur": panelBlur + "px",
+    "panel-alpha": (100 - panelTransparency) + "%",
     "group-alpha": (100 - groupTransparency) + "%",
     tone: hue, chroma: saturation * 0.01, "page-chroma": backgroundSaturation / 100, "image-tone": tint,
   })) style.setProperty("--" + property, value);
@@ -552,7 +574,7 @@ function applyCurrentColors() {
     if (animate) finishFade = setTimeout(() => classes.remove("profileFade"), 560);
     lastProfile = profile;
   }
-  applyProfileColor(profile.hue, profile.saturation, profile.tintCover, profile.backgroundSaturation, profile.groupTransparency);
+  applyProfileColor(profile.hue, profile.saturation, profile.tintCover, profile.backgroundSaturation, profile.groupTransparency, profile.panelTransparency, profile.panelBlur);
 }
 function applyTextSizes(settings) {
   const target = $("main").style;
@@ -569,17 +591,21 @@ function titleMarkup(item) {
 }
 function render() {
   if (quickSave) return;
+  vault.sync();
   linkPreviews.hide();
   if (window.polkaLocale && !window.polkaLocale.ready(state.language)) {
     window.polkaLocale.load(state.language).then(render).catch(() => warn(tr("unread")));
     return;
   }
   setLanguage(state.language);
+  banner.sync();
+  musicRemote.applyTransparency();
   updates.notice();
   applyTextSizes(state);
   $("main").style.setProperty("--columns", state.columns || 3);
   applyTheme();
   applyCurrentColors();
+  applyHeroHeight(state.heroHeight);
   updateCover();
   $("#favorites").classList.toggle("selected", onlyFav);
   $("#favorites").setAttribute("aria-pressed", onlyFav);
@@ -601,7 +627,7 @@ function render() {
   const owners = q ? [current(), ...state.profiles.filter(p => p !== current())] : [current()];
   for (const owner of owners) for (const g of owner.groups) {
     // Never start network-backed widgets from other profiles while typing.
-    if (g.plugin && owner !== current()) continue;
+    if ((g.plugin || g.vault) && owner !== current()) continue;
     const links = g.links.filter((l) =>
       (!onlyFav || l.fav) &&
       [displayName(g), displayName(l), l.url, l.sourcePath || ""].some((v) =>
@@ -622,6 +648,10 @@ function render() {
       titleMarkup(g)
     }</h3><small>${links.length}</small></div>`;
     const top = card.firstChild;
+    if (artwork.has(g.scene)) {
+      top.classList.add("sceneHeader");
+      top.style.setProperty("--landscape",'url("' + new URL(thumbnail(g.scene),document.baseURI).href + '")');
+    }
     if (q && owners.length > 1) {
       const label = document.createElement("div");
       label.className = "resultProfile";
@@ -632,13 +662,25 @@ function render() {
     visibleGroups.set(g, card);
     selection.bind(g, card, top);
     tint(top.firstChild, g.color);
+    if (!g.plugin && (!g.vault || vault.open(g))) {
+      top.append(button(
+        tr("addLink") + " · " + displayName(g),
+        () => linkForm(g, null, owner),
+        "plus", "groupAdd",
+      ));
+    }
     top.append(
       button(
         tr("editGroup") + " " + displayName(g),
         () => g.plugin ? plugins.editor(g) : groupForm(g, null, owner),
-        "more",
+        "more", "editGroup",
       ),
     );
+    if (g.vault) {
+      vault.mount(g, card, top);
+      grid.append(card);
+      continue;
+    }
     if (g.plugin) {
       grid.append(card);
       plugins.mount(card, g);

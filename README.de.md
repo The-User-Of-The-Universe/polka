@@ -133,6 +133,8 @@ Die Erweiterung synchronisiert Profile, Titelbilder, Gruppen und Lesezeichen ohn
 
 Offline-Änderungen bleiben bis zum Abgleich lokal. Die sichtbare Seite prüft etwa jede Minute sowie bei Rückkehr und erneuter Verbindung. Bei gleichzeitiger Löschung und Bearbeitung bleibt die Änderung erhalten. Bei widersprüchlichen Lesezeichen bleiben beide Varianten, bei Profil- oder Gruppenfeldern gilt die Serverversion. Lade benötigte Sicherungen aus den letzten fünf gespeicherten Zuständen vor dem Trennen herunter. Beim Trennen werden die lokalen Verbindungsdaten und der Sicherungsverlauf gelöscht. Verwende einen vertrauenswürdigen Server mit Versionierung. [Datenschutz](PRIVACY.md)
 
+JSON-Sicherungen enthalten Design, Profilfarben, Schriftgrößen, Begrüßung, Namen, Uhr, Transparenz des Players und gespeicherte Koordinaten. Bewahre die Datei privat auf. Kopiere verknüpfte Bilder auf jedem Gerät nach covers/ oder lade sie in Polka hoch, um sie in JSON einzubetten.
+
 **Nextcloud und andere synchronisierte Ordner**. Lass die automatische Speicherung auf dem Hauptgerät aktiv. Sichere die lokalen Lesezeichen auf dem zweiten Gerät, warte auf die Synchronisierung und wähle **JSON schreibgeschützt verbinden**. Die Bestätigung ersetzt die lokale Sammlung. Polka prüft die Datei beim Öffnen, bei der Rückkehr zum Tab und alle 30 Sekunden, solange er sichtbar ist. Ein Profilwechsel unterbricht die Aktualisierung nicht. Lokale Änderungen pausieren den Abruf. Sichere sie separat, bevor du die Datei erneut verbindest.
 
 **Vorhandene JSON-Datei verbinden** erlaubt Schreibzugriff. Nextcloud überträgt Änderungen mitunter verzögert. Es gibt keine automatische Zusammenführung. Verwende für jede gemeinsame Datei nur einen Browser mit Schreibzugriff.
@@ -141,7 +143,11 @@ Offline-Änderungen bleiben bis zum Abgleich lokal. Die sichtbare Seite prüft e
 
 ## Titelbilder
 
-Klicke auf das Bildsymbol im Titelbild. Wähle eines von **20 Motiven** für alle Profile oder je ein eigenes Bild. Beim Profilwechsel blendet Polka zwischen den Bildern über, sofern der Browser dies unterstützt. Die Systemeinstellung für reduzierte Bewegung wird berücksichtigt.
+Klicke auf das Bildsymbol im Titelbild. Wähle eines von **40 Motiven, je 20 aus der Schweiz und Kanada** für alle Profile oder je ein eigenes Bild. Beim Profilwechsel blendet Polka zwischen den Bildern über, sofern der Browser dies unterstützt. Die Systemeinstellung für reduzierte Bewegung wird berücksichtigt.
+
+Im Profil kannst du ein Symbol, ein Emoji und ein Titelbild auswählen. Über das Bildsymbol im Banner stellst du die Höhe für alle Profile ein. Jede Gruppe kann unabhängig vom Titelbild des Profils ein eigenes Bild aus einer der beiden Sammlungen verwenden.
+
+Schütze eine Gruppe im Gruppenmenü mit einem eigenen Passwort von mindestens 4 Zeichen. Der Gruppenname bleibt sichtbar. Die Gruppe wird beim Profilwechsel, beim Neuladen oder nach fünf Minuten Inaktivität gesperrt. Suche und Export in Browser-Lesezeichen überspringen geschützte Links. In JSON, HTML und WebDAV bleiben sie verschlüsselt. Ältere Kopien können lesbare Links enthalten. Vergessene Passwörter lassen sich nicht wiederherstellen.
 
 | Quelle | Inhalt der JSON-Datei |
 | --- | --- |

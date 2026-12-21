@@ -18,6 +18,43 @@ function thumbnail(path) {
   const file = path.replace("covers/", "previews/");
   return location.protocol === "chrome-extension:" ? chrome.runtime.getURL(file) : file;
 }
+function scenePicker(value, profile = false) {
+  const label = document.createElement("label");
+  label.textContent = tr(profile ? "profileTheme" : "groupTheme");
+  const select = document.createElement("select");
+  select.id = profile ? "profileTheme" : "groupTheme";
+  select.add(new Option(tr(profile ? "common" : "noScene"), ""));
+  if (profile) {
+    select.add(new Option(tr("mountains"), "mountains"));
+    if (value && !artwork.has(value)) select.add(new Option(tr("customScene"), "custom"));
+  }
+  for (const region of ["collectionCH","collectionCA"]) {
+    const list = document.createElement("optgroup");
+    list.label = tr(region);
+    for (const [path,key] of artwork) {
+      if (path.startsWith("covers/ca-") === (region === "collectionCA")) {
+        list.append(new Option(tr(key),path));
+      }
+    }
+    select.append(list);
+  }
+  select.value = artwork.has(value) ? value : profile && value === null ? "mountains" :
+    profile && value ? "custom" : "";
+  const selected = () => select.value === "custom" ? value :
+    select.value === "mountains" ? null : select.value || undefined;
+  const preview = document.createElement("div");
+  preview.className = "groupPreview";
+  select.onchange = () => {
+    const path = profile && !select.value ? state.cover : selected();
+    const src = artwork.has(path) ? thumbnail(path) : path ? coverUrl(path) : "";
+    preview.hidden = !src;
+    preview.style.backgroundImage = src ? 'url("' + src + '")' : "";
+  };
+  select.onchange();
+  label.append(select,preview);
+  fields.append(label);
+  return selected;
+}
 function chooseCoverPath() {
   const profile = current();
   modal(tr("coverPath"), '<label>' + tr("coverHelp") +
@@ -110,10 +147,60 @@ function updateCover() {
   image.src = coverUrl(picture);
 }
 
+function applyHeroHeight(value) {
+  const hero = $("#hero");
+  hero.classList.toggle("sizedBanner", !!value);
+  hero.style.minHeight = value ? value + "px" : "";
+}
+function heightControl() {
+  const row = preferenceNode("div","","heightControl");
+  const label = preferenceNode("label",tr("heroHeight"));
+  label.htmlFor = "heroHeight";
+  const input = Object.assign(document.createElement("input"),{
+    type:"range",id:"heroHeight",min:300,max:480,step:4,
+  });
+  const meter = document.createElement("output");
+  const view = preferenceNode("div","","heightView");
+  const picture = activeCover();
+  if (picture) {
+    view.style.backgroundImage = 'url("' + (thumbnail(picture) || coverUrl(picture)) + '")';
+    view.style.backgroundPosition = getComputedStyle($("#cover")).objectPosition;
+  } else view.hidden = true;
+  function preview(value) {
+    applyHeroHeight(value);
+    const hero = $("#hero");
+    input.value = value || hero.offsetHeight;
+    meter.value = hero.offsetHeight + " px";
+    view.style.aspectRatio = hero.offsetWidth + "/" + hero.offsetHeight;
+  }
+  function save(value) {
+    const next = {...state};
+    if (value) next.heroHeight = value;
+    else delete next.heroHeight;
+    try { savePreference(next); }
+    catch (error) { $("#error").textContent = error.message; }
+    preview(state.heroHeight);
+  }
+  input.oninput = () => preview(input.valueAsNumber);
+  input.onchange = () => save(input.valueAsNumber);
+  row.append(label,input,meter,button(tr("auto"),()=>save()),view);
+  preview(state.heroHeight);
+  return row;
+}
 function coverGallery() {
   const gallery = document.createElement("div");
   gallery.className = "coverGallery";
-  for (const [src, key] of artwork) {
+  const tabs = document.createElement("div");
+  tabs.className = "coverCollections";
+  const canadian = path => path?.startsWith("covers/ca-");
+  function show(canada) {
+    for (const tab of tabs.children) tab.setAttribute("aria-pressed", tab === tabs.children[Number(canada)]);
+    gallery.replaceChildren();
+    for (const [src, key] of artwork) {
+      if (canadian(src) === canada) addTile(src, key);
+    }
+  }
+  function addTile(src, key) {
     const tile = button(tr(key), () => {
       current().cover = src;
       commit();
@@ -125,11 +212,14 @@ function coverGallery() {
     preview.decoding = "sync";
     preview.onerror = () => {
       tile.remove();
-      if (!gallery.childElementCount) gallery.remove();
+
     };
     preview.src = thumbnail(src);
     tile.prepend(preview);
     gallery.append(tile);
   }
-  fields.append(gallery);
+  tabs.append(button(tr("collectionCH"), () => show(false)),
+    button(tr("collectionCA"), () => show(true)));
+  fields.append(tabs, gallery);
+  show(!!canadian(activeCover()));
 }

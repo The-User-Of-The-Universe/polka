@@ -419,6 +419,25 @@ async function testMusic(context, p) {
   await remote.getByRole("button", { name: "Play", exact: true }).waitFor();
   await control("shuffle").click();
   await p.waitForSelector('#musicRemote [aria-pressed="true"]');
+  // The player must receive intermediate values before mouseup fires change.
+  const volume = control("volume");
+  await volume.hover();
+  const rect = await volume.boundingBox();
+  const slide = fraction => p.mouse.move(rect.x + rect.width * fraction, rect.y + rect.height / 2);
+  const matchVolume = async () => target.waitForFunction(
+    value => document.querySelector(".chrome-volume input").value === value,
+    await volume.inputValue(), {timeout:2000});
+  await slide(0.2);
+  await p.mouse.down();
+  await matchVolume();
+  assert(Number(await volume.inputValue()) < 40);
+  await slide(0.8);
+  await matchVolume();
+  assert(Number(await volume.inputValue()) > 60);
+  await slide(0.35);
+  const finalVolume = await volume.inputValue();
+  await p.mouse.up();
+  await target.waitForFunction(value => document.querySelector("input").value === value, finalVolume);
   await control("volume").fill("73");
   await target.waitForFunction(() =>
     document.querySelector("input").value === "73"

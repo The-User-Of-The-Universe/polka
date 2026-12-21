@@ -31,6 +31,15 @@ async function run(engine) {
     await click(0,"Control");
     await click(2,"Shift");
     assert.deepEqual(await selected(),["A","B","C"]);
+    const field = key => p.locator('.batchOptions input[name="'+key+'"]');
+    assert.equal(await field("fav").evaluate(box=>box.indeterminate),true);
+    await field("sortByUsage").check();
+    await field("newWindow").check();
+    await field("hideUrl").check();
+    assert.equal(await p.locator('.row a[target="_blank"]').count(),6);
+    assert.equal(await p.locator('.row em').count(),4);
+    assert.deepEqual(await p.evaluate(()=>JSON.parse(raw).profiles[0].groups.map(g=>!!g.sortByUsage)),[true,true,true,false,false]);
+    await field("sortByUsage").uncheck();
     await click(1,"Control");
     assert.deepEqual(await selected(),["A","C"]);
     await click(4,"Control","Shift");

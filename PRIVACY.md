@@ -6,7 +6,7 @@ Standalone Polka runs in the browser. The optional self-hosted Hub provides moni
 
 ## Optional WebDAV sync
 
-When you connect, the extension requests access to the HTTPS origin you enter. It sends your username and app password to that server using HTTP Basic authentication over HTTPS. The extension periodically reads and writes polka-sync.json in your chosen folder. This includes all profiles, covers, bookmark titles and URLs, group settings, imported paths, plugin definitions and sync identifiers. The server sees your IP address and request metadata. File contents are not end-to-end encrypted. Use a trusted server, a private folder and a separate revocable app password.
+When you connect, the extension requests access to the HTTPS origin you enter. It sends your username and app password to that server using HTTP Basic authentication over HTTPS. The extension periodically reads and writes polka-sync.json in your chosen folder. This includes all profiles, covers, bookmark titles and URLs, group settings, imported paths, plugin definitions and sync identifiers. The server sees your IP address and request metadata. Only the bookmarks inside password-protected groups are encrypted. Other data, including group names and settings, remains readable. Use a trusted server, a private folder and a separate revocable app password.
 
 The browser stores the server address, username, app password, merge state and up to five pre-merge recovery snapshots in local IndexedDB. The app password is stored without additional encryption and is excluded from Polka exports and the shared file. Disconnecting removes the connection and recovery history from this browser. It leaves local bookmarks and the server file intact. Revoke the password on your server and remove the file and any versions there separately if needed.
 
@@ -20,9 +20,11 @@ Plugins are optional. Their definitions, including local rows and public source 
 
 The page keeps profiles, bookmarks, preferences and cover images in localStorage. The clean distribution uses a different key from the demo build. A downloaded personal HTML copy includes a snapshot and a fresh identifier. Storage behavior for files opened with file:// depends on the browser and file location.
 
+Password-protected bookmark groups encrypt their link records in the browser with AES-256-GCM. Each group has a random salt and a key derived via PBKDF2-HMAC-SHA256 with 600,000 iterations. Each save uses a fresh random IV. The group name, theme and profile are visible. Polka keeps unlocked links in the current tab and locks them on profile change, reload or five minutes of inactivity. Losing the password makes the encrypted contents unrecoverable. Protection does not erase existing exports, browser history, cached icons, recovery snapshots or earlier server versions. Opening a link still contacts that site.
+
 Optional JSON autosave stores a file handle and fingerprints in IndexedDB. The file handle stays in the browser. The selected JSON contains the actual bookmark data. Permission can expire or be revoked. A sync client such as Nextcloud may copy that file to other devices.
 
-The custom greeting, clock preference and daylight settings, including the selected city or coordinates, use a separate localStorage key. They are excluded from HTML snapshots and JSON backups. The daylight calculation runs locally without location permissions or network requests. Disabling the daylight theme keeps the location for later use.
+Polka stores your greeting, name, clock settings, player panel transparency and saved daylight coordinates with the local collection. JSON backups and autosave include these settings in readable form. Keep the file private. Standalone HTML snapshots and the WebDAV profile file exclude the greeting, name and daylight coordinates. The daylight calculation runs locally without location permissions or network requests. Disabling the daylight theme keeps the location for later use.
 
 The toolbar action uses temporary activeTab access when you invoke it. The popup reads the current page title and URL and saves a copy to the selected group only after you click Save. The URL may include query parameters and fragments. Connected JSON backups include the new link. The save action does not inject code into the page or request access to all tabs.
 

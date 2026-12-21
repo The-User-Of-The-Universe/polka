@@ -189,7 +189,8 @@ async function run(engine) {
     }
     await p.setViewportSize({ width: 375, height: 812 });
     assert(await p.evaluate(() => document.body.scrollWidth <= innerWidth));
-    await p.locator(".top button").first().click();
+    await p.locator(".top").first().hover();
+    await p.locator(".top .editGroup").first().click();
     await p.fill(
       "#pluginJson",
       '{"version":1,"view":"list","mode":"browser","source":"http://example.org"}',

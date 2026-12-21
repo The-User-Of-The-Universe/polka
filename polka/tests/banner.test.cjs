@@ -209,7 +209,7 @@ async function run(engine) {
       try {
         download = (_, __, data) => html = data;
         await portable();
-        return [html, JSON.stringify(state)];
+        return [html, JSON.stringify(state.profiles)];
       } finally {
         download = old;
       }
@@ -270,13 +270,23 @@ async function run(engine) {
     assert.equal(await p.isChecked("#tintCover"), false);
     assert.equal(await p.inputValue("#profileSaturation"), "100");
     await p.click("#close");
-    await p.evaluate(() => localStorage.setItem(key + ".banner",
-      JSON.stringify({ enabled: true, city: "Lugano" })));
+    await p.evaluate(() => {
+      const legacy = JSON.parse(raw);
+      delete legacy.banner;
+      localStorage.setItem(key, JSON.stringify(legacy));
+      localStorage.setItem(key + ".banner", JSON.stringify({enabled:true, city:"Lugano"}));
+      localStorage.setItem(key + ".musicHost.transparency","48");
+    });
     await p.reload();
     await open();
     assert.equal(await p.inputValue("#lat"), "46");
     assert.equal(await p.inputValue("#lon"), "8.95");
     await save();
+    const migrated = await p.evaluate(()=>JSON.parse(raw).banner);
+    assert.equal(migrated.musicTransparency,48);
+    assert.equal(migrated.lat,46);
+    assert.equal(migrated.lon,8.95);
+    await p.evaluate(()=>localStorage.setItem(key + ".banner",JSON.stringify({city:"Bern",enabled:true})));
     await p.reload();
     await open();
     assert.equal(await p.inputValue("#lon"), "8.95");

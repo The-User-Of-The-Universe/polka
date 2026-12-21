@@ -264,10 +264,9 @@ const musicRemote = (() => {
     };
   }
 
-  const transparencyKey = pref + ".transparency";
-  function transparency() {
-    const n = Number(localStorage.getItem(transparencyKey) ?? 12);
-    return Number.isInteger(n) && n >= 0 && n <= 100 ? n : 12;
+  const transparency = () => state.banner?.musicTransparency ?? 12;
+  function applyTransparency() {
+    panel?.style.setProperty("--music-alpha", String(1 - transparency() / 100));
   }
   function setting(params) {
     const confirm = params instanceof URLSearchParams;
@@ -290,7 +289,10 @@ const musicRemote = (() => {
           }
         }
         granting = false;
-        localStorage.setItem(transparencyKey, slider.value);
+        if (slider.valueAsNumber !== transparency()) {
+          const next = bannerSettings({...state.banner, musicTransparency:slider.valueAsNumber});
+          savePreference({...state, banner:next});
+        }
         localStorage.setItem(pref, selected);
         if (select.isConnected && dialog.open) dialog.close();
         init();
@@ -374,7 +376,7 @@ const musicRemote = (() => {
       el.setAttribute("aria-label", el.title);
       if (cmd === "volume") {
         el.disabled = info?.volume == null;
-        if (!el.matches(":active") || el.disabled) {
+        if (pendingVolume === null && (!el.matches(":active") || el.disabled)) {
           el.value = Math.round(100 * (info?.volume || 0));
         }
       } else {
@@ -390,6 +392,22 @@ const musicRemote = (() => {
         if (cmd === "shuffle") el.setAttribute("aria-pressed", !!info?.mixed);
       }
     }
+  }
+
+  // Keep only the latest slider position while the player tab is responding.
+  let pendingVolume = null, volumeTimer;
+  function flushVolume() {
+    clearTimeout(volumeTimer);
+    volumeTimer = undefined;
+    if (pendingVolume === null || busy) return;
+    const amount = pendingVolume;
+    pendingVolume = null;
+    sync("volume", amount);
+  }
+  function cancelVolume() {
+    pendingVolume = null;
+    clearTimeout(volumeTimer);
+    volumeTimer = undefined;
   }
 
   async function sync(command = "", amount) {
@@ -441,7 +459,8 @@ const musicRemote = (() => {
       clearTimeout(timeout);
       if (id === generation) {
         busy = false;
-        timer = setTimeout(() => sync(), command ? 330 : 3000);
+        if (pendingVolume !== null && volumeTimer === undefined) flushVolume();
+        else timer = setTimeout(() => sync(), command ? 330 : 3000);
       }
     }
   }
@@ -457,6 +476,7 @@ const musicRemote = (() => {
   function init() {
     if (!enabled) return;
     generation++;
+    cancelVolume();
     clearTimeout(timer);
     busy = false;
     target = null;
@@ -473,7 +493,7 @@ const musicRemote = (() => {
     }
     panel = document.createElement("section");
     panel.id = "musicRemote";
-    panel.style.setProperty("--music-alpha", String(1 - transparency() / 100));
+    applyTransparency();
     panel.setAttribute("aria-label", tr("music"));
     const pick = button(services.get(host), setting);
     pick.innerHTML = services.get(host) + icon("down", 14);
@@ -493,9 +513,11 @@ const musicRemote = (() => {
     volume.min = "0";
     volume.max = "100";
     volume.dataset.command = "volume";
-    volume.onchange = () => {
-      sync("volume", Number(volume.value) / 100);
+    volume.oninput = () => {
+      pendingVolume = volume.valueAsNumber / 100;
+      if (volumeTimer === undefined) volumeTimer = setTimeout(flushVolume, 35);
     };
+    volume.onchange = flushVolume;
     const mute = button("", () => sync("mute"));
     mute.dataset.command = "mute";
     controls.append(mute);
@@ -507,13 +529,14 @@ const musicRemote = (() => {
   }
   if (enabled) {
     window.addEventListener("storage", (e) => {
-      if (e.key === pref || e.key === transparencyKey) init();
+      if (e.key === pref) init();
     });
     document.addEventListener("visibilitychange", () => {
       if (!document.hidden) sync();
       else {
         clearTimeout(timer);
         generation++;
+        cancelVolume();
         busy = false;
       }
     });
@@ -523,5 +546,5 @@ const musicRemote = (() => {
     });
     setTimeout(init, 0);
   }
-  return { enabled, setting };
+  return { enabled, setting, applyTransparency };
 })();

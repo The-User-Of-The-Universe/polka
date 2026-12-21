@@ -1,4 +1,64 @@
 {
+  "0.1.42": {
+    "features": [
+      [
+        "Для каждой группы можно задать пароль. Названия и адреса закладок шифруются и в JSON, и в WebDAV. Группа снова закрывается при смене профиля, перезагрузке или через 5 минут бездействия. Забытый пароль восстановить нельзя.",
+        "Protect each group with its own password. Bookmark titles and URLs stay encrypted in JSON and WebDAV. Groups lock on profile switch, reload or after 5 minutes of inactivity. Lost passwords cannot be recovered.",
+        "Schütze jede Gruppe mit einem eigenen Passwort. Titel und URLs bleiben in JSON und WebDAV verschlüsselt. Gruppen werden beim Profilwechsel, beim Neuladen oder nach 5 Minuten Inaktivität gesperrt. Vergessene Passwörter lassen sich nicht wiederherstellen.",
+        "Protégez chaque groupe par son propre mot de passe. Les titres et URL restent chiffrés dans le fichier JSON et sur WebDAV. Les groupes se verrouillent au changement de profil, au rechargement ou après 5 minutes d’inactivité. Tout mot de passe perdu est irrécupérable.",
+        "Proteggi ogni gruppo con una password diversa. Titoli e URL restano cifrati in JSON e su WebDAV. I gruppi si bloccano al cambio di profilo, quando ricarichi la pagina o dopo 5 minuti di inattività. Le password perse non sono recuperabili.",
+        "Protege cada grupo con su propia contraseña. Los títulos y las URL se mantienen cifrados en JSON y WebDAV. Los grupos se bloquean al cambiar de perfil, recargar la página o tras 5 minutos de inactividad. Las contraseñas perdidas no se pueden recuperar.",
+        "每个分组都可设置独立密码。书签标题和网址在 JSON 和 WebDAV 中均保持加密。切换配置文件、重新加载页面或闲置 5 分钟后，分组会自动锁定。忘记密码后无法找回。"
+      ],
+      [
+        "Выбирайте из 40 обложек Швейцарии и Канады для профилей и групп. Добавляйте значки профилям, меняйте высоту баннера, прозрачность и размытие панели профилей.",
+        "Choose from 40 Swiss and Canadian covers for profiles and groups. Add profile icons and adjust banner height, panel transparency and blur.",
+        "Wähle aus 40 Motiven aus der Schweiz und Kanada für Profile und Gruppen. Ergänze Profilsymbole und passe Bannerhöhe, Transparenz und Unschärfe der Profilleiste an.",
+        "Choisissez parmi 40 images de Suisse et du Canada pour vos profils et groupes. Ajoutez des icônes aux profils et réglez la hauteur de la bannière, la transparence et le flou de la barre des profils.",
+        "Scegli tra 40 copertine della Svizzera e del Canada per profili e gruppi. Aggiungi icone ai profili e regola l’altezza del banner, la trasparenza e la sfocatura della barra dei profili.",
+        "Elige entre 40 portadas de Suiza y Canadá para perfiles y grupos. Añade iconos a los perfiles y ajusta la altura del banner, la transparencia y el desenfoque de la barra de perfiles.",
+        "可为配置文件和分组选择 40 张瑞士和加拿大风景封面。可添加配置文件图标，调整横幅高度及配置文件栏的透明度和模糊程度。"
+      ],
+      [
+        "Меняйте избранное, открытие в новом окне и видимость адресов сразу у нескольких ссылок. Для выбранных групп доступна сортировка по частоте открытий. Кнопка + в заголовке добавляет ссылку в группу.",
+        "Set favorites, new-window behavior and URL visibility for multiple bookmarks at once. Sort selected groups by most opened and add bookmarks with + in the group header.",
+        "Ändere Favoriten, das Öffnen im neuen Fenster und die URL-Anzeige für mehrere Lesezeichen zugleich. Sortiere ausgewählte Gruppen nach Aufrufhäufigkeit und füge über + im Gruppenkopf Lesezeichen hinzu.",
+        "Modifiez les favoris, l’ouverture dans une nouvelle fenêtre et l’affichage des URL pour plusieurs liens à la fois. Triez les groupes sélectionnés par fréquence d’ouverture et ajoutez un favori avec le bouton + de l’en-tête.",
+        "Modifica in blocco i preferiti, l’apertura in una nuova finestra e la visibilità degli URL. Ordina i gruppi selezionati per frequenza di apertura e aggiungi link con + nell’intestazione.",
+        "Cambia los favoritos, la apertura en una ventana nueva y la visibilidad de las URL en bloque. Ordena los grupos seleccionados por frecuencia de apertura y añade enlaces con + en la cabecera.",
+        "批量设置收藏、新窗口打开和网址显示。可按打开频率对所选分组中的书签排序，点击分组标题旁的 + 即可添加书签。"
+      ],
+      [
+        "Кнопки + и … появляются при наведении на заголовок группы.",
+        "Hover over a group header to reveal + and … controls.",
+        "Bewege die Maus über den Gruppenkopf, um + und … einzublenden.",
+        "Survolez l’en-tête du groupe pour afficher les boutons + et …",
+        "Passa sul titolo del gruppo per visualizzare i pulsanti + e …",
+        "Pasa el cursor por la cabecera del grupo para mostrar los botones + y …",
+        "将鼠标悬停在分组标题上即可显示 + 和 … 按钮。"
+      ]
+    ],
+    "fixes": [
+      [
+        "JSON теперь сохраняет версию Полки и переносит оформление, приветствие, часы и координаты солнечной темы. Улучшена проверка доступа к файлу автосохранения.",
+        "JSON now records the Polka version and restores appearance, greeting, clock and daylight coordinates. Improved file access checks for autosave.",
+        "JSON speichert jetzt die Polka-Version und stellt Design, Begrüßung, Uhr und Tageslichtkoordinaten wieder her. Die Zugriffsprüfung beim automatischen Speichern wurde verbessert.",
+        "Le fichier JSON indique la version de Polka et restaure l’apparence, le message d’accueil, l’horloge et les coordonnées du thème solaire. La vérification de l’accès au fichier de sauvegarde automatique a été améliorée.",
+        "Il file JSON registra la versione di Polka e ripristina aspetto, saluto, orologio e coordinate del tema solare. Migliorata la verifica dell’accesso al file di salvataggio automatico.",
+        "El archivo JSON registra la versión de Polka y restaura la apariencia, el saludo, el reloj y las coordenadas del tema solar. Se ha mejorado la comprobación de acceso al archivo de guardado automático.",
+        "JSON 现在会记录 Polka 版本并恢复外观、问候语、时钟和日照主题坐标。改进了自动保存文件的访问权限检查。"
+      ],
+      [
+        "Громкость меняется сразу при движении ползунка.",
+        "Player volume changes as you drag the slider.",
+        "Die Lautstärke ändert sich direkt beim Verschieben des Reglers.",
+        "Le volume change dès que vous déplacez le curseur.",
+        "Il volume cambia mentre sposti il cursore.",
+        "El volumen cambia al mover el control deslizante.",
+        "拖动滑块时音量实时变化。"
+      ]
+    ]
+  },
   "0.1.41": {
     "features": [
       [

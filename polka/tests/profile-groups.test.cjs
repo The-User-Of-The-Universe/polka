@@ -33,7 +33,8 @@ async function test(engine){
  assert.equal(await p.locator('.badge').first().locator('img').count(),0);
  assert.equal(await p.locator('.row .statusPill').first().textContent(),'33');
  assert.equal(await p.evaluate(()=>current().groups[0].links[0].name),'RustDesk [33]');
- await p.locator('.top button').first().click();
+ await p.locator('.top').first().hover();
+ await p.locator('.top .editGroup').first().click();
  assert.equal(await p.locator('#glyphs button').count(),32);
  await p.fill('#name','Servers [.33]');
  await p.selectOption('#iconCategory','icTech');
@@ -42,7 +43,8 @@ async function test(engine){
  await p.reload();
  assert.equal(await p.locator('.top > .glyph').first().textContent(),'💻');
  assert.equal(await p.locator('h3 .statusPill').first().textContent(),'.33');
- await p.locator('.top button').first().click();
+ await p.locator('.top').first().hover();
+ await p.locator('.top .editGroup').first().click();
  await p.selectOption('#iconCategory','icLines');
  await p.click('#glyphs button[value="terminal"]');
  await submit();
@@ -58,10 +60,67 @@ async function test(engine){
  assert.equal(await p.locator('#actions button').count(),0);
  await p.fill('#backgroundSaturation','370');
  const colors=()=>p.evaluate(()=>{const s=getComputedStyle(document.querySelector('article'));return [s.backgroundColor,s.color,s.opacity]});
+ const panel=()=>p.evaluate(()=>[getComputedStyle(document.querySelector("nav"),"::before").opacity,
+   getComputedStyle(document.querySelector("#activeName")).opacity]);
+ assert.deepEqual(await panel(),["0.86","1"]);
+ const blur=()=>p.evaluate(()=>{
+   const nav=getComputedStyle(document.querySelector("nav"));
+   return nav.backdropFilter || nav.webkitBackdropFilter;
+ });
+ assert.equal(await blur(),"blur(14px)");
+ await p.fill("#panelBlur","0");
+ assert.equal(await blur(),"blur(0px)");
+ assert.deepEqual(await panel(),["0.86","1"]);
+ const original=await colors();
+ await p.fill("#panelTransparency","100");
+ assert.deepEqual(await panel(),["0","1"]);
+ await p.fill("#panelBlur","40");
+ assert.equal(await blur(),"blur(40px)");
+ assert.deepEqual(await panel(),["0","1"]);
+ assert.deepEqual(await colors(),original);
+ await p.fill("#panelTransparency","0");
+ assert.deepEqual(await panel(),["1","1"]);
+ assert.equal(await blur(),"blur(40px)");
+ await p.fill("#panelBlur","23");
+ await p.fill("#panelTransparency","65");
  const a=await colors();await p.fill('#groupTransparency','35');const z=await colors();
  assert.notEqual(a[0],z[0]);assert.deepEqual(a.slice(1),z.slice(1));
  await p.reload();await p.click('#settings');assert.equal(await p.inputValue('#groupTransparency'),'35');
- await p.click('#resetColors');assert.equal(await p.inputValue('#groupTransparency'),'0');
+ assert.equal(await p.inputValue("#panelTransparency"),"65");
+ assert.deepEqual(await panel(),["0.35","1"]);
+ assert.equal(await blur(),"blur(23px)");
+ await p.click('#resetColors');
+ assert.equal(await blur(),"blur(14px)");
+ assert(!await p.evaluate(()=>Object.hasOwn(JSON.parse(raw).profiles[state.active],"panelBlur")));
+ assert.equal(await p.inputValue("#panelTransparency"),"14");
+ assert(!await p.evaluate(()=>Object.hasOwn(JSON.parse(raw).profiles[state.active],"panelTransparency")));
+ assert.equal(await p.inputValue('#groupTransparency'),'0');
+ await p.reload();
+ const header=p.locator('article .top').nth(1);
+ const plus=header.locator('.groupAdd');
+ await p.mouse.move(1,1);
+ const before=await header.boundingBox();
+ if(await p.evaluate(()=>matchMedia('(hover:hover) and (pointer:fine) and (not (any-pointer:coarse))').matches))
+   for(const button of [plus,header.locator('.editGroup')])
+     assert.equal(await button.evaluate(el=>getComputedStyle(el).opacity),'0');
+ await header.hover();
+ assert(await header.locator('.editGroup').evaluate(el=>Number(getComputedStyle(el).opacity)>0 && getComputedStyle(el).pointerEvents!=='none'));
+ assert.deepEqual(await header.boundingBox(),before);
+ await plus.click();
+ assert.equal(await p.locator('#group').evaluate(el=>el.selectedIndex),1);
+ await p.fill('#name','Quick add');await p.fill('#url','https://quick.example');await submit();
+ assert.equal((await groups())[1].at(-1),'Quick add');
+ await p.evaluate(()=>{
+   const group=structuredClone(current().groups[1]);
+   group.name='Elsewhere';
+   commit({...state,profiles:[...state.profiles,{name:'Remote',groups:[group]}]});
+ });
+ await p.fill('#query','Elsewhere');
+ await p.locator('article .top').hover();
+ await p.click('.groupAdd');
+ await p.fill('#name','Another');await p.fill('#url','https://other.example');await submit();
+ assert.equal(await p.evaluate(()=>state.profiles.at(-1).groups[0].links.at(-1).name),'Another');
+ assert.equal((await groups())[1].at(-1),'Quick add');
  console.log(engine.name(),'folder groups, emoji and transparency PASS');
  }finally{await b.close()}
 }
