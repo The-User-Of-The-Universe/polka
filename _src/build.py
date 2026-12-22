@@ -29,7 +29,7 @@ for i,lang in enumerate(langs):
     for page,title in [('index',t[3]),('privacy',t[2]),('terms',t[28]),('changes',t[25])]:
         dest=out/route(lang,page)
         dest.parent.mkdir(exist_ok=True)
-        switch=''.join(f'<a href="{b}{route(k,page)}" hreflang="{k}" lang="{k}">{v}</a>' for k,v in langs.items())
+        switch=''.join(f'<a href="{b}{route(k,page)}" hreflang="{k}" lang="{k}">{langs[k]}</a>' for k in ("en","de","fr","it","es","ru","zh"))
         brand=f'<a class="brand" href="index.html"><img src="{b}polka.png" alt="" width="36" height="36">Polka</a>'
         html=f"""<!doctype html>
 <html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
