@@ -1,0 +1,93 @@
+{
+  "en": [
+    "Your data in Chrome",
+    "Polka keeps profiles, links, covers and settings in this browser. The toolbar button reads the current title and URL. Bookmark import and export use the folders you select. The publisher does not sell data or use it for ads or analytics. This site runs on GitHub Pages.",
+    "Files and apps",
+    "App links may contain IDs, phone numbers or paths. When you open one, the browser passes it to the registered app. On Windows, the optional Explorer helper receives the folder path you choose. Backups and sync can include these links and paths.",
+    "Backups and passwords",
+    "The Polka password encrypts your collection, linked writable JSON, managed daily copies and WebDAV data. A group password leaves its name visible. Tabs share temporary unlock information until locking or session end. Inactivity triggers automatic locking. Earlier exports, caches and cloud history remain outside this protection.",
+    "You choose the daily retention period. Your WebDAV or Nextcloud server receives login details and the sync file. Without a Polka password, the server can read unprotected records. Delete data in Polka or clear extension storage. Remove exports and server copies separately.",
+    "Online services",
+    "Providers see your IP address and request details. Web searches send the query to your search engine. Icons and previews can contact bookmarked sites. Music controls read the track and send commands to the player tab. Embedded sites and feeds load from their providers. With permission, dynamic clips can read selected content in a signed-in tab. Remove tiles to stop updates.",
+    "TradingView receives symbols for its widgets. Yahoo Finance receives requested symbols, currency pairs and time ranges. Tabs reuse cached quotes. Polka calculates portfolio values locally. Quantities, trades and cash balances can be backed up and synced but are not sent to quote providers.",
+    "Google Calendar sign-in is disabled in Chrome Web Store version 0.1.45. In builds that support it, disconnect the tile and save to stop requests. Tokens, calendar IDs and events are excluded from backups and sync."
+  ],
+  "ru": [
+    "Данные в Chrome",
+    "Полка хранит профили, ссылки, обложки и настройки в браузере. При нажатии кнопки на панели инструментов она читает название и адрес страницы. Для импорта и экспорта используются выбранные папки закладок. Разработчик не продаёт данные и не использует их для рекламы или аналитики. Сайт размещён на GitHub Pages.",
+    "Файлы и приложения",
+    "Ссылка может содержать идентификатор, телефон или путь к файлу. При открытии браузер передаёт её соответствующему приложению. В Windows отдельно установленный помощник получает путь к выбранной папке. Ссылки и пути могут попадать в копии и файлы синхронизации.",
+    "Копии и пароли",
+    "Общий пароль шифрует коллекцию, подключённый для записи JSON, ежедневные копии под управлением Полки и данные WebDAV. При защите отдельной группы её название остаётся видимым. До блокировки или конца сеанса вкладки используют общие временные данные разблокировки. При бездействии Полка блокируется автоматически. Защита не распространяется на прежние выгрузки, кеши и историю версий в облаке.",
+    "Срок хранения ежедневных копий выбираешь ты. Сервер WebDAV или Nextcloud получает данные для входа и файл синхронизации. Без общего пароля серверу доступны незашифрованные записи. Удалить данные можно в Полке или очистив хранилище расширения. Экспорты и копии на сервере удаляются отдельно.",
+    "Сетевые функции",
+    "Сервисы видят IP и параметры запросов. Запрос для поиска в интернете получает твой поисковик. Значки и предпросмотр могут загружаться с сайтов закладок. Полка читает название трека и передаёт команды во вкладку плеера. Встроенные страницы и ленты загружаются у поставщиков. С разрешения пользователя динамические фрагменты могут читать выбранный блок на странице с активным входом. Удали плитку, чтобы остановить обновления.",
+    "TradingView получает тикеры для виджетов. Yahoo Finance получает запрошенные тикеры, валютные пары и периоды. Вкладки используют общий кеш котировок. Стоимость портфеля рассчитывается в браузере. Количества, сделки и денежный остаток могут попадать в копии и синхронизацию. Полка не отправляет их поставщикам котировок.",
+    "В версии 0.1.45 из Chrome Web Store вход в Google Calendar отключён. В сборках с календарём отключи плитку и сохрани изменения, чтобы остановить запросы. Токены, идентификаторы календарей и события не попадают в копии и синхронизацию."
+  ],
+  "de": [
+    "Deine Daten in Chrome",
+    "Polka speichert Profile, Links, Titelbilder und Einstellungen im Browser. Ein Klick auf das Symbol in der Symbolleiste liest Titel und URL der Seite. Import und Export nutzen ausgewählte Lesezeichenordner. Der Anbieter verkauft keine Daten und nutzt sie weder für Werbung noch für Analysen. Diese Website liegt auf GitHub Pages.",
+    "Dateien und Apps",
+    "App-Links können Kennungen, Telefonnummern oder Pfade enthalten. Beim Öffnen übergibt der Browser den Link an die zugeordnete App. Unter Windows erhält der optionale Explorer-Helfer den gewählten Ordnerpfad. Links und Pfade können in Sicherungen und synchronisierten Dateien enthalten sein.",
+    "Sicherungen und Passwörter",
+    "Das Polka-Passwort verschlüsselt die Sammlung, die verknüpfte beschreibbare JSON-Datei, verwaltete Tageskopien und WebDAV-Daten. Bei einem Gruppenpasswort bleibt der Gruppenname sichtbar. Tabs teilen temporäre Entsperrdaten bis zur Sperre oder zum Sitzungsende. Bei Inaktivität sperrt sich Polka automatisch. Frühere Exporte, Zwischenspeicher und alte Cloud-Versionen bleiben ungeschützt.",
+    "Du bestimmst die Aufbewahrungsdauer der Tageskopien. Dein WebDAV- oder Nextcloud-Server erhält Anmeldedaten und die Synchronisierungsdatei. Ohne Polka-Passwort kann er ungeschützte Einträge lesen. Lösche Daten in Polka oder leere den Erweiterungsspeicher. Entferne Exporte und Serverkopien separat.",
+    "Online-Dienste",
+    "Anbieter sehen IP-Adresse und Anfragedetails. Websuchen gehen an deine Suchmaschine. Symbole und Vorschauen können gespeicherte Websites kontaktieren. Polka liest den Musiktitel und sendet Befehle an den Player-Tab. Eingebettete Seiten und Feeds laden beim Anbieter. Mit Erlaubnis können dynamische Ausschnitte ausgewählte Inhalte aus angemeldeten Tabs lesen. Entferne die Kachel, um Aktualisierungen zu stoppen.",
+    "TradingView erhält die Symbole seiner Widgets, Yahoo Finance die angefragten Symbole, Währungspaare und Zeiträume. Tabs teilen zwischengespeicherte Kurse. Polka berechnet das Portfolio lokal. Stückzahlen, Transaktionen und Guthaben können gesichert und synchronisiert werden. Polka übermittelt sie nicht an Kursanbieter.",
+    "Die Anmeldung bei Google Kalender ist in Version 0.1.45 im Chrome Web Store deaktiviert. In unterstützten Versionen trenne die Kachel und speichere, um Anfragen zu stoppen. Tokens, Kalender-IDs und Termine sind von Sicherung und Synchronisierung ausgeschlossen."
+  ],
+  "fr": [
+    "Vos données dans Chrome",
+    "Polka conserve les profils, liens, couvertures et réglages dans le navigateur. Un clic sur le bouton de la barre d’outils lit le titre et l’adresse de la page. L’import et l’export utilisent les dossiers de favoris choisis. L’éditeur ne vend pas vos données et ne les utilise ni pour la publicité ni pour les statistiques. Ce site est hébergé sur GitHub Pages.",
+    "Fichiers et applications",
+    "Les liens peuvent contenir des identifiants, numéros ou chemins. À l’ouverture, le navigateur transmet le lien à l’application associée. Sous Windows, le module Explorer facultatif reçoit le chemin du dossier choisi. Ces liens et chemins peuvent être sauvegardés et synchronisés.",
+    "Sauvegardes et mots de passe",
+    "Le mot de passe Polka chiffre la collection, le fichier JSON lié accessible en écriture, les copies quotidiennes gérées et les données WebDAV. Le nom d’un groupe protégé reste visible. Les onglets partagent les données temporaires de déverrouillage jusqu’au verrouillage ou à la fin de la session. Polka se verrouille après une période d’inactivité. Cette protection exclut les anciens exports, les caches et les versions antérieures dans le cloud.",
+    "Vous choisissez la durée de conservation des copies quotidiennes. Votre serveur WebDAV ou Nextcloud reçoit les identifiants et le fichier de synchronisation. Sans mot de passe Polka, il peut lire les entrées non protégées. Supprimez les données dans Polka ou videz le stockage de l’extension. Supprimez séparément les exports et les copies sur le serveur.",
+    "Services en ligne",
+    "Les services voient votre adresse IP et les détails des requêtes. Le moteur reçoit vos recherches web. Les icônes et aperçus peuvent solliciter les sites favoris. Polka lit le titre du morceau et envoie les commandes à l’onglet du lecteur. Les pages intégrées et les flux proviennent de leurs fournisseurs. Avec votre accord, les extraits dynamiques peuvent lire une zone dans un onglet connecté. Supprimez la tuile pour arrêter les mises à jour.",
+    "TradingView reçoit les symboles des widgets. Yahoo Finance reçoit les symboles, paires de devises et périodes demandés. Les onglets partagent les cours en cache. Polka calcule la valeur du portefeuille localement. Les quantités, transactions et liquidités peuvent être sauvegardées et synchronisées. Polka ne les transmet pas aux fournisseurs de cours.",
+    "La connexion à Google Agenda est désactivée dans la version 0.1.45 du Chrome Web Store. Dans les versions compatibles, déconnectez la tuile et enregistrez pour arrêter les requêtes. Les jetons, identifiants des agendas et événements sont exclus des sauvegardes et de la synchronisation."
+  ],
+  "it": [
+    "I tuoi dati in Chrome",
+    "Polka salva profili, link, copertine e impostazioni nel browser. Il pulsante della barra degli strumenti legge titolo e indirizzo della pagina quando lo premi. Importazione ed esportazione usano le cartelle di preferiti selezionate. Lo sviluppatore non vende i dati né li usa per pubblicità o analisi. Il sito è ospitato su GitHub Pages.",
+    "File e app",
+    "I link possono includere identificativi, numeri telefonici o percorsi. Quando apri un link, il browser lo passa all’app associata. Su Windows il componente facoltativo Explorer riceve il percorso della cartella scelta. Link e percorsi possono essere inclusi nei backup e nella sincronizzazione.",
+    "Backup e password",
+    "La password di Polka cifra la raccolta, il file JSON collegato in scrittura, le copie giornaliere gestite e i dati WebDAV. La password di un gruppo lascia visibile il nome. Le schede condividono dati temporanei di sblocco fino al blocco o alla fine della sessione. Il blocco è automatico dopo un periodo di inattività. La protezione esclude vecchie esportazioni, cache e cronologia del cloud.",
+    "Scegli tu quanto conservare le copie giornaliere. Il tuo server WebDAV o Nextcloud riceve le credenziali e il file di sincronizzazione. Senza la password di Polka può leggere i dati non protetti. Elimina i dati in Polka o svuota la memoria dell’estensione. Rimuovi separatamente esportazioni e copie sul server.",
+    "Servizi online",
+    "I servizi vedono l’indirizzo IP e i dettagli delle richieste. Il motore di ricerca riceve le ricerche web. Icone e anteprime possono contattare i siti preferiti. Polka legge il titolo del brano e invia comandi alla scheda del lettore. Pagine incorporate e feed provengono dai rispettivi fornitori. Con il tuo consenso i frammenti dinamici possono leggere aree selezionate nelle schede in cui hai effettuato l’accesso. Rimuovi il riquadro per interrompere gli aggiornamenti.",
+    "TradingView riceve i simboli dei widget. Yahoo Finance riceve simboli, coppie valutarie e periodi richiesti. Le schede condividono la cache delle quotazioni. Polka calcola il valore del portafoglio localmente. Quantità, operazioni e liquidità possono essere salvate nei backup e sincronizzate. Polka non le invia ai fornitori di quotazioni.",
+    "L’accesso a Google Calendar è disattivato nella versione 0.1.45 del Chrome Web Store. Nelle versioni compatibili scollega il riquadro e salva per fermare le richieste. Token, ID dei calendari ed eventi sono esclusi dai backup e dalla sincronizzazione."
+  ],
+  "es": [
+    "Tus datos en Chrome",
+    "Polka guarda perfiles, enlaces, portadas y ajustes en el navegador. Al pulsar el botón de la barra de herramientas, lee el título y la URL de la página. Para importar y exportar usa las carpetas de marcadores elegidas. El desarrollador no vende datos ni los utiliza para publicidad o análisis. Este sitio se aloja en GitHub Pages.",
+    "Archivos y aplicaciones",
+    "Los enlaces pueden incluir identificadores, teléfonos o rutas. Al abrirlos, el navegador los envía a la aplicación asociada. En Windows, el complemento opcional Explorer recibe la ruta de la carpeta elegida. Las copias y la sincronización pueden incluir estos enlaces y rutas.",
+    "Copias y contraseñas",
+    "La contraseña de Polka cifra la colección, el JSON vinculado con permiso de escritura, las copias diarias gestionadas y los datos WebDAV. El nombre de un grupo protegido sigue visible. Las pestañas comparten datos temporales de desbloqueo hasta el bloqueo o el fin de la sesión. Polka se bloquea automáticamente por inactividad. Quedan fuera las exportaciones anteriores, las cachés y el historial de la nube.",
+    "Tú decides cuánto tiempo guardar las copias diarias. Tu servidor WebDAV o Nextcloud recibe las credenciales y el archivo de sincronización. Sin la contraseña de Polka puede leer los registros sin proteger. Elimina los datos en Polka o borra el almacenamiento de la extensión. Elimina aparte las exportaciones y copias del servidor.",
+    "Servicios en línea",
+    "Los servicios ven tu IP y los detalles de las solicitudes. El buscador recibe las consultas web. Los iconos y vistas previas pueden contactar con los sitios guardados. Polka lee el título de la canción y envía órdenes a la pestaña del reproductor. Las páginas integradas y las fuentes se cargan desde sus proveedores. Con tu permiso, los fragmentos dinámicos pueden leer contenido seleccionado en una pestaña con sesión iniciada. Elimina el panel para detener las actualizaciones.",
+    "TradingView recibe los símbolos de sus widgets. Yahoo Finance recibe los símbolos, pares de divisas y periodos solicitados. Las pestañas comparten la caché de cotizaciones. Polka calcula localmente el valor de la cartera. Las cantidades, operaciones y saldo pueden incluirse en las copias y sincronizarse. Polka no los envía a los proveedores de cotizaciones.",
+    "El acceso a Google Calendar está desactivado en la versión 0.1.45 de Chrome Web Store. En versiones compatibles, desconecta el panel y guarda los cambios para detener las solicitudes. Las copias y la sincronización excluyen los tokens, identificadores de calendarios y eventos."
+  ],
+  "zh": [
+    "Chrome 中的数据",
+    "Polka 将配置、链接、封面和设置保存在浏览器中。点击工具栏按钮时，Polka 会读取当前网页的标题和网址。导入和导出使用你选择的书签文件夹。开发者不会出售数据，也不会将数据用于广告或分析。本站托管在 GitHub Pages 上。",
+    "文件和应用",
+    "应用链接可能含有标识符、电话号码或路径。打开链接时，浏览器会将其传给关联的应用。在 Windows 上，可选的 Explorer 助手会收到所选文件夹的路径。备份和同步文件可能包含这些链接和路径。",
+    "备份和密码",
+    "Polka 密码可加密书签集合、关联的可写 JSON 文件、由 Polka 管理的每日备份和 WebDAV 数据。单独为分组设置密码后，分组名称仍然可见。各标签页共享临时解锁信息，直到锁定或会话结束。闲置一段时间后，Polka 会自动锁定。此前的导出文件、缓存和云端历史版本不在保护范围内。",
+    "你可以设置每日备份的保留期限。你的 WebDAV 或 Nextcloud 服务器会接收登录凭据和同步文件。未设置 Polka 密码时，服务器可以读取未加密的记录。可在 Polka 中删除数据或清除扩展程序的存储空间。导出文件和服务器副本需要单独删除。",
+    "在线服务",
+    "服务提供商可以看到你的 IP 地址和请求详情。搜索引擎会收到网页搜索词。图标和预览可能会向书签网站发出请求。Polka 会读取歌曲名称，并向播放器标签页发送指令。嵌入的网页和订阅源从相应服务商加载。经你允许，动态网页片段可以读取已登录标签页中的选定内容。移除卡片可停止更新。",
+    "TradingView 会收到组件中的证券代码。Yahoo Finance 会收到请求的代码、货币对和时间范围。标签页共享行情缓存。Polka 在本地计算投资组合价值。持仓数量、交易和现金余额可能会备份和同步，但 Polka 不会将其发送给行情提供商。",
+    "Chrome 应用商店的 0.1.45 版已停用 Google 日历登录。在支持的版本中，断开日历卡片连接并保存即可停止请求。备份和同步不包含令牌、日历 ID 或日程。"
+  ]
+}
