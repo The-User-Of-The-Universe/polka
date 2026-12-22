@@ -1,5 +1,5 @@
 {
-  "0.1.43": {
+  "0.1.44": {
     "features": [
       ["Для случайной обложки выберите Швейцарию, Канаду или все темы. У общей обложки и каждого профиля свой выбор.", "Choose Switzerland, Canada or all themes for random covers. Shared and individual covers have independent settings.", "Wähle für zufällige Titelbilder die Schweiz, Kanada oder alle Themen. Gemeinsame und individuelle Titelbilder lassen sich getrennt einstellen.", "Choisissez la Suisse, le Canada ou tous les thèmes pour les images aléatoires, séparément pour la couverture commune et chaque profil.", "Scegli Svizzera, Canada o tutti i temi per le copertine casuali, separatamente per la copertina comune e ogni profilo.", "Elige Suiza, Canadá o todos los temas para las portadas aleatorias, por separado para la portada común y cada perfil.", "随机封面可选瑞士、加拿大或全部主题。共享封面和各配置可分别设置。"],
       ["Мастер объясняет каждое разрешение. Любой шаг можно пропустить.", "The guide explains each permission. You can skip any step.", "Der Assistent erklärt jede Berechtigung. Jeder Schritt lässt sich überspringen.", "L’assistant explique chaque autorisation. Vous pouvez passer chaque étape.", "La procedura guidata spiega ogni permesso. Puoi saltare qualsiasi passaggio.", "El asistente explica cada permiso. Puedes omitir cualquier paso.", "向导会说明每项权限，任何步骤都可以跳过。"],
@@ -24,7 +24,9 @@
         "添加文件夹或卡片后，所有设备均需使用 0.1.43 或更高版本才能同步。如果旧格式重新出现，同步将暂停。"
       ]
     ],
-    "fixes": []
+    "fixes": [
+      ["Кнопки мастера остаются на месте. После настройки JSON мастер переходит к следующему шагу. Исправлена прокрутка на небольших экранах.", "Wizard buttons stay aligned. The guide continues after JSON setup. Fixed unwanted scrolling on smaller screens.", "Die Schaltflächen bleiben an derselben Stelle. Nach der JSON-Einrichtung geht der Assistent weiter. Unnötiges Scrollen auf kleinen Bildschirmen wurde behoben.", "Les boutons restent en place. L’assistant continue après la configuration JSON. Le défilement inutile sur les petits écrans a été corrigé.", "I pulsanti restano in posizione. La procedura continua dopo la configurazione JSON. Corretto lo scorrimento sugli schermi piccoli.", "Los botones mantienen su posición. El asistente continúa tras configurar JSON. Se corrigió el desplazamiento innecesario en pantallas pequeñas.", "向导按钮位置固定，设置 JSON 后继续下一步。修复了小屏幕上多余的滚动。"]
+    ]
   },
   "0.1.42": {
     "features": [

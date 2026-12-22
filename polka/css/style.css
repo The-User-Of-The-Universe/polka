@@ -1967,7 +1967,7 @@ dialog.preferences:has(.profileColors input[type=range]:active)::backdrop {
   .preferences {--space:clamp(0px, calc(0.67dvh - 5.226px), .66px)}
   .preferences header {padding-block:calc(16px + 8 * var(--space)) calc(12px + 8 * var(--space))}
   .preferences #fields {padding-bottom:calc(10px + 7 * var(--space))}
-  .preferences .prefPreview {height:calc(88px + 50 * var(--space))}
+  .preferences .prefPreview {height:calc(88px + 30 * var(--space))}
   .preferences .profileColors {margin-top:calc(10px + 5 * var(--space));row-gap:calc(7px + 4 * var(--space))}
   .preferences .textSizes {margin-top:calc(10px + 6 * var(--space));padding-top:calc(10px + 4 * var(--space))}
   .prefChoice:has(#themeMode) {padding-block:calc(10px + 9 * var(--space)) 6px}
@@ -1988,8 +1988,8 @@ dialog.preferences:has(.profileColors input[type=range]:active)::backdrop {
   .preferences #fields label:has(#language) {gap:10px}
 }
 @media (max-height:800px) {
-  .permissionsList section {padding-block:5px;gap:6px}
-  .permissionsList p {line-height:1.35}
+  #fields .permissionsList section {padding-block:5px;gap:6px}
+  #fields .permissionsList p {line-height:1.35}
 }
 /* Daylight location and offline city suggestions */
 dialog:not(.preferences):has(#solarOptions) {width:min(510px,94vw);max-height:94dvh}
@@ -2149,7 +2149,7 @@ dialog:not(.preferences):has(#solarOptions) #error:empty {margin:0 0 12px}
 #fields .guideNav button.primary {background:var(--green);color:var(--paper);border-color:transparent}
 #fields .guideNav button:disabled {opacity:.5}
 #fields .guideNav button[hidden] {display:none}
-@media (max-height:760px) {
+@media (max-height:820px) {
  .permissionGuide {padding:0}
  #fields .permissionGuide h3 {margin:12px 0}
  .guideStatus {margin:14px 0}

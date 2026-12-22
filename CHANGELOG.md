@@ -1,6 +1,8 @@
 # Changelog
 
-## 0.1.43
+## 0.1.44
+
+- Keep permission wizard controls aligned and resume the guide after JSON setup. Fix layout overflow on laptop screens.
 
 - Pick Switzerland, Canada or all themes independently for shared and individual random covers. Each new tab picks a picture locally.
 - Review browser, site and file permissions in a step-by-step guide.
