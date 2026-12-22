@@ -1,4 +1,31 @@
 {
+  "0.1.43": {
+    "features": [
+      ["Для случайной обложки выберите Швейцарию, Канаду или все темы. У общей обложки и каждого профиля свой выбор.", "Choose Switzerland, Canada or all themes for random covers. Shared and individual covers have independent settings.", "Wähle für zufällige Titelbilder die Schweiz, Kanada oder alle Themen. Gemeinsame und individuelle Titelbilder lassen sich getrennt einstellen.", "Choisissez la Suisse, le Canada ou tous les thèmes pour les images aléatoires, séparément pour la couverture commune et chaque profil.", "Scegli Svizzera, Canada o tutti i temi per le copertine casuali, separatamente per la copertina comune e ogni profilo.", "Elige Suiza, Canadá o todos los temas para las portadas aleatorias, por separado para la portada común y cada perfil.", "随机封面可选瑞士、加拿大或全部主题。共享封面和各配置可分别设置。"],
+      ["Мастер объясняет каждое разрешение. Любой шаг можно пропустить.", "The guide explains each permission. You can skip any step.", "Der Assistent erklärt jede Berechtigung. Jeder Schritt lässt sich überspringen.", "L’assistant explique chaque autorisation. Vous pouvez passer chaque étape.", "La procedura guidata spiega ogni permesso. Puoi saltare qualsiasi passaggio.", "El asistente explica cada permiso. Puedes omitir cualquier paso.", "向导会说明每项权限，任何步骤都可以跳过。"],
+      ["Общий пароль защищает Полку и её копии. При конфликте JSON можно сравнить и объединить версии или выбрать одну.", "Protect Polka and its backups with a password. Compare conflicting JSON files, merge them or keep either version.", "Schütze Polka und Sicherungen mit einem Passwort. Vergleiche JSON-Versionen, führe sie zusammen oder behalte eine davon.", "Protégez Polka et ses sauvegardes par mot de passe. Comparez les versions JSON en conflit, fusionnez-les ou gardez-en une.", "Proteggi Polka e i backup con una password. Confronta le versioni JSON in conflitto, uniscile o scegline una.", "Protege Polka y sus copias con contraseña. Compara las versiones JSON en conflicto, combínalas o conserva una.", "可用密码保护 Polka 和备份。出现 JSON 冲突时，可比较、合并或保留任一版本。"],
+      ["Ежедневные копии JSON", "Daily JSON backups", "Tägliche JSON-Sicherungen", "Sauvegardes JSON quotidiennes", "Copie JSON giornaliere", "Copias JSON diarias", "每日 JSON 备份"],
+      [
+        "Добавлены настройки разрешений, ссылки на локальные папки и плитки с HTML или iframe.",
+        "Manage permissions, save local folders and add HTML or iframe tiles.",
+        "Berechtigungen verwalten, lokale Ordner speichern und HTML- oder iframe-Kacheln hinzufügen.",
+        "Gérez les autorisations, ajoutez des dossiers locaux et des tuiles HTML ou iframe.",
+        "Gestisci le autorizzazioni e aggiungi cartelle locali e riquadri HTML o iframe.",
+        "Gestiona permisos y añade carpetas locales y paneles HTML o iframe.",
+        "管理权限、添加本地文件夹及 HTML 或 iframe 卡片。"
+      ],
+      [
+        "После добавления папки или плитки для синхронизации нужна версия 0.1.43 на всех устройствах. При возврате старого формата обмен приостанавливается.",
+        "After adding a folder or tile, sync requires 0.1.43 or later on all devices. Sync pauses if the older format returns.",
+        "Nach dem Hinzufügen eines Ordners oder einer Kachel ist für die Synchronisierung überall mindestens 0.1.43 erforderlich. Bei Rückkehr zum alten Format pausiert sie.",
+        "Après ajout d’un dossier ou d’une tuile, la synchronisation nécessite au moins la version 0.1.43 partout. Elle est suspendue si l’ancien format réapparaît.",
+        "Dopo aver aggiunto una cartella o un riquadro, la sincronizzazione richiede almeno la versione 0.1.43 ovunque. Si interrompe se torna il vecchio formato.",
+        "Al añadir una carpeta o un panel se requiere la versión 0.1.43 o posterior en todos los dispositivos. La sincronización se pausa si vuelve el formato anterior.",
+        "添加文件夹或卡片后，所有设备均需使用 0.1.43 或更高版本才能同步。如果旧格式重新出现，同步将暂停。"
+      ]
+    ],
+    "fixes": []
+  },
   "0.1.42": {
     "features": [
       [

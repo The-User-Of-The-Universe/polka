@@ -21,7 +21,8 @@ const vault = (() => {
     const iv = crypto.getRandomValues(new Uint8Array(12));
     const bytes = new TextEncoder().encode(JSON.stringify(links));
     const data = await crypto.subtle.encrypt({name:"AES-GCM",iv}, key, bytes);
-    return {v:1, salt, iv:encode(iv), data:encode(data)};
+    return {v:1, salt, iv:encode(iv), data:encode(data),
+      ...(links.some(link => link.folder === true) ? {format:3} : {})};
   }
   function clearDialog() {
     if (!dialog.hasAttribute("data-private")) return;
@@ -177,7 +178,7 @@ const vault = (() => {
       if (!valid() || sessions.get(g) !== session || !current().groups.includes(g)) return;
       const previous = g.vault;
       g.vault = box;
-      try { saveLocal(state); }
+      try { await saveLocal(state); }
       catch (err) { g.vault = previous; throw err; }
       session.envelope = box;
       session.list = list;
@@ -208,7 +209,8 @@ const vault = (() => {
       a.draggable = false;
       if (link.newWindow) a.target = "_blank";
       const title = preferenceNode("b",displayName(link));
-      if (!link.hideUrl) title.append(preferenceNode("em",new URL(link.url).host));
+      if (link.folder === true) bindFolder(a,link);
+      if (!link.hideUrl) title.append(preferenceNode("em",link.folder === true ? folderPath(link.url) : new URL(link.url).host));
       a.append(preferenceNode("span",link.emoji || "🔒","badge"),title);
       row.append(a,button(tr("edit"),()=>linkForm(g,link),"edit","edit"),
         button(tr("delete"),()=>removeLink(g,link),"trash","removeLink"));

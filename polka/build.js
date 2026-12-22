@@ -27,13 +27,21 @@ const share = argv.includes("--share");
 const snapshot = JSON.stringify({ id: share ? "clean-1" : "main" });
 const demoSource = share ? "const demos = [];" : read("js/demos.js");
 const css = ["css/style.css", "css/plugins.css", "../hub/static/hub.css"].map(read).join("\n");
+// Public Suffix List (MPL 2.0), bundled as ASCII rules for URL.hostname.
+const suffixes=read("public_suffix_list.dat").split(/\r?\n/).map(s=>s.trim())
+  .filter(s=>s && !s.startsWith("//")).map(s=>{
+    const prefix=s.match(/^(\*\.|!)/)?.[0] || "";
+    return prefix+new URL("https://"+s.slice(prefix.length)).hostname;
+  });
 const program = [
+  "// Public Suffix List · https://publicsuffix.org/list/public_suffix_list.dat · https://mozilla.org/MPL/2.0/",
+  "const publicSuffixes = "+JSON.stringify(suffixes.join(" "))+";",
   demoSource,
   "const coverPreviews = {};",
   "const bundledChanges = " + JSON.stringify(changes) + ";",
   "const polkaVersion = " + JSON.stringify(buildVersion) + ";",
   "const messages = " + JSON.stringify(messages) + ";",
-  ...["js/locale-choice.js", "js/i18n.js", "js/hills.js", "js/plugins.js", "js/plugin-examples.js", "js/covers.js", "js/app.js", "js/vault.js", "js/autosave.js", "js/dav-tree.js", "js/webdav.js", "js/solar-cities.js", "js/banner.js", "js/search.js", "js/link-previews.js", "js/bookmark-review.js", "js/bookmarks.js", "js/updates.js", "js/music.js", "js/forms.js", "../hub/static/hub.js"].map(read),
+  ...["js/locale-choice.js", "js/i18n.js", "js/hills.js", "js/plugins.js", "js/plugin-examples.js", "js/covers.js", "js/dashboard.js", "js/app.js", "js/vault.js", "js/autosave.js", "js/daily.js", "js/dav-tree.js", "js/webdav.js", "js/solar-cities.js", "js/banner.js", "js/search.js", "js/link-previews.js", "js/bookmark-review.js", "js/bookmarks.js", "js/updates.js", "js/music.js", "js/forms.js", "../hub/static/hub.js"].map(read),
 ].join("\n;\n");
 const doc = read("template.html")
   .replace("<title>", '<link rel="icon" href="icons/32.png">\n<title>')

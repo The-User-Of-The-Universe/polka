@@ -44,6 +44,7 @@ async function check(engine) {
       document.querySelector(".badge img")?.retryAt > Date.now() &&
       document.querySelectorAll(".badge img.loaded").length === 1);
     await ready(p);
+    assert.deepEqual(await p.evaluate(()=>["mail.example.co.uk","app.mail.ru","user.github.io","a.user.github.io","10.0.0.1","private.lan","private.example.org:8000"].map(h=>linkPreviews.iconRoot(new URL("https://"+h))||null)),["https://example.co.uk","https://mail.ru","https://user.github.io","https://user.github.io",null,null,null]);
     assert.equal(requests.length, 7);
     requests.length = 0;
     const next = await context.newPage();

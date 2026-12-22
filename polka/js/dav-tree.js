@@ -114,11 +114,19 @@ const davTree = (() => {
     });
     return packed;
   }
+  // Older clients reject unknown formats before accepting a new file hash.
+  // Keep the upgraded format after deletion so peers can distinguish a real
+  // deletion from an offline client's stale copy of the previous format.
+  function needsUpgrade(profiles) {
+    return profiles.some(p => p.groups.some(g => g.plugin?.view === "dashboard" ||
+      g.vault?.format === 3 || g.links?.some(l => l.folder === true)));
+  }
   function compactState(state) {
-    if (state.version !== 2) return state;
+    if (state.version !== 2 && state.version !== 3) return state;
     // version identifies the schema. polkaVersion identifies the defaults
     // used to omit fields. Restamp on save, never on initial load.
-    const data = {...state,polkaVersion,profiles:compactProfiles(state.profiles)};
+    const version = state.version === 3 || needsUpgrade(state.profiles) ? 3 : 2;
+    const data = {...state,version,polkaVersion,profiles:compactProfiles(state.profiles)};
     if (data.ctrlOpen === false) delete data.ctrlOpen;
     if (data.language === "en") delete data.language;
     if (data.engine === "google") delete data.engine;
@@ -237,5 +245,5 @@ const davTree = (() => {
     if (!profiles.length) throw Error("Empty WebDAV tree");
     return {profiles,conflicts};
   }
-  return {identify,pair,merge,same,forServer,compactProfiles,compactState,backup};
+  return {needsUpgrade,identify,pair,merge,same,forServer,compactProfiles,compactState,backup};
 })();

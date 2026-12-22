@@ -159,15 +159,16 @@ const linkPreviews = (() => {
       decoder.innerHTML = text.replaceAll("<", "&lt;");
       return decoder.value.trim();
     }
+    const icons=[];
     const meta = new Map();
     let fallback = "";
-    const tags = /<!--[\s\S]*?-->|<(script|style|title|meta|body|\/head)\b(?:[^"'<>]|"[^"]*"|'[^']*')*>/gi;
+    const tags = /<!--[\s\S]*?-->|<(script|style|title|link|meta|body|\/head)\b(?:[^"'<>]|"[^"]*"|'[^']*')*>/gi;
     let tag;
     while ((tag = tags.exec(html))) {
       if (!tag[1]) continue;
       const kind = tag[1].toLowerCase();
       if (kind === "body" || kind === "/head") break;
-      if (kind !== "meta") {
+      if (kind !== "meta" && kind !== "link") {
         const end = new RegExp("</" + kind + "\\s*>", "ig");
         end.lastIndex = tags.lastIndex;
         const close = end.exec(html);
@@ -180,9 +181,19 @@ const linkPreviews = (() => {
       const attribute = /([^\s"'=<>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'<>]+)))?/g;
       for (const [, key, quoted, single, bare] of tag[0].matchAll(attribute)) {
         const id = key.toLowerCase();
-        if (["property", "name", "content"].includes(id) && !attrs.has(id)) {
+        if (["property", "name", "content", "href", "rel"].includes(id) && !attrs.has(id)) {
           attrs.set(id, decode(quoted ?? single ?? bare ?? ""));
         }
+      }
+      if (kind==="link") {
+        const href=attrs.get("href");
+        if (href && /(?:^|\s)(?:icon|apple-touch-icon)(?:\s|$)/i.test(attrs.get("rel") || "")) {
+          try {
+            const candidate=new URL(href,url);
+            if (eligible(candidate) && !icons.includes(candidate.href)) icons.push(candidate.href);
+          } catch {}
+        }
+        continue;
       }
       const name = (attrs.get("property") || attrs.get("name") || "").toLowerCase();
       if (name && attrs.has("content") && !meta.get(name)) meta.set(name, attrs.get("content"));
@@ -200,6 +211,7 @@ const linkPreviews = (() => {
       } catch {}
     }
     return {
+      icons,
       title: title.trim().slice(0, 180),
       description: description.slice(0, 420),
       picture,
@@ -346,5 +358,38 @@ const linkPreviews = (() => {
       cache.clear();
     }
   });
-  return { bind, hide, settingsControl };
+  // Use only known suffixes, including private hosting services. Never
+  // guess a parent domain for an internal hostname or an IP address.
+  let rules;
+  function iconRoot(url) {
+    if (!eligible(new URL(url.origin)) || typeof publicSuffixes==="undefined") return;
+    const names=url.hostname.split(".");
+    rules ??= new Set(publicSuffixes.split(" "));
+    let suffix=0;
+    for (let i=names.length-1;i>=0;i--) {
+      const domain=names.slice(i).join(".");
+      if (rules.has("!"+domain)) { suffix=names.length-i-1; break; }
+      if (rules.has(domain)) suffix=names.length-i;
+      if (i && rules.has("*."+domain)) suffix=names.length-i+1;
+    }
+    if (!suffix || names.length<=suffix) return;
+    return "https://"+names.slice(-suffix-1).join(".");
+  }
+  const iconJobs=new Map();
+  function discoverIcons(origin) {
+    if (!onlineHints.extension || !options().enabled) return Promise.resolve([]);
+    if (!iconJobs.has(origin)) {
+      const task=(async()=>{
+        if (!await chrome.permissions.contains(access)) return [];
+        const url=new URL(origin);
+        if (!eligible(url)) return [];
+        const html=await load(url,AbortSignal.timeout(3500));
+        return metadata(html,url).icons;
+      })().catch(()=>[]).finally(()=>iconJobs.delete(origin));
+      iconJobs.set(origin,task);
+    }
+    return iconJobs.get(origin);
+  }
+  return { bind, hide, settingsControl, access, iconRoot,discoverIcons,
+    get canDiscover(){return onlineHints.extension && options().enabled;} };
 })();

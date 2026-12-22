@@ -1,3 +1,11 @@
+// Discard the in-memory session even when every Polka tab has closed.
+chrome.alarms?.onAlarm.addListener(async alarm=>{
+  if (alarm.name!=="polkaUnlock") return;
+  await navigator.locks.request(alarm.name,async()=>{
+    const s=(await chrome.storage.session.get(alarm.name))[alarm.name];
+    if (s && s.until<=Date.now()) await chrome.storage.session.remove(alarm.name);
+  });
+});
 // Native new tabs give the omnibox priority. A direct extension URL focuses the page.
 function openSearch(command) {
   if (command === "open-search") {

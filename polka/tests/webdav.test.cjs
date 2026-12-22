@@ -197,10 +197,57 @@ const edit = (p,name)=>p.evaluate(name=>{
    await b.waitForSelector(".privateRow");
    assert.equal(await b.locator(".privateRow").count(),beforeLock.length);
    assert.equal(await b.locator(".sceneHeader").count(),1);
+   const legacyDoc=structuredClone(file);
+   await a.evaluate(()=>{
+     current().groups.push({name:"Board",type:"code",color:1,links:[],
+       plugin:{version:1,view:"dashboard",height:240,seconds:0,source:"<p>Board</p>"}});
+     commit();
+   });
+   await sync(a);
+   assert.equal(file.polkaDav,2);
+   await sync(b);
+   assert.equal((await read(b)).profiles[0].groups.at(-1).plugin.view,"dashboard");
+   const upgraded=file, priorPuts=puts;
+   file=legacyDoc;version++;
+   await sync(b);
+   assert.equal(puts,priorPuts);
+   assert.match(await b.innerText("#davStatus"),/Older format/);
+   assert.equal((await read(b)).profiles[0].groups.at(-1).plugin.view,"dashboard");
+   file=upgraded;version++;
+   await sync(b);
    const saved=file;
    file=null;await sync(a);
    assert.equal(file,null);
    file=saved;
+   if (!process.argv[3]) {
+     await sync(a); await sync(b);
+     for (const page of [a,b]) {
+       await page.evaluate(async()=>{
+         const password="test shared password";
+         const s=await guard.prepare(password);
+         await jsonSync.protect(s,password,10);
+       });
+       assert.equal(file.polkaLocked,1);
+       assert(!JSON.stringify(file).includes("https://"));
+     }
+     await b.evaluate(()=>{
+       current().groups.push({name:"Protected changes",type:"folder",color:0,links:[{name:"protected",url:"https://protected.example/",color:0}]});
+       commit();
+     });
+     await sync(b); await sync(a);
+     assert.equal((await read(a)).profiles[0].groups.at(-1).links[0].name,"protected");
+     assert.equal(file.polkaLocked,1);
+     for(const page of [a,b]){
+       await page.evaluate(()=>{removePassword()});
+       await page.fill("#confirmMaster","test shared password");
+       await page.click("#actions .primary");
+       await page.waitForFunction(()=>window.polkaLock && !polkaLock.active && document.querySelector("#query") && !document.querySelector("#confirmMaster") || document.querySelector("#error")?.textContent);
+       assert.equal(await page.textContent("#error"),"");
+       assert.equal(file.profiles[0].groups.at(-1).links[0].name,"protected");
+     }
+     await sync(a);await sync(b);
+     assert(!file.polkaLocked);
+   }
    assert.deepEqual(errors,[]);
    console.log("WebDAV two clients, conditional writes, conflicts, offline recovery and missing files PASS");
  }finally{for(const context of contexts) await context.close()}

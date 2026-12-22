@@ -97,8 +97,8 @@ async function run(engine) {
     await save();
     assert.equal(await p.locator(".pLine").count(), 2);
     await p.click("#add");
-    await p.fill("#name", "Bookmarks");
-    await save();
+    await p.waitForSelector("#url");
+    await p.fill("#firstGroup", "Bookmarks");
     await p.fill("#name", "Polka docs");
     await p.fill("#url", "https://example.org");
     await save();

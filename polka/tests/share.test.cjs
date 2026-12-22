@@ -75,9 +75,8 @@ async function test(engine, context, hosted) {
   ) && network.length <= 1);
   assert(await p.locator("#jsonStatus").isHidden());
   await p.click("#add");
-  await p.fill("#name", "Local");
-  await p.click("#actions .primary");
   await p.waitForSelector("#url");
+  await p.fill("#firstGroup", "Local");
   await p.fill("#name", "Saved");
   await p.fill("#url", "https://local.example/");
   await p.press("#url", "Enter");

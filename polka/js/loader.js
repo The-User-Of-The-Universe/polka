@@ -58,7 +58,8 @@ window.polkaLocale = (() => {
   let id;
   try {
     const snapshot = JSON.parse(document.querySelector("#snapshot").textContent);
-    id = JSON.parse(localStorage.getItem("polka.v1." + snapshot.id))?.language;
+    const data=JSON.parse(localStorage.getItem("polka.v1." + snapshot.id));
+    id = data?.polkaLocked ? "auto" : data?.language;
   } catch { /* The dashboard handles unreadable settings. */ }
   try { await window.polkaLocale.load(id); }
   catch { await window.polkaLocale.load("en"); }
@@ -71,6 +72,16 @@ window.polkaLocale = (() => {
       document.body.append(tag);
     });
   }
+  await window.polkaLock.gate();
+  document.documentElement.style.visibility="hidden";
   await script("app.js");
+  await jsonSync.ready();
+  document.documentElement.style.visibility="";
+  if (jsonSync.waiting) {
+    document.querySelector("#unlockPassword")?.focus();
+    return;
+  }
+  if (!document.querySelector("dialog[open]") && document.activeElement===document.body)
+    document.querySelector("#query")?.focus({preventScroll:true});
   if (document.body.classList.contains("quickSave")) await script("quick-save.js");
-})().catch(() => { document.body.hidden = false; document.body.textContent = "Polka: missing local files. Reinstall the complete extension."; });
+})().catch(() => { document.documentElement.style.visibility=""; document.body.hidden = false; document.body.textContent = "Polka: missing local files. Reinstall the complete extension."; });

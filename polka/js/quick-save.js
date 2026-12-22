@@ -99,13 +99,14 @@ async function openQuickSave() {
           item === p ? { ...p, groups } : item
         ),
       };
-      saveLocal(next);
+      await saveLocal(next);
       state = next;
       submit.disabled = true;
       modal(tr("pageSaved"), "");
       fields.textContent = displayName(p) + " / " + displayName(target);
       if (webDav.active()) await webDav.run(true);
       const issue = await jsonSync.flush();
+      await dailyCopies.flush();
       if (issue) $("#error").textContent = issue;
       else setTimeout(() => window.close(), 900);
     } catch (err) {

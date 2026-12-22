@@ -71,8 +71,8 @@ manifest = {
             "description": "Open Polka with search focused",
         }
     },
-    "permissions": ["activeTab"],
-    "optional_permissions": ["bookmarks", "scripting"],
+    "permissions": ["activeTab","storage","alarms"],
+    "optional_permissions": ["bookmarks", "scripting", "nativeMessaging"],
     "optional_host_permissions": [
         "https://*/*",
         "https://suggestqueries.google.com/*",
@@ -92,7 +92,7 @@ with ZipFile(output / 'polka.zip', 'w', ZIP_DEFLATED) as archive:
     archive.writestr("newtab/permissions.html", tab)
     app, resources = split_resources(program)
     archive.writestr("newtab/app.js", app)
-    loader = (source / "js/locale-choice.js").read_bytes() + (source / "js/loader.js").read_bytes()
+    loader = (source / "js/locker.js").read_bytes() + (source / "js/locale-choice.js").read_bytes() + (source / "js/loader.js").read_bytes()
     archive.writestr("newtab/loader.js", b"(() => {\n" + loader + b"\n})();")
     for name, data in resources.items():
         archive.writestr("newtab/" + name.lower(), data)

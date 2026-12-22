@@ -155,7 +155,7 @@ const onlineHints = (() => {
     }, 300);
     pending = { timer, controller };
   }
-  return { request, cancel, settingsControl, extension };
+  return { request, cancel, settingsControl, extension, sources, permission };
 })();
 function shortcutSetting() {
   const box = document.createElement("div");

@@ -135,7 +135,7 @@ function check(data) {
     };
   }
   if (
-    data.version !== 2 || !Array.isArray(data.profiles) ||
+    ![2,3].includes(data.version) || !Array.isArray(data.profiles) ||
     !Number.isInteger(data.active) || !data.profiles[data.active]
   ) {
     throw Error(tr("chooseBackup"));
@@ -160,6 +160,7 @@ function check(data) {
   // explicit empty object in new backups resets it to the defaults.
   if (Object.hasOwn(data, "banner")) data.banner = bannerSettings(data.banner);
   else if (state?.banner) data.banner = state.banner;
+  if (data.randomCover!==true) delete data.randomCover;
   checkCover(data.cover);
   return data;
 }
@@ -178,6 +179,7 @@ function checkProfile(data) {
     if (!Number.isInteger(n) || n < low || n > high) delete data[key];
   }
   if (true !== data.tintCover) delete data.tintCover;
+  if (data.randomCover!==true) delete data.randomCover;
   if (data.cover !== null) checkCover(data.cover);
   if (
     typeof data.name !== "string" || !data.name.trim() ||
@@ -210,7 +212,7 @@ function checkProfile(data) {
         throw Error(tr("badLink"));
       }
       if (typeof l.sourcePath !== "string") delete l.sourcePath;
-      l.url = urlOf(l.url);
+      l.url = l.folder === true ? folderUrl(l.url) : urlOf(l.url);
       if (!linkGlyphs.has(l.emoji)) delete l.emoji;
       if (l.iconUrl) l.iconUrl = urlOf(l.iconUrl);
       if (!Number.isInteger(l.color) || !palette[l.color]) l.color = g.color;
@@ -220,6 +222,108 @@ function checkProfile(data) {
   return data;
 }
 const current = () => state.profiles[state.active];
+const guard = window.polkaLock;
+async function protectedJSON(value) {
+  return JSON.stringify(guard?.active ? await guard.seal(value) : value);
+}
+async function backupJSON(name,data) {
+  try {
+    download(name,"application/json",await protectedJSON(davTree.compactState(data)));
+  } catch(e) { $("#error").textContent=e.message; }
+}
+async function readBackup(text,interactive=false) {
+  const value=JSON.parse(text);
+  if (!value?.polkaLocked) return value;
+  if (!guard?.active) throw Error(tr("masterFirst"));
+  try { return await guard.read(value); }
+  catch(e) {
+    if (!interactive) throw e;
+    return new Promise((resolve,reject)=>{
+      modal(tr("masterUnlock"),'<label>'+tr("masterTitle")+'<input type="password" id="backupPassword" autocomplete="off" required></label>',async()=>{
+        try {
+          const data=await guard.unlockFile(value,$("#backupPassword").value);
+          dialog.removeEventListener("close",cancel);
+          resolve(data);
+        } catch(err) { $("#error").textContent=err.message; }
+      },tr("masterUnlock"));
+      const cancel=()=>reject(new DOMException("","AbortError"));
+      dialog.addEventListener("close",cancel,{once:true});
+    });
+  }
+}
+function passwordSettings() {
+  const active=guard.active;
+  modal(tr("masterTitle"),
+    '<p>'+tr("masterHelp")+'</p>'+
+    (active ? "" : '<label>'+tr("masterTitle")+'<input id="masterPass" type="password" required minlength="8" autocomplete="new-password"></label>'+
+    '<label>'+tr("vaultRepeat")+'<input id="masterRepeat" type="password" required autocomplete="new-password"></label>')+
+    '<label>'+tr("masterTime")+'<input id="masterMinutes" required type="number" min="1" max="1440" value="'+guard.minutes()+'"></label><small>'+tr("masterSession")+'</small>',
+    async function encrypt(confirmed) {
+      const btn=$("#actions .primary");
+      if (!btn || btn.disabled) return;
+      btn.disabled=true;
+      $("#keepCurrent")?.remove();
+      $("#compareCopies")?.remove();
+      $("#error").textContent="";
+      try {
+        const n=$("#masterMinutes").valueAsNumber;
+        if (active) {
+          await guard.enable(null,n);
+          return dialog.close();
+        }
+        const password=$("#masterPass").value;
+        if (password.length<8 || password!==$("#masterRepeat").value) throw Error(tr("masterMin"));
+        await jsonSync.authorize();
+        const s=await guard.prepare(password);
+        if (!btn.isConnected || !dialog.open) return;
+        await jsonSync.protect(s,password,n,false,confirmed);
+        location.reload();
+      } catch(e) {
+        if (!btn.isConnected || !dialog.open) return;
+        $("#error").textContent=e.message;
+        if (e.external) {
+          const keep=button(tr("keepCurrent"),()=>{
+            if (btn.form.reportValidity()) encrypt(e.external);
+          });
+          keep.id="keepCurrent";
+          actions.prepend(keep);
+          if (e.external.plain) {
+            const compare=button(tr("chooseCopy"),()=>jsonSync.settings());
+            compare.id="compareCopies";
+            fields.append(compare);
+          }
+        }
+      }
+      finally { btn.disabled=false; }
+    },active?tr("save"):tr("masterProtect"));
+  if (active) fields.append(
+    button(tr("masterLock"),async()=>{ await pendingLocal; await guard.lock(); }),
+    button(tr("removeMaster"),removePassword,"","danger")
+  );
+}
+function removePassword() {
+  modal(tr("removeMaster"),"<p>"+tr("plainWarning")+"</p>"+
+    (webDav.active()?"<p>"+tr("davPlain")+"</p>":"")+
+    '<label>'+tr("masterTitle")+'<input id="confirmMaster" type="password" autocomplete="current-password" required></label>',
+    async()=>{
+      const field=$("#confirmMaster"), btn=actions.querySelector(".primary");
+      if (!field || btn.disabled) return;
+      btn.disabled=field.readOnly=true;
+      $("#error").textContent="";
+      try {
+        await jsonSync.authorize();
+        if (!field.isConnected || !dialog.open) return;
+        await jsonSync.unprotect(field.value,()=>field.isConnected && dialog.open);
+      } catch(e) {
+        if (!field.isConnected) return;
+        $("#error").textContent=e.message;
+        field.value="";
+        field.readOnly=btn.disabled=false;
+        field.focus();
+      }
+    },tr("decryptAll"));
+  actions.prepend(button(tr("cancel"),()=>dialog.close()));
+}
 let state;
 state = check(embedded.data ?? { version: 1, groups: demos });
 let raw = null,
@@ -227,12 +331,16 @@ let raw = null,
   onlyFav = false;
 try {
   raw = localStorage.getItem(key);
-  if (raw !== null) state = check(JSON.parse(raw));
+  if (raw !== null) state = check(guard?.consume() ?? JSON.parse(raw));
 } catch {
   storageInvalid = true;
   warn(
     tr("badStorage"),
   );
+}
+let pendingLocal = Promise.resolve();
+function noteLocalEdit() {
+  try { localStorage.setItem(key+".edited",String(Date.now())); } catch { /* optional metadata */ }
 }
 function saveLocal(next, restore = false) {
   if (storageInvalid && !restore) throw Error(tr("unread"));
@@ -243,11 +351,28 @@ function saveLocal(next, restore = false) {
   for (const profile of next.profiles) {
     if (profile.groups.some(g => g.vault && g.links.length)) throw Error(tr("badGroup"));
   }
+  if (davTree.needsUpgrade(next.profiles)) next.version = 3;
   const value = davTree.backup(next);
-  localStorage.setItem(key, value);
-  raw = value;
-  storageInvalid = false;
-  warn("");
+  function persist(text) {
+    if (guard?.expired || localStorage.getItem(key)!==raw) throw Error(tr("otherTab"));
+    localStorage.setItem(key,text);
+    if (text!==raw) noteLocalEdit();
+    raw=text;
+    storageInvalid=false;
+    dailyCopies.changed();
+    warn("");
+  }
+  if (!guard?.active) return persist(value);
+  const write=pendingLocal.then(async()=>{
+    const text=await protectedJSON(JSON.parse(value));
+    persist(text);
+    jsonSync.changed();
+  });
+  pendingLocal=write.catch(e=>{
+    jsonSync.pause();
+    warn(tr("notSaved",e.message));
+  });
+  return write;
 }
 function commit(next = state, restore = false) {
   state = next;
@@ -295,6 +420,10 @@ const siteIcons = new Map([
       "https://www.gstatic.com/lamda/images/gemini_sparkle_4g_512_lt_f94943af3be039176192d.png",
     ],
   ],
+  ...["www.dropbox.com","dropbox.com"].map(host => [host, [
+    "https://cfl.dropboxstatic.com/static/metaserver/static/images/favicon.ico",
+    "https://cfl.dropboxstatic.com/static/images/favicon.ico",
+  ]]),
   ["mail.google.com", "https://ssl.gstatic.com/ui/v1/icons/mail/rfr/gmail.ico"],
   [
     "calendar.google.com",
@@ -409,8 +538,19 @@ async function resolveIcon(image, paths, retryFailure = false) {
   }
   const cache = id && await iconStorage();
   let position = 0, local = false;
-  function requestIcon() {
-    const index = order[position], url = new URL(paths[index]);
+  const found=new Map();
+  async function requestIcon() {
+    const index=order[position],path=paths[index];
+    let src=path;
+    if (typeof path!=="string") {
+      if (!found.has(path.origin)) found.set(path.origin,await linkPreviews.discoverIcons(path.origin));
+      src=found.get(path.origin)[path.slot];
+      if (!src) {
+        if (++position<order.length) return requestIcon();
+        return remember(-1);
+      }
+    }
+    const url=new URL(src);
     local = false;
     if (cache && !url.hash) url.hash = "polka-icon-" + iconToken(id, index);
     image.src = url.href;
@@ -455,13 +595,18 @@ function showFavicon(badge, link, url) {
   if (!link.iconUrl && url.port === "9443") {
     paths.unshift("/assets/ico/favicon.ico");
   }
+  // Try the public language landing page, never private bookmark paths,
+  // searches or fragments. A custom icon always wins.
+  const landing=linkPreviews.canDiscover && /^\/[a-z]{2}(?:-[a-z]{2})?\/?$/i.test(url.pathname)
+    && !url.search && !url.hash ? url.origin+url.pathname : "";
   let image = faviconImages.get(link);
   if (
     !image || image.retryAt <= Date.now() || image.dataset.origin !== url.origin ||
-    image.dataset.icon !== (link.iconUrl || "")
+    image.dataset.landing !== landing || image.dataset.icon !== (link.iconUrl || "")
   ) {
     image = new Image(22, 22);
     image.dataset.origin = url.origin;
+    image.dataset.landing=landing;
     image.dataset.icon = link.iconUrl || "";
     image.alt = "";
     image.draggable = false;
@@ -469,6 +614,18 @@ function showFavicon(badge, link, url) {
     image.decoding = "async";
     image.loading = "lazy";
     const candidates = [...new Set(paths.map(path => new URL(path, url).href))];
+    const root=linkPreviews.iconRoot(url);
+    if (root) {
+      const addPage=origin=>[0,1,2].map(slot=>({origin,slot}));
+      if (landing) candidates.splice(link.iconUrl ? 1 : 0,0,...addPage(landing),...addPage(url.origin));
+      for (const origin of new Set([url.origin,root])) {
+        if (origin!==url.origin) {
+          for (const name of ["/favicon.ico","/favicon.svg","/favicon.png","/apple-touch-icon.png"])
+            candidates.push(origin+name);
+        }
+        if (linkPreviews.canDiscover && (!landing || origin!==url.origin)) candidates.push(...addPage(origin));
+      }
+    }
     resolveIcon(image, candidates, retryIcons.delete(link));
     faviconImages.set(link, image);
   }
@@ -484,7 +641,10 @@ window.addEventListener("online", () => {
   render();
 });
 function activeCover() {
-  return current().cover === undefined ? state.cover : current().cover;
+  const owner=current();
+  if (owner.randomCover===true) return randomArtwork(owner);
+  if (owner.cover!==undefined) return owner.cover;
+  return state.randomCover===true ? randomArtwork(sharedPick,state.randomTheme) : state.cover;
 }
 const engines = new Map([
   ["google", ["https://www.google.com/search", "q"]],
@@ -712,13 +872,14 @@ function render() {
       if (l.newWindow === true) a.target = "_blank";
       a.rel = "noopener noreferrer";
       const url = new URL(l.url);
+      const folder = l.folder === true;
       a.innerHTML = `<span class="badge" aria-hidden="true"><span class="glyph">${
-        l.emoji ? esc(l.emoji) : l.symbol ? icon(l.symbol) : g.emoji ? esc(g.emoji) : groupGlyphs[g.type] || icon(g.type)
+        l.emoji ? esc(l.emoji) : folder ? icon("folder") : l.symbol ? icon(l.symbol) : g.emoji ? esc(g.emoji) : groupGlyphs[g.type] || icon(g.type)
       }</span></span><b>${titleMarkup(l)}</b>`;
       if (l.hideUrl !== true) {
         a.title = l.url;
         const host = document.createElement("em");
-        host.textContent = url.host;
+        host.textContent = folder ? folderPath(l.url) : url.host;
         a.lastElementChild.append(host);
       }
       if (l.sourcePath) {
@@ -731,7 +892,8 @@ function render() {
       countOpen(a, g);
       tint(a.firstChild, l.color);
       window.polkaHub?.bind(a.lastElementChild, l.hubId);
-      if (!l.emoji) showFavicon(a.firstChild, l, url);
+      if (folder) bindFolder(a,l);
+      else if (!l.emoji) showFavicon(a.firstChild, l, url);
       row.append(
         a,
         button(
@@ -757,12 +919,13 @@ function render() {
         ),
       );
       sortable("link", row, row, g.links, l, owner);
-      linkPreviews.bind(row, a, l, url);
+      if (!folder) linkPreviews.bind(row, a, l, url);
       list.append(row);
     }
     grid.append(card);
     if (remember && groupScroll.has(g)) list.scrollTop = groupScroll.get(g);
   }
+  dashboard.schedule();
   selection.sync(visibleGroups, visibleLinks);
   if (!grid.children.length) {
     grid.innerHTML = '<div class="empty">' +
@@ -776,8 +939,10 @@ function render() {
     foot.textContent = tr("examples");
     foot.append(button(tr("removeExamples"), clearDemo));
   }
-  foot.append(button(tr("html"), portable));
+  if (guard?.active) foot.append(button(tr("masterLock"),async()=>{await pendingLocal; await guard.lock();}));
+  else foot.append(button(tr("html"), portable));
   jsonSync.footer(foot);
   webDav.footer(foot);
+  dailyCopies.footer(foot);
   suggest.open();
 }

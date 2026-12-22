@@ -106,7 +106,7 @@ svg {
   box-shadow: 0 10px 36px #0005;
 }
 .night #error,
-.night .danger,
+.night #dailyWarning, .night .danger,
 .night #warning,
 .night #jsonStatus[data-level="error"] {
   color: #ff9b8c;
@@ -527,6 +527,87 @@ nav > button {
   max-height: min(45vh, 340px);
   overflow: auto;
 }
+#create {
+  width:max-content;
+  max-width:calc(100vw - 40px);
+  max-height:calc(100dvh - 92px);
+}
+#create button {padding:9px 12px}
+#create button svg {flex:none}
+.masterGate:not([hidden]) {
+  display:grid; place-items:center; min-height:100dvh; padding:20px;
+  background:radial-gradient(ellipse at 50% 35%,var(--paper),transparent 70%),
+    linear-gradient(135deg,var(--bg),var(--wash));
+}
+.masterGate form {
+  --pad:32px; width:min(428px,100%); min-width:0;
+  padding:0 var(--pad) 25px; background:var(--paper);
+  border:1px solid var(--line); border-radius:24px; overflow:hidden;
+  box-shadow:0 22px 60px -22px #103a3440,0 3px 9px #103a3408;
+}
+.masterGate h1 {
+  max-width:none; display:flex; align-items:center; gap:11px;
+  margin:0 calc(-1 * var(--pad)) 26px; padding:0 var(--pad);
+  height:140px; font-size:28px; font-weight:700; letter-spacing:-1px;
+  background:linear-gradient(90deg,#fff6e7f2, #fff6e7cc 34%,transparent 65%),
+    var(--gate-scene) center/cover;
+  color:#172e29;
+}
+.masterGate.night h1 {
+  background-image:linear-gradient(90deg,#14232dfa,#14232db0 36%,#14232d29 80%),var(--gate-scene);
+  color:var(--ink);
+}
+.masterGate label {display:block;font-size:14px;font-weight:600;margin-bottom:9px}
+.masterGate svg {width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.gateField {
+  display:flex;align-items:center;gap:10px;padding:3px 4px 3px 14px;
+  border:1px solid var(--line);border-radius:12px;color:var(--muted);background:var(--bg);
+}
+.gateField:focus-within {border-color:var(--green);box-shadow:0 0 0 3px var(--wash)}
+.gateField:has([aria-invalid=true]) {border-color:var(--gate-error);box-shadow:none}
+.masterGate {--gate-error:#ad3026}
+.masterGate.night {--gate-error:#ffaba0}
+.masterGate input {flex:1;min-width:0;font-size:17px;color:var(--ink);border:none;background:none;outline:none;padding:0}
+.masterGate input[type=password] {letter-spacing:2px}
+.masterGate input::-ms-reveal {display:none}
+.masterGate button:focus-visible {outline:2px solid var(--green);outline-offset:2px}
+.gateField button:hover {background:var(--wash)}
+.masterGate button.primary {margin:20px 0 0;width:100%;min-height:47px;border-radius:12px;font-size:15px;gap:10px}
+.masterGate button:disabled {opacity:.65;cursor:wait}
+.masterGate small {background:none;padding:0;font-weight:400;display:flex;align-items:center;justify-content:center;gap:7px;color:var(--muted);font-size:13px;margin-top:18px}
+.masterGate small svg {width:16px;height:16px}
+.masterGate p {margin:10px 0 0;color:var(--gate-error);font-size:14px}
+.masterGate p:empty {display:none}
+.masterGate.gatePopup:not([hidden]) {width:360px;min-height:0;padding:0}
+.gatePopup form {border:none;border-radius:0;--pad:22px}
+@media (max-width:480px),(max-height:480px) {
+  .masterGate:not([hidden]) {padding:12px}
+  .masterGate form {--pad:20px;padding-bottom:18px}
+  .masterGate h1 {height:clamp(64px,24dvh,112px);font-size:24px;margin-bottom:18px}
+  .masterGate small {font-size:12px;margin-top:12px}
+}
+.masterGate.gatePopup h1 {height:110px}
+.jsonChoices {display:grid;gap:8px;min-width:0;grid-template-columns:minmax(0,1fr)}
+.jsonChoices.reviewing > label {display:none}
+.jsonDiff > div:first-child > div {padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}
+.jsonDiff > div:first-child > div > * {display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;user-select:text}
+.jsonDiff > div:last-child {display:flex;align-items:center;justify-content:space-between;margin-top:8px}
+.jsonDiff button {min-width:44px}
+dialog:has(.jsonChoices):not(.preferences),dialog#incomingJSON:has(.jsonChoices) {width:min(560px,95vw)}
+dialog:has(.jsonChoices) .jsonChoices label {padding:9px 12px}
+#incomingJSON:has(.jsonChoices) form {gap:10px;grid-template-columns:minmax(0,1fr)}
+.jsonChoices label {display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 12px;align-items:center;padding:14px;border:1px solid var(--line);border-radius:12px;cursor:pointer;overflow-wrap:anywhere}
+.jsonChoices label:has(:checked) {border-color:var(--base-green);background:color-mix(in srgb,var(--base-green) 10%,transparent)}
+.jsonChoices label input[type=radio] {grid-row:span 2;width:18px;height:18px;margin:0}
+.jsonChoices label span {font-size:13px;line-height:1.45}
+#incomingJSON::backdrop {background:var(--bg);opacity:1}
+body:has(#incomingJSON) > :not(#incomingJSON) {display:none!important}
+#incomingJSON {width:min(420px,94vw);overflow-wrap:anywhere}
+#incomingJSON form {display:grid;gap:16px}
+#incomingJSON input {min-width:0;margin:0}
+#incomingJSON [role=alert] {color:var(--danger)}
+#incomingJSON [role=alert]:empty {display:none}
+
 .menu button {
   width: 100%;
   justify-content: flex-start;
@@ -729,12 +810,12 @@ small, .statusPill {
 }
 .vaultOpen {width:100%;color:var(--green);margin-top:5px;background:var(--bg)}
 .vaultOptions small {display:block;padding:10px;line-height:1.45}
-.top .groupAdd + .vaultLock,.top .vaultLock + .editGroup {margin-left:-10px}
+
 .top button {
   margin-left: auto;
   flex: none;
 }
-.top .groupAdd + .editGroup {margin-left:-10px}
+.top .groupAdd + .editGroup,.top .groupAdd + .vaultLock,.top .vaultLock + .editGroup {margin-left:-4px}
 .top .groupAdd {color:var(--green)}
 @media (hover:hover) and (pointer:fine) and (not (any-pointer:coarse)) {
   .top:not(:hover):not(:focus-within) :is(.groupAdd,.editGroup) {
@@ -933,7 +1014,7 @@ footer {
 #davInfo {overflow-wrap:anywhere}
 #davStatus[data-level="error"],#davInfo[data-level="error"] {color:var(--ink);font-weight:650}
 #davInfo + small {overflow-wrap:anywhere}
-#jsonStatus[hidden] {
+#dailyWarning[hidden], #jsonStatus[hidden] {
   display: none;
 }
 #jsonStatus {
@@ -1131,7 +1212,7 @@ h2 {
 #actions .primary {
   margin-left: auto;
 }
-#error, .danger, #warning {
+#dailyWarning, #error, .danger, #warning {
   color: #d85645;
 }
 #warning:not(:empty) {
@@ -1333,7 +1414,15 @@ summary {
   border-radius:inherit; overflow:hidden;
 }
 dialog:not(.preferences):has(.coverGallery) { width:min(860px, 94vw); max-height:90vh; }
-.coverCollections {display:flex;gap:4px;padding:4px;background:var(--bg);border-radius:13px}
+#fields .randomCovers {display:flex;align-items:center;gap:10px 20px;flex-wrap:wrap;padding:6px 0;font-size:14px}
+.randomCovers span {font-weight:600;flex-basis:100%}
+.randomScope {flex:1 1 300px;display:flex;align-items:center;gap:10px;justify-content:space-between}
+#fields .randomScope select {width:auto;min-width:0;max-width:50%;padding:6px 9px;font-size:14px}
+.randomScope select:disabled {opacity:.58}
+#fields .randomCovers label {display:flex;align-items:center;gap:9px;cursor:pointer;margin:0}
+#fields .randomCovers small {flex-basis:100%;color:var(--muted);line-height:1.4;font-size:13px}
+#fields .randomCovers button {padding:6px 12px;font-size:13px}
+.coverCollections {display:flex;flex-wrap:wrap;gap:4px;padding:4px;background:var(--bg);border-radius:13px}
 #fields .coverCollections button {flex:1;border:0;margin:0}
 #fields .coverCollections [aria-pressed=true] {background:var(--paper);color:var(--green);box-shadow:0 1px 5px #0002}
 .coverGallery {
@@ -1686,13 +1775,13 @@ body:has(#updateNotice) #pref-updates:after {
 .preferences #fields .hintSettings label:has(input[type=checkbox]),.preferences #fields .prefUpdates>label {
   display:flex;align-items:center;gap:12px;justify-content:space-between;font-size:15px;font-weight:550;cursor:pointer;
 }
-.preferences #fields input[type=checkbox] {
+.preferences #fields input[type=checkbox], .randomCovers input[type=checkbox] {
   appearance:none;order:1;flex:none;width:41px;height:24px;border-radius:24px;
   padding:3px;margin:0;background:#92a29d;cursor:pointer;
 }
-.preferences input[type=checkbox]:before {content:"";display:block;background:white;width:18px;height:18px;border-radius:50%;box-shadow:0 1px 3px #0002}
-.preferences #fields input[type=checkbox]:checked {background:#18795f}
-.preferences input[type=checkbox]:checked:before {transform:translateX(17px)}
+.preferences input[type=checkbox]:before, .randomCovers input[type=checkbox]:before {content:"";display:block;background:white;width:18px;height:18px;border-radius:50%;box-shadow:0 1px 3px #0002}
+.preferences #fields input[type=checkbox]:checked, .randomCovers input[type=checkbox]:checked {background:#18795f}
+.preferences input[type=checkbox]:checked:before, .randomCovers input[type=checkbox]:checked:before {transform:translateX(17px)}
 .preferences input:disabled {opacity:.55}
 .preferences .hintSettings p {font-size:14px;margin-right:48px}
 .preferences #fields>p {background:var(--bg);padding:16px;border-radius:14px;color:var(--muted);margin:0 0 15px}
@@ -1723,7 +1812,7 @@ body:has(#updateNotice) #pref-updates:after {
   .preferences:not([data-panel]) #fields>label {flex-wrap:wrap}
   .preferences:not([data-panel]) #fields>label select {min-width:0;max-width:100%}
 }
-@media(forced-colors:active){.preferences #fields input[type=checkbox]{appearance:auto}}
+@media(forced-colors:active){.preferences #fields input[type=checkbox],.randomCovers input[type=checkbox]{appearance:auto}}
 
 /* Profile colors. Transform UI surfaces independently of the photo and favicons. */
 body {
@@ -1887,6 +1976,21 @@ dialog.preferences:has(.profileColors input[type=range]:active)::backdrop {
   }
 }
 
+@media (min-width:831px) and (max-height:800px) {
+  .preferences[data-section="appearance"]:not([data-panel]) #fields {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto;
+    align-content:start;
+    gap:0 18px;
+  }
+  .preferences[data-section="appearance"]:not([data-panel]) #fields > :not(#prefBanner,label:has(#language)) {grid-column:1/-1}
+  .preferences #fields #prefBanner {border-bottom:0}
+  .preferences #fields label:has(#language) {gap:10px}
+}
+@media (max-height:800px) {
+  .permissionsList section {padding-block:5px;gap:6px}
+  .permissionsList p {line-height:1.35}
+}
 /* Daylight location and offline city suggestions */
 dialog:not(.preferences):has(#solarOptions) {width:min(510px,94vw);max-height:94dvh}
 #solarOptions:not([hidden]) {
@@ -2004,3 +2108,70 @@ dialog:not(.preferences):has(#solarOptions) #error:empty {margin:0 0 12px}
   .preferences #fields :is(#greeting, #greetingName) {padding-block: 7px}
   .preferences #solarOptions:not([hidden]) {gap: 5px 16px; padding-block: 9px}
 }
+
+.tileInputs {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#tileSource {font:14px/1.45 monospace;resize:vertical;min-height:96px}
+#tileSource,#fields .tileInputs input {width:100%}
+#fields:has(#tileSource) small,.permissionsList p {display:block;margin:0;padding:4px 0;background:none;color:var(--muted);line-height:1.5;font-weight:400;font-size:13px}
+.tileBody {overflow:auto;margin-top:12px;overflow-wrap:anywhere;line-height:1.45;isolation:isolate}
+.tileBody iframe {display:block;width:100%;height:100%;border:0;border-radius:10px;background:white}
+.tileBody code {display:block;margin:8px 0;font-size:12px}
+.tileBody pre {white-space:pre-wrap}
+.tileBody :is(h1,h2,h3,h4,p) {margin:6px 0;line-height:1.4;white-space:normal}
+.tileBody :is(h1,h2,h3,h4) {font-size:1.15em}
+.tileBody table {width:100%;border-collapse:collapse}
+.tileBody :is(td,th) {border-bottom:1px solid var(--line);padding:5px}
+.tileBody button,.permissionsList button {background:var(--wash);color:var(--green);padding:9px 12px}
+.tileFoot {display:flex;align-items:center;gap:4px;margin-top:8px}
+.tileFoot a {flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:13px}
+.tileFoot button {padding:7px}
+.preferences #fields .prefChoice:has(#permissionGroups) {border:0;padding:0 0 14px;min-height:0}
+#permissionGroups {width:100%}
+.permissionGuide {padding:clamp(12px,2vw,24px) 0}
+.permissionGuide:not([hidden]) {display:flex;flex-direction:column;align-items:flex-start;min-height:min(460px,calc(100dvh - 245px))}
+.guideProgress,.guideNav {width:100%}
+.permissionGuide h3:focus {outline:none}
+.permissionGuide .guideNav {margin-top:auto}
+.guideProgress,.guideNav,.permissionGuide h3 {display:flex;align-items:center;gap:14px}
+.guideProgress {font-size:13px;color:var(--muted);font-weight:600}
+.guideProgress progress {flex:1;min-width:0;height:7px;accent-color:var(--green)}
+#fields .permissionGuide h3 {font-size:21px;letter-spacing:-.4px;margin:24px 0 14px;white-space:normal;line-height:1.3}
+.permissionGuide h3 svg {color:var(--green)}
+#fields .permissionGuide p {margin:10px 0;line-height:1.5}
+#fields .permissionGuide .guideDetail {font-size:14px;color:var(--muted)}
+#fields .permissionGuide select {width:auto;max-width:100%;margin-top:8px}
+.guideScope {overflow-wrap:anywhere;color:var(--green);font-size:13px;margin-top:10px}
+.guideStatus {margin:20px 0;font-weight:600}
+.guideStatus.denied {color:var(--ink)}
+.guideNav {border-top:1px solid var(--line);padding-top:16px;gap:8px;flex-wrap:wrap}
+#fields .guideNav button {margin:0;width:auto;min-height:41px;padding:9px 16px}
+#fields .guideNav button:first-child {margin-right:auto}
+#fields .guideNav button.primary {background:var(--green);color:var(--paper);border-color:transparent}
+#fields .guideNav button:disabled {opacity:.5}
+#fields .guideNav button[hidden] {display:none}
+@media (max-height:760px) {
+ .permissionGuide {padding:0}
+ #fields .permissionGuide h3 {margin:12px 0}
+ .guideStatus {margin:14px 0}
+}
+#fields #permissionGroups button {min-width:0;white-space:normal;overflow-wrap:anywhere}
+.permissionsList section:last-child {border-bottom:0}
+#fields .permissionsList .explorerChoice {display:flex;align-items:center;gap:12px;margin-top:6px;font-size:14px;cursor:pointer}
+#fields .permissionsList .permissionHelp {
+  display:inline-grid;place-items:center;vertical-align:middle;margin-left:7px;
+  width:17px;height:17px;border:1px solid var(--line);border-radius:50%;
+  font-size:12px;line-height:1;cursor:help;color:var(--green);background:var(--wash)
+}
+.permissionTip {
+  position:fixed;inset:auto;margin:0;width:min(320px,90vw);padding:12px 15px;
+  border:1px solid var(--line);background:var(--paper);color:var(--ink);
+  font:normal 14px/1.45 system-ui;border-radius:12px;box-shadow:0 5px 22px #0002;
+}
+.permissionsList strong {display:block;font-size:15px;letter-spacing:normal;line-height:1.4}
+.permissionsList section {display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.permissionsList section:first-child {padding-top:0}
+.permissionsList section>div {flex:1 1 220px;min-width:0}
+.permissionsList span {display:block;font-size:12px;color:var(--green);overflow-wrap:anywhere}
+#fields .permissionsList select {width:auto;max-width:100%;margin-top:6px;padding:6px}
+#fields .permissionsList button {width:auto;max-width:100%;margin:0}
+#fields .permissionsList button:disabled {opacity:1;background:none;color:var(--muted)}

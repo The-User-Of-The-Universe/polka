@@ -464,6 +464,7 @@ async function writeBookmarks(api, destination, plan, progress) {
 }
 
 function bookmarkExport() {
+  if (guard?.active) return modal(tr("masterTitle"),tr("masterOnly"));
   modal(tr("browserExport"), "");
   const intro = preferenceNode("p", tr("exportScope"));
   fields.append(intro);

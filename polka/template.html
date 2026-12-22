@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src https:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src https:; frame-src https: http:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Polka</title>
 <link rel="stylesheet" href="css/style.css">
 <body>
@@ -23,7 +23,8 @@
 <button data-text="add" id="add" data-title="addLink" title="Add link" data-icon="plus">Add</button>
 <button id="expand" data-title="what" title="Add options" data-aria-label="what" aria-label="Add options" data-icon="down" aria-expanded="false" aria-controls="create"></button>
 <div hidden class="menu" id="create">
-<button data-text="newLink" id="newlink" data-icon="globe">New link</button>
+<button data-text="linkOrFolder" id="newlink" data-icon="globe">Link or local folder</button>
+<button data-text="dashboardTile" id="newtile" data-icon="monitor">Dashboard tile</button>
 <button data-text="newGroup" id="newgroup" data-icon="folder">New group</button>
 <button data-text="newProfile" id="newprofile" data-icon="person">New profile</button>
 <button data-text="newPlugin" id="newplugin" data-icon="grid">Plugin block</button>

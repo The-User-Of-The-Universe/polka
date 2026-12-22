@@ -28,6 +28,7 @@ const plugins = (() => {
   const endpoint = (p) =>
     p.source.replaceAll("{symbols}", (p.symbols || []).join(","));
   function validate(p) {
+    if (p?.view === "dashboard") return dashboard.validate(p);
     if (
       !p || p.version !== 1 || !["news", "list", "quotes"].includes(p.view) ||
       !["local", "browser", "hub", "sample"].includes(p.mode) ||
@@ -88,6 +89,7 @@ const plugins = (() => {
     };
   }
   function editor(g, dropped) {
+    if (g?.plugin?.view === "dashboard") return dashboard.editor(g);
     const old = g?.plugin;
     modal(
       tr("newPlugin"),
@@ -572,6 +574,7 @@ const plugins = (() => {
     }
   }
   function mount(card, g) {
+    if (g.plugin.view === "dashboard") return dashboard.mount(card,g);
     const p = g.plugin,
       id = cacheKey(p),
       container = element(card, "div", "", "pContent");

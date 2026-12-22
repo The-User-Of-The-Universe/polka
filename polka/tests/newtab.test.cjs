@@ -76,7 +76,7 @@ async function run() {
     fs.readFileSync(path.join(dir, "manifest.json"), "utf8"),
   );
   assert(!manifest.host_permissions);
-  assert.deepEqual(manifest.permissions, ["activeTab"]);
+  assert.deepEqual(manifest.permissions, ["activeTab","storage","alarms"]);
   assert.equal(manifest.action.default_popup, "newtab/save.html");
   for (const size of [16, 24, 32, 48, 128]) {
     const png = fs.readFileSync(
@@ -85,7 +85,7 @@ async function run() {
     assert.equal(png.readUInt32BE(16), size);
     assert.equal(png.readUInt32BE(20), size);
   }
-  assert.deepEqual(manifest.optional_permissions, ["bookmarks", "scripting"]);
+  assert.deepEqual(manifest.optional_permissions, ["bookmarks", "scripting", "nativeMessaging"]);
   assert.equal(manifest.optional_host_permissions.length, 4);
   assert(manifest.optional_host_permissions.includes("https://*/*"));
   const context = await chromium.launchPersistentContext("", {
@@ -111,6 +111,28 @@ async function run() {
       });
     });
     await page.goto("chrome://newtab/");
+    await page.waitForSelector("#query");
+    // Simulate a denied permission and retry from the same settings screen.
+    await page.evaluate(() => {
+      window.requests = [];
+      chrome.permissions.contains = async () => requests.length === 2;
+      chrome.permissions.request = async access => {
+        requests.push(access);
+        return requests.length === 2;
+      };
+    });
+    await page.click("#settings");
+    await page.click("#pref-permissions");
+    await page.click('#permissionGroups [value="browser"]');
+    const request = page.locator(".permissionsList:visible section").filter({hasText:"Import bookmarks"}).locator("button");
+    await request.click();
+    assert(await request.isEnabled());
+    await request.click();
+    await page.waitForSelector(".permissionsList button:disabled");
+    assert.deepEqual(await page.evaluate(()=>window.requests),[
+      {permissions:["bookmarks"]},{permissions:["bookmarks"]},
+    ]);
+    await page.reload();
     await page.waitForSelector("#query");
     assert.equal(
       await page.evaluate(() => location.protocol),

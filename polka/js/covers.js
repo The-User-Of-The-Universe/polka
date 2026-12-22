@@ -18,34 +18,109 @@ function thumbnail(path) {
   const file = path.replace("covers/", "previews/");
   return location.protocol === "chrome-extension:" ? chrome.runtime.getURL(file) : file;
 }
-function scenePicker(value, profile = false) {
+// Random picks are local to this tab. Only the preference is synced.
+const coverPicks=new WeakMap();
+const sharedPick={};
+// New collections use collectionXX and art_xx-... keys. Unprefixed art is Swiss.
+const collections=Object.keys(messages).filter(k=>/^collection[A-Z]{2}$/.test(k))
+  .map(k=>k.slice(-2));
+function collectionOf(path) {
+  const code=/^covers\/([a-z]{2})-/.exec(path)?.[1].toUpperCase();
+  return collections.includes(code) ? code : "CH";
+}
+function randomOptions(select,prefix="") {
+  select.append(new Option(prefix ? tr("randomArt")+" · "+tr("allCollections") : tr("allCollections"),prefix));
+  for (const code of collections) select.append(new Option((prefix ? tr("randomArt")+" · " : "")+tr("collection"+code),prefix+code));
+}
+function randomArtwork(owner,theme=owner.randomTheme) {
+  const code=collections.includes(theme) ? theme : "";
+  if (coverPicks.get(owner)?.code!==code) {
+    const all=Array.from(artwork.keys());
+    const choices=code ? all.filter(path=>collectionOf(path)===code) : all;
+    let previous;
+    try { previous=localStorage.getItem(key+".lastCover"); } catch {}
+    const pool=choices.filter(src=>src!==previous);
+    const src=pool[Math.floor(Math.random()*pool.length)] || choices[0] || all[0];
+    coverPicks.set(owner,{code,src});
+    try {localStorage.setItem(key+".lastCover",src);} catch {}
+  }
+  return coverPicks.get(owner).src;
+}
+function randomCoverControls() {
+  const row=preferenceNode("div","","randomCovers");
+  row.append(preferenceNode("span",tr("randomArt")));
+  function toggle(shared,id) {
+    const target=shared ? state : current();
+    function update(prop,value) {
+      const next={...target};
+      if (value) next[prop]=value;
+      else delete next[prop];
+      try {
+        savePreference(shared ? next : {...state,profiles:state.profiles.map(p=>p===target ? next : p)});
+        coverSettings();
+        document.getElementById(id+(value && prop==="randomCover" || prop==="randomTheme" ? "Theme" : "")).focus();
+      } catch(e) {
+        input.checked=target.randomCover===true;
+        select.value=target.randomTheme || "";
+        $("#error").textContent=e.message;
+      }
+    }
+    const control=preferenceNode("label",tr(id));
+    const input=document.createElement("input");
+    input.id=id;
+    input.type="checkbox";
+    input.checked=target.randomCover===true;
+    input.onchange=()=>update("randomCover",input.checked);
+    control.append(input);
+    const select=document.createElement("select");
+    select.id=id+"Theme";
+    select.setAttribute("aria-label",tr("randomArt")+" · "+tr(id));
+    randomOptions(select);
+    select.value=collections.includes(target.randomTheme) ? target.randomTheme : "";
+    select.disabled=!input.checked;
+    select.onchange=()=>update("randomTheme",select.value);
+    const pair=preferenceNode("div","","randomScope");
+    pair.append(control,select);
+    row.append(pair);
+  }
+  toggle(false,"randomProfile");
+  toggle(true,"randomShared");
+  row.append(preferenceNode("small",tr("randomHint")));
+  return row;
+}
+function scenePicker(value, profile = false, random = false, theme) {
   const label = document.createElement("label");
   label.textContent = tr(profile ? "profileTheme" : "groupTheme");
   const select = document.createElement("select");
   select.id = profile ? "profileTheme" : "groupTheme";
   select.add(new Option(tr(profile ? "common" : "noScene"), ""));
   if (profile) {
+    const randomList=document.createElement("optgroup");
+    randomList.label=tr("randomArt");
+    randomOptions(randomList,"random");
+    select.append(randomList);
     select.add(new Option(tr("mountains"), "mountains"));
     if (value && !artwork.has(value)) select.add(new Option(tr("customScene"), "custom"));
   }
-  for (const region of ["collectionCH","collectionCA"]) {
+  for (const region of collections) {
     const list = document.createElement("optgroup");
-    list.label = tr(region);
+    list.label = tr("collection"+region);
     for (const [path,key] of artwork) {
-      if (path.startsWith("covers/ca-") === (region === "collectionCA")) {
+      if (collectionOf(path) === region) {
         list.append(new Option(tr(key),path));
       }
     }
     select.append(list);
   }
-  select.value = artwork.has(value) ? value : profile && value === null ? "mountains" :
+  select.value = random ? "random"+(collections.includes(theme) ? theme : "") : artwork.has(value) ? value : profile && value === null ? "mountains" :
     profile && value ? "custom" : "";
-  const selected = () => select.value === "custom" ? value :
+  const selected = () => select.value==="custom" || select.value.startsWith("random") ? value :
     select.value === "mountains" ? null : select.value || undefined;
   const preview = document.createElement("div");
   preview.className = "groupPreview";
   select.onchange = () => {
-    const path = profile && !select.value ? state.cover : selected();
+    const path = select.value.startsWith("random") ? randomArtwork(select,select.value.slice(6)) :
+      profile && !select.value ? (state.randomCover ? randomArtwork(sharedPick,state.randomTheme) : state.cover) : selected();
     const src = artwork.has(path) ? thumbnail(path) : path ? coverUrl(path) : "";
     preview.hidden = !src;
     preview.style.backgroundImage = src ? 'url("' + src + '")' : "";
@@ -70,6 +145,7 @@ function chooseCoverPath() {
         img.src = coverUrl(src);
         await img.decode();
         if (!dialog.open || !input.isConnected || profile !== current()) return;
+        delete profile.randomCover;
         profile.cover = src;
         requestedPicture = undefined;
         commit();
@@ -192,16 +268,16 @@ function coverGallery() {
   gallery.className = "coverGallery";
   const tabs = document.createElement("div");
   tabs.className = "coverCollections";
-  const canadian = path => path?.startsWith("covers/ca-");
-  function show(canada) {
-    for (const tab of tabs.children) tab.setAttribute("aria-pressed", tab === tabs.children[Number(canada)]);
+  function show(code) {
+    for (const tab of tabs.children) tab.setAttribute("aria-pressed", tab.dataset.code===code);
     gallery.replaceChildren();
     for (const [src, key] of artwork) {
-      if (canadian(src) === canada) addTile(src, key);
+      if (collectionOf(src) === code) addTile(src, key);
     }
   }
   function addTile(src, key) {
     const tile = button(tr(key), () => {
+      delete current().randomCover;
       current().cover = src;
       commit();
     });
@@ -218,8 +294,11 @@ function coverGallery() {
     tile.prepend(preview);
     gallery.append(tile);
   }
-  tabs.append(button(tr("collectionCH"), () => show(false)),
-    button(tr("collectionCA"), () => show(true)));
-  fields.append(tabs, gallery);
-  show(!!canadian(activeCover()));
+  for (const code of collections) {
+    const tab=button(tr("collection"+code),()=>show(code));
+    tab.dataset.code=code;
+    tabs.append(tab);
+  }
+  fields.append(randomCoverControls(),tabs, gallery);
+  show(collectionOf(activeCover()));
 }

@@ -508,7 +508,8 @@ function profileForm(profile) {
         throw Error(tr("duplicate"));
       }
       const {type,emoji} = selectedIcon();
-      const settings = {symbol:emoji ? undefined : type || undefined,emoji,cover:selectedScene()};
+      const settings = {symbol:emoji ? undefined : type || undefined,emoji,cover:selectedScene(),randomCover:$("#profileTheme").value.startsWith("random") || undefined,
+        randomTheme:$("#profileTheme").value.startsWith("random") ? $("#profileTheme").value.slice(6) || undefined : profile?.randomTheme};
       if (profile) {
         Object.assign(profile,settings);
         if (name !== displayName(profile)) {
@@ -536,7 +537,7 @@ function profileForm(profile) {
       : null,
   );
   const selectedIcon = iconPicker(profile, null, true);
-  const selectedScene = scenePicker(profile?.cover, true);
+  const selectedScene = scenePicker(profile?.cover, true, profile?.randomCover, profile?.randomTheme);
 }
 function profileTabs() {
   const tabs = $("#profiles");
@@ -814,23 +815,19 @@ function removeLink(g, l) {
 function linkForm(g, l, owner = current()) {
   if (g?.vault && !vault.open(g)) return;
   const destinations = g?.vault ? [g] : owner.groups.filter(item => !item.plugin && !item.vault);
-  if (!destinations.length) {
-    return groupForm(null, (group) => linkForm(group));
-  }
+  const address = l?.folder ? folderPath(l.url) : l?.url || "";
+  const isFolder = () => /^(?:[a-z]:[\\/]|\/(?!\/)|file:\/\/\/)/i.test($("#url").value.trim());
   modal(
     l ? tr("editLink") : tr("newLink"),
     nameField(l, "nameStatus") +
       (l?.sourcePath ? '<small class="sourcePath">' + esc(l.sourcePath) + '</small>' : "") +
-      "<label>" + tr("address") + '<input required id="url" placeholder="' +
-      tr("urlHint") + '"  value="' +
-      esc(l?.url || "") + '"></label>' +
-      "<label>" + tr("group") + '<select id="group">' +
-      destinations.map((t) =>
-        "<option>" + esc(displayName(t)) + "</option>"
-      ).join(
-        "",
-      ) +
-      "</select></label>" +
+      "<label>" + tr("urlOrPath") + '<input required id="url" placeholder="https://example.org · C:\\Projects · /home/alex" value="' +
+      esc(address) + '"></label>' +
+      '<p class="folderHint" hidden>'+tr("folderHelp")+'</p>' +
+      (destinations.length
+        ? "<label>" + tr("group") + '<select id="group">' +
+          destinations.map(t => "<option>" + esc(displayName(t)) + "</option>").join("") + "</select></label>"
+        : "<label>" + tr("newGroup") + '<input id="firstGroup" maxlength="100" value="'+esc(tr("links"))+'"></label>') +
       '<div class="linkOptions">' +
       '<label><input id="fav" type="checkbox">' + tr("fav") + "</label>" +
       '<label><input id="newWindow" type="checkbox">' + tr("window") +
@@ -842,17 +839,19 @@ function linkForm(g, l, owner = current()) {
       '<input id="iconUrl" placeholder="' + tr("auto") + '"  value="' +
       esc(l?.iconUrl || "") + '"></label></details>',
     () => {
-      const target = destinations[$("#group").selectedIndex];
+      const target = destinations.length ? destinations[$("#group").selectedIndex] : null;
       const { emoji } = selectedIcon();
+      const local = isFolder();
       const item = {
         name: titleValue(),
-        url: urlOf($("#url").value),
+        url: local ? folderUrl($("#url").value) : urlOf($("#url").value),
+        folder: local || undefined,
         fav: $("#fav").checked,
         newWindow: $("#newWindow").checked,
         hideUrl: $("#hideUrl").checked,
         hubId: $("#hubHost") ? $("#hubHost").value || undefined : l?.hubId,
         emoji,
-        iconUrl: !emoji && $("#iconUrl").value.trim()
+        iconUrl: !local && !emoji && $("#iconUrl").value.trim()
           ? urlOf($("#iconUrl").value)
           : undefined,
       };
@@ -871,7 +870,13 @@ function linkForm(g, l, owner = current()) {
         }
         Object.assign(l, item);
         if (target !== g) transfer(g.links, l, target.links);
-      } else target.links.push({ ...item, color: target.color });
+      } else if (target) {
+        target.links.push({ ...item, color: target.color });
+      } else {
+        const color = owner.groups.length % palette.length;
+        const name = $("#firstGroup").value.trim() || tr("links");
+        owner.groups.push({name, color, type:"folder", links:[{...item,color}]});
+      }
       if (owner === current()) $("#query").value = "";
       if (!item.fav) onlyFav = false;
       commit();
@@ -880,7 +885,14 @@ function linkForm(g, l, owner = current()) {
     l ? () => removeLink(g, l) : null,
   );
   const selectedIcon = iconPicker(l, $("#iconUrl"));
-  $("#group").selectedIndex = Math.max(0, destinations.indexOf(g));
+  function showAddressOptions() {
+    const local = isFolder();
+    $(".folderHint").hidden = !local;
+    $("#iconUrl").closest("label").hidden = local;
+  }
+  $("#url").addEventListener("input",showAddressOptions);
+  showAddressOptions();
+  if (destinations.length) $("#group").selectedIndex = Math.max(0, destinations.indexOf(g));
   $("#fav").checked = l?.fav ?? onlyFav;
   $("#newWindow").checked = l?.newWindow === true;
   $("#hideUrl").checked = l?.hideUrl === true;
@@ -960,6 +972,7 @@ async function embedAssets(page) {
 }
 
 async function portable() {
+  if (guard?.active) return modal(tr("masterTitle"),tr("masterOnly"));
   closeMenus();
   const page = document.documentElement.cloneNode(true);
   page.querySelectorAll("[data-hub]").forEach(el => el.remove());
@@ -1035,18 +1048,23 @@ function coverSettings() {
   coverGallery();
   if (activeCover()) {
     fields.append(button(tr("mountains"), () => {
+      delete current().randomCover;
       current().cover = null;
       commit();
     }));
   }
-  if (state.cover && current().cover !== undefined) {
-    fields.append(button(tr("common"), () => {
+  if ((state.cover || state.randomCover) && (current().cover !== undefined || current().randomCover)) {
+    const useShared=button(tr("common"), () => {
+      delete current().randomCover;
       delete current().cover;
       commit();
-    }));
+    });
+    if (state.randomCover) fields.querySelector(".randomCovers").append(useShared);
+    else fields.append(useShared);
   }
-  if (current().cover) {
+  if (current().cover && !current().randomCover) {
     fields.append(button(tr("makeCommon"), () => {
+      delete state.randomCover;
       state.cover = current().cover;
       delete current().cover;
       commit();
@@ -1076,7 +1094,7 @@ $("#picture").onchange = async (e) => {
     const next = {
       ...state,
       profiles: state.profiles.map((p) =>
-        p === current() ? { ...p, cover: picture } : p
+        p === current() ? { ...p, cover: picture, randomCover:undefined } : p
       ),
     };
     saveLocal(next);
@@ -1219,11 +1237,7 @@ function jsonMenu() {
     title,
     button(tr("sync"), jsonSync.settings),
     button(tr("backup"), () =>
-      download(
-        "polka.json",
-        "application/json",
-        davTree.backup(state),
-      )),
+      backupJSON("polka.json",state)),
     button(tr("import"), () => $("#file").click()),
   );
   menu.ontoggle = () => {
@@ -1512,7 +1526,7 @@ function searchPreferences() {
   fields.append(label, shortcutSetting(), hints, linkPreviews.settingsControl());
 }
 
-function settings(start = "appearance") {
+function settings(start = "appearance", guideStep) {
   resetPreferences();
   modal(tr("settings"), "");
   const nav = preferenceNode("div");
@@ -1553,10 +1567,15 @@ function settings(start = "appearance") {
   page("data", "prefData", "prefDisk", () => {
     fields.append(preferenceNode("p", tr("about")), jsonMenu(),
       button(tr("bookmarks"), startBookmarkImport));
-    if (onlineHints.extension) fields.append(button(tr("browserExport"), startBookmarkExport));
-    fields.append(button(tr("download"), portable));
+    if (!guard?.active) {
+      if (onlineHints.extension) fields.append(button(tr("browserExport"), startBookmarkExport));
+      fields.append(button(tr("download"), portable));
+    }
+    if (guard && chrome.storage?.session) fields.append(settingAction(tr("masterTitle"),passwordSettings,"lock"));
+    if (dailyCopies.supported) fields.append(button(tr("dailyTitle"), dailyCopies.settings));
     if (webDav.enabled) fields.append(settingAction("WebDAV · Nextcloud", webDav.showSettings, "cloud"));
   });
+  page("permissions","permTitle","lock",()=>permissionsPanel(guideStep));
   const hubTab = window.polkaHub?.settingsButton();
   if (hubTab) page("hub", null, null, hubTab.onclick, hubTab);
   page("updates", "prefUpdates", "prefUpdate", () => {
@@ -1566,8 +1585,8 @@ function settings(start = "appearance") {
   });
   page("help", "prefHelp", "prefHelp", newTabGuide);
   for (const [label, glyph, url] of [
-    [tr("supportLink"), "coffee", "https://ko-fi.com/tuotu"],
     ["GitHub", "branch", "https://github.com/The-User-Of-The-Universe/polka"],
+    [tr("supportLink"), "coffee", "https://ko-fi.com/tuotu"],
   ]) {
     const link = preferenceNode("a", label, "prefExternal");
     link.href = link.title = url;
@@ -1585,7 +1604,7 @@ $("#file").onchange = async (e) => {
   e.target.value = "";
   if (!f) return;
   try {
-    const data = check(JSON.parse(await f.text()));
+    const data = check(await readBackup(await f.text(),true));
     confirmChange(
       tr("replace"),
       tr("replaceHint", data.profiles.length),
@@ -1595,8 +1614,8 @@ $("#file").onchange = async (e) => {
       },
       tr("restore"),
     );
-  } catch {
-    $("#error").textContent = tr("readFail");
+  } catch (err) {
+    $("#error").textContent = err.message===tr("masterFirst") ? err.message : tr("readFail");
   }
 };
 for (const b of document.querySelectorAll("[data-icon]")) {
@@ -1610,12 +1629,13 @@ $("#importBookmarks").onclick = startBookmarkImport;
 function startBookmarkExport() {
   location.assign(chrome.runtime.getURL("newtab/import.html?export"));
 }
-if (onlineHints.extension && !quickSave) {
+if (onlineHints.extension && !quickSave && !guard?.active) {
   const exportButton = settingAction(tr("browserExport"), startBookmarkExport, "folder");
   exportButton.dataset.text = "browserExport";
   exportButton.id = "exportBookmarks";
   $("#importBookmarks").after(exportButton);
 }
+$("#newtile").onclick = () => dashboard.editor();
 $("#newplugin").onclick = () => plugins.editor();
 $("#close").onclick = () => dialog.close();
 $("#settings").onclick = () => settings();
@@ -1682,11 +1702,13 @@ if (!quickSave) {
   }
   if (onlineHints.extension) {
     // A toolbar save updates open dashboards without replacing an edit in progress.
-    window.addEventListener("storage", (event) => {
+    window.addEventListener("storage", async (event) => {
       if (event.key !== key || !event.newValue || storageInvalid ||
           event.oldValue !== raw || dialog.open || drag) return;
       try {
-        state = check(JSON.parse(event.newValue));
+        const data=check(await readBackup(event.newValue));
+        if (event.oldValue!==raw || event.newValue!==localStorage.getItem(key) || dialog.open || drag) return;
+        state=data;
         raw = event.newValue;
         render();
       } catch {
@@ -1706,7 +1728,14 @@ if (onlineHints.extension && location.pathname === "/newtab/import.html") {
 if (onlineHints.extension && location.pathname === "/newtab/permissions.html") {
   const params=new URLSearchParams(location.search);
   const feature=params.get("feature");
-  if(feature==="dav" && webDav.enabled) webDav.settings();
+  if(feature==="explorer") {
+    settings("permissions");
+    $('#permissionGroups [value="files"]').click();
+    $("#useExplorer")?.focus();
+    if (params.get("retry")==="1" && $("#useExplorer") && !$("#useExplorer").checked)
+      chrome.permissions.contains({permissions:["nativeMessaging"]}).then(ok=>{if(ok) $("#useExplorer")?.click()});
+  } else if(feature==="permissions") settings("permissions");
+  else if(feature==="dav" && webDav.enabled) webDav.settings();
   else if(feature==="music") musicRemote.setting(params);
   else if(feature==="preview" || feature==="hints"){
     const preview=feature==="preview";

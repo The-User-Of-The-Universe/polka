@@ -12,7 +12,7 @@ const webDav = (() => {
       request.onerror = () => reject(request.error);
     });
   }
-  async function store(value) {
+  async function tableStore(value) {
     const database = await open();
     return new Promise((resolve,reject) => {
       const tx = database.transaction("sync",value === undefined ? "readonly" : "readwrite");
@@ -21,6 +21,100 @@ const webDav = (() => {
       tx.oncomplete = () => resolve(op.result);
       tx.onabort = () => reject(tx.error);
     });
+  }
+  async function store(value) {
+    if (!guard?.active || value===null) return tableStore(value);
+    if (value!==undefined) return tableStore(await guard.seal(value,"journal"));
+    const data=await tableStore();
+    if (!data) return data;
+    ensure(guard.isBox(data),"syncRollback");
+    return guard.read(data,"journal");
+  }
+  async function remoteDoc(response,c) {
+    const data=await response.json();
+    if (guard?.active) {
+      ensure(guard.isBox(data),"syncRollback");
+      c.salt=data.salt;
+      return guard.read(data,"webdav");
+    }
+    ensure(!data.polkaLocked,"masterFirst");
+    return data;
+  }
+  async function prepareProtection(s,password) {
+    const c=await tableStore();
+    ensure(c && !c.pending,"davWait");
+    const config=await guard.read(c,"journal",password);
+    const res=await request(config);
+    ensure(res.status===200 && config.etag,"conflict");
+    const box=await res.json();
+    const data=await guard.read(box,"webdav",password);
+    ensure(data.collection===config.collection,"conflict");
+    validate(structuredClone(data.profiles));
+    if (guard.isBox(box)) {
+      Object.assign(s,await guard.prepare(password,box.salt));
+      return async()=>tableStore(await guard.seal(config,"journal",s));
+    }
+    ensure(config.etag===res.headers.get("ETag"),"conflict");
+    const body=JSON.stringify(await guard.seal(data,"webdav",s));
+    return async()=>{
+      const put=await request(config,{"If-Match":config.etag},body);
+      ensure([200,201,204].includes(put.status),"conflict");
+      const verify=await request(config);
+      ensure(verify.status===200 && await verify.text()===body,"davWait");
+      config.etag=verify.headers.get("ETag");
+      await tableStore(await guard.seal(config,"journal",s));
+    };
+  }
+  async function prepareRemoval() {
+    const original=await tableStore();
+    ensure(guard.isBox(original),"davWait");
+    const config=await guard.read(original,"journal");
+    ensure(!config.pending && config.etag,"davWait");
+    const response=await request(config);
+    ensure(response.status===200,"davWait");
+    const oldText=await response.text(), box=JSON.parse(oldText);
+    const encrypted=guard.isBox(box);
+    const data=await guard.read(box,"webdav");
+    ensure(data.collection===config.collection && [1,2].includes(data.polkaDav),"conflict");
+    validate(structuredClone(data.profiles));
+    const etag=response.headers.get("ETag");
+    ensure(etag && (!encrypted || etag===config.etag),"conflict");
+    const body=JSON.stringify(data);
+    delete config.salt;
+    config.time=0;
+    async function restore() {
+      const res=await request(config);
+      ensure(res.status===200,"partialChange");
+      const value=await res.text();
+      if (value===oldText) return;
+      const tag=res.headers.get("ETag");
+      ensure(value===body && tag,"partialChange");
+      const put=await request(config,{"If-Match":tag},oldText);
+      ensure(put.ok,"partialChange");
+    }
+    return {
+      async run() {
+        try {
+          if (encrypted) {
+            const put=await request(config,{"If-Match":etag},body);
+            ensure(put.ok,"conflict");
+            const verify=await request(config);
+            ensure(verify.ok && await verify.text()===body,"davWait");
+            config.etag=verify.headers.get("ETag");
+          } else delete config.etag;
+          await tableStore(config);
+        } catch(e) {
+          if (encrypted && e.message!==tr("conflict")) {
+            try {await restore();} catch {throw Error(tr("partialChange"));}
+          }
+          throw e;
+        }
+      },
+      async undo() {
+        await tableStore(original);
+        if (encrypted) await restore();
+      }
+    };
   }
   function notify(text,error = false) {
     message = text;
@@ -87,8 +181,9 @@ const webDav = (() => {
       ensure(create || res.status === 200,"davInvalid");
       let etag = res.headers.get("ETag");
       ensure(create || /^"[^"]+"$/.test(etag || ""),"davTag");
-      const doc = create ? {polkaDav:1,collection:crypto.randomUUID(),profiles:[],writes:[]} : await res.json();
-      ensure(doc?.polkaDav === 1 && typeof doc.collection === "string" &&
+      const doc = create ? {polkaDav:1,collection:crypto.randomUUID(),profiles:[],writes:[]} : await remoteDoc(res,c);
+      ensure(c.format !== 2 || doc?.polkaDav !== 1,"syncRollback");
+      ensure([1,2].includes(doc?.polkaDav) && typeof doc.collection === "string" &&
         (!c.collection || c.collection === doc.collection) && Array.isArray(doc.writes));
       const remote = create ? [] : validate(doc.profiles);
       if (!available()) return notify(tr("davWait"));
@@ -102,7 +197,7 @@ const webDav = (() => {
       if (local.length && !davTree.same(original.profiles,local)) {
         // Persist identity before network I/O, even if the tab closes during PUT.
         state = {...original,profiles:local};
-        saveLocal(state);
+        await saveLocal(state);
         before = raw;
         render();
       }
@@ -111,7 +206,8 @@ const webDav = (() => {
       validate(profiles);
       const selected = local[original.active]?.syncId;
       const next = {...original,profiles,active:Math.max(0,profiles.findIndex(p=>p.syncId===selected))};
-      const write = !davTree.same(davTree.compactProfiles(profiles), davTree.compactProfiles(remote));
+      const format = doc.polkaDav === 2 || davTree.needsUpgrade(profiles) ? 2 : 1;
+      const write = format !== doc.polkaDav || !davTree.same(davTree.compactProfiles(profiles), davTree.compactProfiles(remote));
       const change = !davTree.same(original,next);
       if (conflicts) c.conflict = true;
       if ((change || write) && (!c.history.length || !davTree.same(c.history[0].local,original))) {
@@ -122,7 +218,8 @@ const webDav = (() => {
         const token = crypto.randomUUID();
         c.pending = {token,local};
         const packed = davTree.forServer(profiles,remote);
-        const body = JSON.stringify({polkaDav:1,polkaVersion,collection:doc.collection,profiles:packed,writes:[...doc.writes.slice(-63),token]});
+        const outgoing = {polkaDav:format,polkaVersion,collection:doc.collection,profiles:packed,writes:[...doc.writes.slice(-63),token]};
+        const body=JSON.stringify(guard?.active ? await guard.forSalt(outgoing,c.salt,"webdav") : outgoing);
         await store(c);
         if (!available() || before !== raw) return changed();
         const put = await request(c,create ? {"If-None-Match":"*"} : {"If-Match":etag},body);
@@ -131,19 +228,20 @@ const webDav = (() => {
         const verify = await request(c);
         ensure(verify.status===200 && /^"[^"]+"$/.test(verify.headers.get("ETag") || ""),"davTag");
         etag = verify.headers.get("ETag");
-        const committed = await verify.json();
+        const committed = await remoteDoc(verify,c);
         ensure(committed?.collection===doc.collection && committed.writes?.includes(token));
-        if (!davTree.same(committed.profiles,packed)) continue;
+        if (committed.polkaDav !== format || !davTree.same(committed.profiles,packed)) continue;
       }
       if (before !== raw || !available()) return changed();
       if (change || !davTree.same(state.profiles,profiles)) {
         // Save recovery copies before changing local storage, including on pulls.
         await store(c);
         if (before !== raw || !available()) return changed();
-        saveLocal(next);
+        await saveLocal(next);
         state = next;
         render();
       }
+      c.format = format;
       c.base = profiles;
       c.etag = etag;
       c.collection = doc.collection;
@@ -160,6 +258,7 @@ const webDav = (() => {
     notify(c.conflict ? tr("davConflict") : tr("saved")+" "+time,!!c.conflict);
   }
   async function run(force=false) {
+    await pendingLocal;
     // Forced saves must queue behind an in-flight poll, including on startup.
     if (!active() || (running && !force)) return;
     running++;
@@ -223,7 +322,7 @@ const webDav = (() => {
             if (source==="remote" && !snap.remote.length) continue;
             const data = source==="local" ? snap.local : {version:2,active:0,profiles:snap.remote};
             history.append(button(when+" · "+(source==="local"?tr("localCopy"):"WebDAV"),()=>
-              download("polka-"+source+"-"+snap.time+".json","application/json",davTree.backup(data))));
+              backupJSON("polka-"+source+"-"+snap.time+".json",data)));
           }
         }
         fields.append(history);
@@ -246,6 +345,8 @@ const webDav = (() => {
     url.placeholder="https://cloud.example/remote.php/dav/files/user/Polka/";
     const user = input("text",tr("davUser"));
     const password = input("password",tr("davPassword"));
+    const unlock = guard?.active ? input("password",tr("masterTitle")) : null;
+    if (unlock) unlock.required=false;
     const connect = button(tr("davJoin"),async()=>{
       if (!$("form").reportValidity()) return;
       connect.disabled=true;
@@ -256,6 +357,17 @@ const webDav = (() => {
         await navigator.locks.request(lock,async()=>{
           ensure(info.isConnected && dialog.open && !active() && !await jsonSync.bound(),"davExclusive");
           ensure(available(),"stopped");
+          if (guard?.active) {
+            const res=await request(c);
+            if (res.status!==404) {
+              ensure(res.status===200);
+              const data=await res.json();
+              ensure(guard.isBox(data),"syncRollback");
+              if (unlock.value) await guard.unlockFile(data,unlock.value,"webdav");
+              else await guard.read(data,"webdav");
+              c.salt=data.salt;
+            }
+          }
           await store(c);
           localStorage.setItem(marker,"1");
           password.value="";
@@ -278,5 +390,6 @@ const webDav = (() => {
     setInterval(poll,60000);
     setTimeout(poll,100);
   }
-  return {enabled,active,showSettings,settings,run,changed,footer};
+  return {enabled,active,prepareProtection,prepareRemoval,showSettings,settings,run,changed,footer,
+    connectionGrant:async()=>{ const c = await store(); return c && grant(c.url); }};
 })();

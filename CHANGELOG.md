@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.43
+
+- Pick Switzerland, Canada or all themes independently for shared and individual random covers. Each new tab picks a picture locally.
+- Review browser, site and file permissions in a step-by-step guide.
+- Protect Polka and managed backups with a password. Keep the password safe. Lost passwords cannot be recovered.
+- Save daily JSON backups and compare or merge conflicting JSON versions.
+- Add local folder shortcuts and dashboard tiles. Update every synced device before adding these items.
+- Improve website icon discovery.
+
 ## 0.1.42
 
 - Protect each group with its own password. Bookmark titles and URLs stay encrypted in JSON and WebDAV. Groups lock on profile switch, reload or after 5 minutes of inactivity. Lost passwords cannot be recovered.

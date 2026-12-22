@@ -546,5 +546,5 @@ const musicRemote = (() => {
     });
     setTimeout(init, 0);
   }
-  return { enabled, setting, applyTransparency };
+  return { enabled, setting, applyTransparency, services, access, current:()=>host };
 })();

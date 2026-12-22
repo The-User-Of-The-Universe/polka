@@ -22,9 +22,8 @@ async function run(engine) {
     assert.equal(await p.textContent("#add"), messages.add[1]);
     assert.equal(await p.locator("#supportToggle, main > header .prefExternal").count(), 0);
     await p.click("#add");
-    await p.fill("#name", "Личная группа");
-    await p.click("#actions .primary");
     await p.waitForSelector("#url");
+    await p.fill("#firstGroup", "Личная группа");
     await p.fill("#name", "Работа");
     await p.fill("#url", "https://example.org/");
     await p.click("#actions .primary");
@@ -36,11 +35,11 @@ async function run(engine) {
       await p.reload();
       assert.equal(await p.getAttribute("html", "lang"), lang);
       await p.click("#settings");
-      const support = p.locator(".prefRail #pref-help + a.prefExternal");
+      const support = p.locator(".prefRail #pref-help + a.prefExternal + a.prefExternal");
       assert.equal(await support.locator("svg").count(), 1);
       assert(await support.isVisible());
       assert.equal(await support.textContent(), messages.supportLink[i]);
-      const repo = p.locator(".prefRail a.prefExternal + a.prefExternal");
+      const repo = p.locator(".prefRail #pref-help + a.prefExternal");
       assert.equal(await repo.getAttribute("href"), "https://github.com/The-User-Of-The-Universe/polka");
       assert.equal(await repo.getAttribute("target"), "_blank");
       assert.equal(await repo.getAttribute("rel"), "noopener noreferrer");
