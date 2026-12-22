@@ -50,6 +50,26 @@ Browser export requests bookmark access to list folders and write profile names,
 
 ## Sharing and deletion
 
-HTML exports and JSON backups contain addresses and covers in readable form. Hiding an address in the interface only changes its appearance. Keep credentials and sensitive tokens out of bookmarks. Profiles are organizational groups, not access controls.
+HTML exports and unencrypted JSON backups can contain readable addresses and covers. Hiding an address in the interface only changes its appearance. Keep credentials and sensitive tokens out of bookmarks. Profiles are organizational groups, not access controls.
 
 To remove a connection, disconnect the file in JSON autosave settings. To remove data, delete only the relevant browser storage and backup files after making any needed copies. Disconnecting leaves the file on disk.
+
+### App links and website clips
+
+App links may include remote desktop IDs, contact details and file paths. The browser hands the target to a registered application when opened. These links may appear in backups and sync. Website clips fetch public pages without cookies or, when authorized, read a selected part of a browser tab that can include signed-in content. Dynamic refresh can open a tab if allowed. URLs, selectors and refresh settings can be backed up and synced. Remove the tile to stop refreshes.
+
+### Portfolios
+
+After you grant access, Polka requests current symbols and conversion pairs from Yahoo Finance without credentials. Yahoo receives your IP address. Polka calculates position values locally. Portfolio quantities, cost basis and settings are included in backups and synchronization. A group password encrypts the contents, leaving the group name visible. Earlier backups and ticker lists in other groups are unchanged.
+
+### Optional heatmaps
+
+After approval, a heatmap or a chart group set to Yahoo Finance sends ticker symbols to Yahoo Finance (query1.finance.yahoo.com), which receives your IP address. Requests omit credentials. Yahoo quotes and exchange rates are reused for one minute across extension tabs in the same browser profile. The in-memory session cache uses hashed symbol keys, excludes quantities and costs, and prunes expired entries on new writes. It is not synced or backed up. TradingView frames manage their own requests. Remove the group to stop updates. [Yahoo privacy policy](https://legal.yahoo.com/us/en/yahoo/privacy/index.html)
+
+### Optional TradingView ticker tape and chart groups
+
+Chart groups load a TradingView frame per symbol and can be removed in their editor. The ticker tape is off by default. Enabling it loads a TradingView frame that receives the selected symbols, language, color theme and your network address. The list is stored in the profile and included in backups and sync. Approval to load a list is local to the browser. Disable the tape in its editor to stop loading it. [TradingView privacy policy](https://www.tradingview.com/privacy-policy/)
+
+### Google Calendar (optional Chrome build)
+
+If you enable a calendar tile, Chrome handles Google authorization. Polka reads the calendar list and events directly from Google for the selected dates to show your agenda and meeting links. The calendar IDs you select stay in this browser profile. Event details are displayed in memory. Polka does not put tokens, calendar IDs or events in backups or sync. The tile name, size and time range do sync. Disconnect the tile and save to stop its requests. You can also revoke access in [Google Account connections](https://myaccount.google.com/connections).

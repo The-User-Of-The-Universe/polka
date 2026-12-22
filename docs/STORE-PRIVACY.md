@@ -1,16 +1,24 @@
 # Polka - New Tab Bookmarks | Privacy policy
 
-Chrome Web Store and Microsoft Edge Add-ons editions. Published by The-User-Of-The-Universe. Last revised 20 December 2026.
+Chrome Web Store and Microsoft Edge Add-ons editions. Published by The-User-Of-The-Universe. Last revised 22 December 2026.
 
 Polka replaces the new tab page with a personal bookmark dashboard. It works without a Polka account. The publisher operates no collection server for these editions and receives no analytics, ads, tracking data or automatic reports. Polka does not sell personal information or use it for advertising, credit decisions or unrelated profiling.
 
 Polka limits use of data obtained through browser APIs to providing the features described below. It does not transfer that data to advertising networks, data brokers or resellers. The Chrome edition follows the Chrome Web Store User Data Policy, including its [Limited Use requirements](https://developer.chrome.com/docs/webstore/program-policies/limited-use).
 
+[Read this policy in seven languages](https://the-user-of-the-universe.github.io/polka/privacy.html)
+
+## Optional Google Calendar in Chrome
+
+Google Calendar sign-in is disabled in Chrome Web Store version 0.1.45. In Chrome builds with Google Calendar enabled, you can authorize read-only access to your calendar list and events. Polka requests the list from Google so you can choose calendars. It fetches upcoming events for the selected time range directly from Google and displays event titles, times and available meeting links. Chrome manages authorization tokens. Polka processes events in memory and stores selected calendar IDs locally in the browser profile until you disconnect the tile and save, delete it, or clear its local data. Tile settings such as the name, height and date range may be backed up or synced. The calendar IDs, tokens and event responses are excluded. The publisher receives no calendar contents. To stop the tile, choose Disconnect tile and save. To revoke the Google grant, visit [Google Account connections](https://myaccount.google.com/connections).
+
+Polka's use and transfer of information received from Google APIs adheres to the [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy), including the Limited Use requirements.
+
 ## Optional WebDAV sync
 
-When you connect, the extension requests access to the HTTPS origin you enter. It sends your username and app password to that server using HTTP Basic authentication over HTTPS. The extension periodically reads and writes polka-sync.json in your chosen folder. This includes all profiles, covers, bookmark titles and URLs, group settings, imported paths, plugin definitions and sync identifiers. The server sees your IP address and request metadata. File contents are not end-to-end encrypted. Use a trusted server, a private folder and a separate revocable app password.
+When you connect, the extension requests access to the HTTPS origin you enter. It sends your username and app password to that server using HTTP Basic authentication over HTTPS. The extension periodically reads and writes polka-sync.json in your chosen folder. This includes all profiles, covers, bookmark titles and URLs, group settings, imported paths, plugin definitions and sync identifiers. The server sees your IP address and request metadata. By default, the file is readable by the server. When the Polka password protects the sync file, the server receives encrypted contents. Earlier versions may remain readable. Use a trusted server, a private folder and a separate revocable app password.
 
-The browser stores the server address, username, app password, merge state and up to five pre-merge recovery snapshots in local IndexedDB. The app password is stored without additional encryption and is excluded from Polka exports and the shared file. Disconnecting removes the connection and recovery history from this browser. It leaves local bookmarks and the server file intact. Revoke the password on your server and remove the file and any versions there separately if needed.
+The browser stores the server address, username, app password, merge state and up to five pre-merge recovery snapshots in local IndexedDB. By default the app password is stored without additional encryption and is excluded from Polka exports and the shared file. Disconnecting removes the connection and recovery history from this browser. It leaves local bookmarks and the server file intact. Revoke the password on your server and remove the file and any versions there separately if needed.
 
 ## What stays on your device
 
@@ -19,9 +27,17 @@ The browser stores the server address, username, app password, merge state and u
 - File import reads browser bookmark HTML or Speed Dial 2 JSON locally. Only selected link titles, URLs and folder information are copied. Speed Dial 2 visit counts are shown for review only. Its thumbnails, preferences and identifiers are not imported.
 - Browser import requests bookmark access to display the folder tree, then requests removal of that permission. It copies selected web bookmarks and leaves originals intact. Last-opened dates, when available, are shown temporarily. Polka does not request the browser history API. It stores local click counts by hashed URL for sorting.
 - Browser export requests bookmark access to list folders and write profile names, group names, bookmark titles and URLs to the destination you select. Merging can update matching titles. Replacing a folder deletes all previous contents after a separate confirmation. The extension requests removal of optional access when you close the export dialog. Browser sync may copy changes to other devices.
-- If you choose a city or coordinates, daylight calculations run locally. Newer builds include the greeting, name, clock settings, player panel transparency and saved coordinates in local bookmark storage and readable JSON backups, including autosave. Earlier builds without a banner field store these settings separately. Standalone HTML and the WebDAV profile file exclude greeting settings and daylight coordinates. Polka does not request GPS access.
-- Manual JSON and personal HTML exports contain readable bookmark data across profiles, including folder paths, cover references or uploaded images and block definitions. Optional autosave writes to a file you select. Its file handle and synchronization metadata are kept in browser storage. A cloud folder may send that file to your chosen provider. Protect exported files and remove them separately.
+- If you choose a city or coordinates, daylight calculations run locally. Without a Polka password, newer builds include the greeting, name, clock settings, player panel transparency and saved coordinates in local bookmark storage and readable JSON backups, including autosave. Earlier builds without a banner field store these settings separately. Standalone HTML and the WebDAV profile file exclude greeting settings and daylight coordinates. Polka does not request GPS access.
+- Unencrypted JSON and personal HTML exports can contain readable bookmark data across profiles, including folder paths, cover references or uploaded images and block definitions. Optional autosave writes to a file you select. Its file handle and synchronization metadata are kept in browser storage. A cloud folder may send that file to your chosen provider. Protect exported files and remove them separately.
 - Installed release notes ship with the extension. The browser handles store updates.
+
+## Optional features in Chrome 0.1.45
+
+- App links store the destination like other bookmarks. Opening one passes its target to the browser and, if allowed, the registered app. Targets can include remote desktop IDs, addresses, phone numbers or file paths. The icons are bundled. Polka does not launch remote sessions in the background.
+- On Windows, the optional, separately installed Explorer helper receives the selected folder path through native messaging when you open a folder with it.
+- When enabled, the Polka password encrypts the local collection, connected writable JSON, managed daily copies, new JSON exports, WebDAV sync data and local WebDAV credentials and recovery history. Group passwords leave group names visible. Caches and file metadata remain outside this protection. Session storage shares temporary unlock information between tabs. An alarm clears expired access even after the last tab closes. Earlier downloads and cloud file histories may remain readable. Daily backups use the selected folder and retention period.
+- Website clips can fetch public pages without cookies. Selecting a region or using dynamic mode lets packaged scripts read a page in a browser tab, which may include signed-in content. Dynamic refresh may open a tab if allowed. The selected content is displayed locally. URLs, selectors and refresh settings can be included in backups. Embedded sites can receive normal web requests when their tiles load.
+- Optional market widgets send selected symbols to TradingView or Yahoo Finance. Yahoo Finance can also receive currency pairs and chart ranges. Quote data is cached across tabs in browser session storage. Holdings, trade quantities and cash balances are calculated locally and may be included in your backups and sync files. Polka does not submit trades.
 
 ## Requests to other services
 
