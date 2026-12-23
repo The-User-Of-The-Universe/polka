@@ -1,5 +1,5 @@
 {
-  "0.1.46": {
+  "0.1.47": {
     "features": [
       [
         "Назначайте сочетания профилям, ссылкам и поисковым строкам. В настройках есть инструкция для Ctrl+T.",
@@ -66,6 +66,11 @@
         "Se han corregido el historial CHF/RUB y las cotizaciones de criptomonedas.",
         "修复了瑞郎兑卢布的历史图表和加密货币报价。"
       ]
+    ]
+  },
+  "0.1.46": {
+    "features": [
+      ["Назначайте сочетания профилям, ссылкам и поисковым строкам. В настройках есть инструкция для Ctrl+T.", "Assign shortcuts to profiles, links and search boxes. Settings now include a Ctrl+T guide.", "Weise Profilen, Links und Suchfeldern Tastenkürzel zu. Die Einstellungen erklären Strg+T.", "Attribuez des raccourcis aux profils, liens et champs de recherche. Consultez le guide Ctrl+T dans les paramètres.", "Assegna scorciatoie a profili, link e campi di ricerca. Nelle impostazioni trovi la guida per Ctrl+T.", "Asigna atajos a perfiles, enlaces y campos de búsqueda. Consulta la guía de Ctrl+T en los ajustes.", "为个人资料、链接和搜索框设置快捷键。在设置中查看 Ctrl+T 指南。"]
     ]
   },
   "0.1.45": {

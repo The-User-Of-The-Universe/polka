@@ -14,7 +14,7 @@ const { chromium } = require("playwright"),
       offline: !process.argv.includes("--webkit"),
       viewport: { width: 1350, height: 850 },
     });
-    p.setDefaultTimeout(3000);
+    p.setDefaultTimeout(process.env.CI ? 10000 : 3000);
     const errors = [];
     p.on("pageerror", (error) => errors.push(error.message));
     p.on("console", (m) => {

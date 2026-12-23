@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.47
+
+- GitHub release covering changes since 0.1.44. Allow more time for dashboard controls to become interactive on CI runners.
+
 ## 0.1.46
 
 - Assign shortcuts to profiles, bookmarks and custom search boxes. See the active Chrome command and how to assign Ctrl+T in Keyboard shortcuts.
