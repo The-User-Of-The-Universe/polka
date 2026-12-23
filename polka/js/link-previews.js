@@ -94,17 +94,7 @@ const linkPreviews = (() => {
     };
     return panel;
   }
-  function eligible(url) {
-    const host = url.hostname.replace(/\.$/, "");
-    return url.protocol === "https:" && !url.username && !url.password &&
-      !url.port &&
-      /^[a-z0-9.-]+\.[a-z][a-z0-9-]+$/i.test(host) &&
-      !/\.(localhost|local|lan|home|internal|intranet|corp|private|test|invalid|example|arpa|onion|localdomain|localnet|mesh|ts\.net)$/i
-        .test(host) &&
-      !/[?&](?:key|api_?key|token|password|secret|access_token|signature|auth|code)=/i
-        .test(url.search);
-  }
-
+  const eligible=publicPageUrl;
   // Only read a bounded prefix. A template keeps remote scripts and tags inert.
   async function load(url, signal, image = false) {
     const response = await fetch(url.href, {

@@ -12,10 +12,12 @@ const icons = {
   wifi: "M2 8q10-9 20 0M5 12q7-6 14 0M8 16q4-4 8 0M12 20h.01",
   film: "M3 4h18v16H3zM10 9l5 3-5 3Z",
   terminal: "M3 4h18v16H3zM7 9l3 3-3 3M13 15h4",
+  prefKeys: "M2 5h20v14H2z M5 9h1m3 0h1m3 0h1m3 0h1 M5 12h1m3 0h1m3 0h1m3 0h1 M8 15h8",
   prefPaint: "M12 3a9 9 0 1 0 0 18c4 0-1-6 4-6h2c5 0 4-12-6-12Z M7 12h.2 M9 8h.2 M14 7h.2 M17 10h.2",
   prefSun: "M2 17h20M5 21h14M6 17a6 6 0 0 1 12 0 M12 2v5M3 8l2 2M21 8l-2 2",
   prefMusic: "M9 18V6l11-3v12 M9 18a3 2 0 1 1-6 0 3 2 0 1 1 6 0 M20 15a3 2 0 1 1-6 0 3 2 0 1 1 6 0",
   prefDisk: "M3 6q0-5 9-5t9 5q0 4-9 4T3 6v12q0 4 9 4t9-4V6M3 12q0 4 9 4t9-4",
+  ticker: "M3 18l6-7 4 4 8-10m-6 0h6v6",
   prefUpdate: "M20 10A8 8 0 0 0 6 6L3 9m0-6v6h6 M4 14a8 8 0 0 0 14 4l3-3m0 6v-6h-6",
   prefHelp: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M9 9a3 3 0 1 1 4 3q-1 .5-1 2 M12 17h.1",
   photo:
@@ -120,6 +122,51 @@ function urlOf(s) {
   }
   return u.href;
 }
+const searchBookmarks=(()=>{
+  function template(value){
+    const input=value.trim().replace(/%7Bquery%7D|%s/gi,"{query}");
+    const invalid=()=>{throw Error(tr("searchTemplateError"))};
+    if(!/^https:\/\/[^/?#\\]+[/?]/i.test(input) || input.split("{query}").length!==2)invalid();
+    const url=new URL(urlOf(input));
+    if(url.protocol!=="https:" || !/(?:\{query\}|%7Bquery%7D)/i.test(url.pathname+url.search))invalid();
+    return url.href.replace(/%7Bquery%7D/gi,"{query}");
+  }
+  function mount(link,group){
+    const wrap=preferenceNode("div","","linkSearch");
+    wrap.dataset.template=link.url;
+    wrap.setAttribute("role","search");
+    const field=document.createElement("input");
+    field.type="search";
+    field.placeholder=displayName(link);
+    field.setAttribute("aria-label",field.placeholder);
+    field.autocomplete="off";
+    field.spellcheck=false;
+    const run=()=>{
+      const query=field.value.trim();
+      if(!query){field.focus();return;}
+      const base=template(link.url);
+      const url=new URL(base.replace("{query}",encodeURIComponent(query)));
+      if(url.origin!==new URL(base).origin)return;
+      if(group)recordOpen(wrap,group,link.url);
+      field.value="";
+      if(link.newWindow)window.open(url.href,"_blank","noopener,noreferrer");
+      else location.assign(url.href);
+    };
+    field.onkeydown=e=>{
+      e.stopPropagation();
+      if(e.key==="Enter" && !e.isComposing){
+        e.preventDefault();
+        if(!e.repeat)run();
+      }
+    };
+    const title=preferenceNode("b",field.placeholder);
+    title.hidden=true;
+    wrap.append(title,field);
+    wrap.onclick=e=>{if(e.target===wrap)field.focus();};
+    return wrap;
+  }
+  return {template,mount};
+})();
 function check(data) {
   if (data.version === 1) {
     data = {
@@ -161,6 +208,7 @@ function check(data) {
   if (Object.hasOwn(data, "banner")) data.banner = bannerSettings(data.banner);
   else if (state?.banner) data.banner = state.banner;
   if (data.randomCover!==true) delete data.randomCover;
+  if (!Number.isInteger(data.coverInterval) || data.coverInterval<10 || data.coverInterval>600 || data.coverInterval%10) delete data.coverInterval;
   checkCover(data.cover);
   return data;
 }
@@ -172,6 +220,7 @@ function checkCover(cover) {
   ) throw Error(tr("badCover"));
 }
 function checkProfile(data) {
+  marketTape.check(data);
   if (!linkGlyphs.has(data.emoji)) delete data.emoji;
   if (data.emoji || !Object.hasOwn(types,data.symbol)) delete data.symbol;
   for (const [key, low, high] of [["hue", -180, 180], ["saturation", 0, 200], ["backgroundSaturation", 0, 400], ["groupTransparency", 0, 100], ["panelTransparency", 0, 100], ["panelBlur", 0, 40]]) {
@@ -197,7 +246,7 @@ function checkProfile(data) {
     ) throw Error(tr("badGroup"));
     if (g.vault !== undefined) {
       const box = g.vault;
-      if (g.links.length || g.plugin !== undefined || box?.v !== 1 ||
+      if (g.links.length || g.plugin !== undefined || box?.v !== 1 || (box.portfolio!==undefined && box.portfolio!==true) ||
           typeof box.salt !== "string" || !/^[A-Za-z0-9+/]{22}==$/.test(box.salt) ||
           typeof box.iv !== "string" || !/^[A-Za-z0-9+/]{16}$/.test(box.iv) ||
           typeof box.data !== "string" || box.data.length < 24 ||
@@ -212,7 +261,10 @@ function checkProfile(data) {
         throw Error(tr("badLink"));
       }
       if (typeof l.sourcePath !== "string") delete l.sourcePath;
-      l.url = l.folder === true ? folderUrl(l.url) : urlOf(l.url);
+      if(l.searchBox===true){
+        if(l.folder)throw Error(tr("searchTemplateError"));
+        l.url=searchBookmarks.template(l.url);
+      }else l.url = l.folder === true ? folderUrl(l.url) : bookmarkUrl(l.url);
       if (!linkGlyphs.has(l.emoji)) delete l.emoji;
       if (l.iconUrl) l.iconUrl = urlOf(l.iconUrl);
       if (!Number.isInteger(l.color) || !palette[l.color]) l.color = g.color;
@@ -255,7 +307,7 @@ function passwordSettings() {
   const active=guard.active;
   modal(tr("masterTitle"),
     '<p>'+tr("masterHelp")+'</p>'+
-    (active ? "" : '<label>'+tr("masterTitle")+'<input id="masterPass" type="password" required minlength="8" autocomplete="new-password"></label>'+
+    (active ? "" : vault.advice()+'<label>'+tr("masterTitle")+'<input id="masterPass" type="password" required minlength="8" autocomplete="new-password"></label>'+
     '<label>'+tr("vaultRepeat")+'<input id="masterRepeat" type="password" required autocomplete="new-password"></label>')+
     '<label>'+tr("masterTime")+'<input id="masterMinutes" required type="number" min="1" max="1440" value="'+guard.minutes()+'"></label><small>'+tr("masterSession")+'</small>',
     async function encrypt(confirmed) {
@@ -349,7 +401,7 @@ function saveLocal(next, restore = false) {
   }
   if (webDav.active()) davTree.identify(next.profiles);
   for (const profile of next.profiles) {
-    if (profile.groups.some(g => g.vault && g.links.length)) throw Error(tr("badGroup"));
+    if (profile.groups.some(g => g.vault && (g.links.length || g.plugin))) throw Error(tr("badGroup"));
   }
   if (davTree.needsUpgrade(next.profiles)) next.version = 3;
   const value = davTree.backup(next);
@@ -676,6 +728,7 @@ function applyTheme() {
   else body.style.removeProperty("--dusk");
   document.documentElement.style.colorScheme = night ? "dark" : "light";
   if (quickSave) return;
+  marketTape.show(night);
   // Blend the two cached landscapes without regenerating the grain each minute.
   const dusk = $("#dusk");
   dusk.hidden = !twilight || !!displayedPicture;
@@ -749,8 +802,147 @@ function titleMarkup(item) {
   if (!suffix || !suffix[1].trim() || !name.slice(0, suffix.index).trim()) return esc(name);
   return `<span class="titlePair"><span>${esc(name.slice(0, suffix.index))}</span><span class="statusPill">${esc(suffix[1].trim())}</span></span>`;
 }
+const linkKeys=(()=>{
+  const mac=/Mac|iPhone|iPad/.test(navigator.platform);
+  const display=value=>mac ? value.replace(/\bAlt\b/g,"Option") : value;
+  function valid(value){
+    return typeof value==="string" && /^(?:Ctrl(?:\+Alt)?|Alt)(?:\+Shift)?\+[A-Z0-9]$/.test(value);
+  }
+  function modifiers(e){
+    return [e.ctrlKey && "Ctrl",e.altKey && "Alt",e.shiftKey && "Shift"].filter(Boolean);
+  }
+  // Use the same physical keys for recording and activation across layouts.
+  function keyCap(e){
+    return /^(?:Key([A-Z])|Digit([0-9]))$/.exec(e.code)?.slice(1).find(Boolean);
+  }
+  function editor(link){
+    const field=$("#linkKey"), clear=$("#clearLinkKey");
+    let previous;
+    $("#linkKeyHelp").textContent=display(tr("keyHelp"));
+    function set(value){
+      field.dataset.shortcut=value;
+      field.value=display(value);
+      clear.hidden=!value;
+    }
+    set(valid(link?.shortcut) ? link.shortcut : "");
+    field.onfocus=()=>{previous=field.dataset.shortcut;};
+    field.onkeydown=e=>{
+      if(e.key==="Tab")return;
+      e.stopPropagation();
+      if(e.key==="Enter" && !e.ctrlKey && !e.altKey)return;
+      e.preventDefault();
+      if(e.repeat || e.metaKey || e.isComposing || e.getModifierState("AltGraph"))return;
+      if(e.key==="Escape"){
+        set(previous);
+        field.blur();
+        return;
+      }
+      if(e.key==="Backspace" || e.key==="Delete")return set("");
+      const cap=keyCap(e);
+      if(!cap)return;
+      const value=[...modifiers(e),cap].join("+");
+      if(valid(value))set(value);
+    };
+    clear.onclick=()=>{set("");field.focus();};
+  }
+  function read(owner,link){
+    const value=$("#linkKey").dataset.shortcut;
+    if(!valid(value))return undefined;
+    // Profile shortcuts are global. Bookmark shortcuts are scoped to one profile.
+    const conflict=()=>{throw Error(tr("keyTaken",display(value)))};
+    if(state.profiles.some(p=>p!==link && p.shortcut===value))conflict();
+    for(const profile of owner ? [owner] : state.profiles)for(const group of profile.groups){
+      const list=group.vault ? vault.openLinks(group) : group.links;
+      if(list.some(l=>l!==link && l.shortcut===value))conflict();
+    }
+    return value;
+  }
+  function bind(row,link){
+    if(!valid(link.shortcut))return;
+    row.dataset.shortcut=link.shortcut;
+    const key=preferenceNode("kbd");
+    key.setAttribute("aria-hidden","true");
+    const tab=row.matches('[role="tab"]');
+    if(tab)row.prepend(key);
+    else row.firstElementChild.after(key);
+    const target=tab ? row : row.querySelector("a,input");
+    target?.setAttribute("aria-keyshortcuts",link.shortcut.replace("Ctrl","Control"));
+  }
+  let timer,tabOffset;
+  function reset(){
+    clearTimeout(timer);
+    const tabs=$("#profiles");
+    if(tabs?.classList.contains("keyFilter")){
+      tabs.classList.remove("keyFilter");
+      for(const tab of tabs.querySelectorAll(".keyMatch"))tab.classList.remove("keyMatch");
+      tabs.scrollLeft=tabOffset;
+    }
+    const grid=$("#groups");
+    if(!grid?.classList.contains("keyFilter"))return;
+    grid.classList.remove("keyFilter");
+    for(const row of grid.querySelectorAll(".keyMatch"))row.classList.remove("keyMatch");
+  }
+  function handle(e){
+    const down=e.type==="keydown";
+    const mod=["Control","Shift","Alt","Option"].includes(e.key);
+    const cap=keyCap(e);
+    if(e.repeat || (!mod && !down))return;
+    if(!mod && !cap)return reset();
+    const focus=document.activeElement;
+    if(e.metaKey || e.isComposing || e.getModifierState("AltGraph") || dialog.open ||
+       document.querySelector("dialog[open]") || $("#query")?.value || focus?.isContentEditable ||
+       (focus?.matches("input,textarea,select") && focus.id!=="query"))return reset();
+    const held=modifiers(e);
+    const pair=held.join("+");
+    if(!held.length)return reset();
+    const tabs=$("#profiles"),grid=$("#groups");
+    const rows=Array.from(document.querySelectorAll('#profiles [role="tab"][data-shortcut],#groups .row[data-shortcut]'));
+    if(cap){
+      const matches=rows.filter(r=>r.dataset.shortcut===pair+"+"+cap);
+      reset();
+      if(matches.length!==1)return;
+      e.preventDefault();
+      if(matches[0].matches('[role="tab"]'))return matches[0].click();
+      const target=matches[0].querySelector("a,input");
+      if(target.matches("input"))target.focus();
+      else target.click();
+      return;
+    }
+    const active=grid?.classList.contains("keyFilter") || tabs?.classList.contains("keyFilter");
+    reset();
+    const matches=rows.filter(r=>held.every(k=>r.dataset.shortcut.split("+").includes(k)));
+    if(!matches.length)return;
+    const show=()=>{
+      if(dialog.open || !matches[0].isConnected)return;
+      linkPreviews.hide();
+      for(const row of matches){
+        const remaining=row.dataset.shortcut.split("+").filter(k=>!held.includes(k));
+        const badge=row.querySelector(":scope > kbd");
+        badge.textContent=display(remaining.join(" + "));
+        badge.classList.toggle("keyFinal",remaining.length===1);
+        row.classList.add("keyMatch");
+      }
+      if(tabs.querySelector(".keyMatch")){
+        tabOffset=tabs.scrollLeft;
+        tabs.classList.add("keyFilter");
+        tabs.scrollLeft=0;
+      }
+      if(grid.querySelector(".keyMatch"))grid.classList.add("keyFilter");
+    };
+    // Avoid reflow for a quick Ctrl+click or normal keyboard editing.
+    if(active || held.length>1)show();
+    else timer=setTimeout(show,140);
+  }
+  window.addEventListener("keydown",handle,true);
+  window.addEventListener("keyup",handle,true);
+  window.addEventListener("blur",reset);
+  document.addEventListener("visibilitychange",reset);
+  return {editor,read,bind,reset,valid,display};
+})();
 function render() {
   if (quickSave) return;
+  linkKeys.reset();
+  marketTape.stopMove();
   vault.sync();
   linkPreviews.hide();
   if (window.polkaLocale && !window.polkaLocale.ready(state.language)) {
@@ -804,7 +996,7 @@ function render() {
       links.sort((a, b) => counts.get(b) - counts.get(a));
     }
     const card = document.createElement("article");
-    card.innerHTML = `<div class="top"><span class="glyph" aria-hidden="true">${g.emoji ? esc(g.emoji) : icon(g.type, 21)}</span><h3>${
+    card.innerHTML = `<div class="top"><span class="glyph" aria-hidden="true">${g.emoji ? esc(g.emoji) : icon(g.plugin?.heat?"grid":g.plugin?.view==="tradingview"?"ticker":g.type, 21)}</span><h3>${
       titleMarkup(g)
     }</h3><small>${links.length}</small></div>`;
     const top = card.firstChild;
@@ -822,7 +1014,7 @@ function render() {
     visibleGroups.set(g, card);
     selection.bind(g, card, top);
     tint(top.firstChild, g.color);
-    if (!g.plugin && (!g.vault || vault.open(g))) {
+    if (!g.plugin && (!g.vault || (!g.vault.portfolio && vault.open(g)))) {
       top.append(button(
         tr("addLink") + " · " + displayName(g),
         () => linkForm(g, null, owner),
@@ -832,7 +1024,7 @@ function render() {
     top.append(
       button(
         tr("editGroup") + " " + displayName(g),
-        () => g.plugin ? plugins.editor(g) : groupForm(g, null, owner),
+        () => g.vault?.portfolio ? portfolio.editor(g) : g.plugin ? plugins.editor(g) : groupForm(g, null, owner),
         "more", "editGroup",
       ),
     );
@@ -864,38 +1056,46 @@ function render() {
     }
     card.append(list);
     for (const l of links) {
-      const row = document.createElement("div"),
-        a = document.createElement("a");
+      const row = document.createElement("div");
       row.className = "row";
-      a.href = l.url;
-      a.draggable = false;
-      if (l.newWindow === true) a.target = "_blank";
-      a.rel = "noopener noreferrer";
-      const url = new URL(l.url);
-      const folder = l.folder === true;
-      a.innerHTML = `<span class="badge" aria-hidden="true"><span class="glyph">${
-        l.emoji ? esc(l.emoji) : folder ? icon("folder") : l.symbol ? icon(l.symbol) : g.emoji ? esc(g.emoji) : groupGlyphs[g.type] || icon(g.type)
-      }</span></span><b>${titleMarkup(l)}</b>`;
-      if (l.hideUrl !== true) {
-        a.title = l.url;
-        const host = document.createElement("em");
-        host.textContent = folder ? folderPath(l.url) : url.host;
-        a.lastElementChild.append(host);
-      }
-      if (l.sourcePath) {
-        const firstLine = l.hideUrl === true ? displayName(l) : l.url;
-        a.title = firstLine.replace(/[\r\n]+/g, " ") + "\n" + l.sourcePath;
-        a.setAttribute("aria-description", l.sourcePath);
-      }
       visibleLinks.set(l, row);
-      selection.bindLink(l, row, a);
-      countOpen(a, g);
-      tint(a.firstChild, l.color);
-      window.polkaHub?.bind(a.lastElementChild, l.hubId);
-      if (folder) bindFolder(a,l);
-      else if (!l.emoji) showFavicon(a.firstChild, l, url);
+      let target;
+      if(l.searchBox===true){
+        target=searchBookmarks.mount(l,g);
+      }else{
+        const a = document.createElement("a");
+        a.href = l.url;
+        a.draggable = false;
+        const app = appLinks.parse(l.url);
+        if (!app && l.newWindow === true) a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        const url = new URL(l.url);
+        const folder = l.folder === true;
+        a.innerHTML = `<span class="badge" aria-hidden="true"><span class="glyph">${
+          l.emoji ? esc(l.emoji) : app ? appLinks.svg(app.key) : folder ? icon("folder") : l.symbol ? icon(l.symbol) : g.emoji ? esc(g.emoji) : groupGlyphs[g.type] || icon(g.type)
+        }</span></span><b>${titleMarkup(l)}</b>`;
+        if (l.hideUrl !== true) {
+          a.title = l.url;
+          const host = document.createElement("em");
+          host.textContent = folder ? folderPath(l.url) : app ? app.detail : url.host;
+          a.lastElementChild.append(host);
+        }
+        if (l.sourcePath) {
+          const firstLine = l.hideUrl === true ? displayName(l) : l.url;
+          a.title = firstLine.replace(/[\r\n]+/g, " ") + "\n" + l.sourcePath;
+          a.setAttribute("aria-description", l.sourcePath);
+        }
+        countOpen(a, g);
+        tint(a.firstChild, l.color);
+        window.polkaHub?.bind(a.lastElementChild, l.hubId);
+        if (folder) bindFolder(a,l);
+        else if (!app && !l.emoji) showFavicon(a.firstChild, l, url);
+        if(!app && !folder)linkPreviews.bind(row,a,l,url);
+        target=a;
+      }
+      selection.bindLink(l,row,target);
       row.append(
-        a,
+        target,
         button(
           tr("edit") + " " + displayName(l),
           () => linkForm(g, l, owner),
@@ -918,8 +1118,8 @@ function render() {
           l.fav ? "on" : "",
         ),
       );
+      if(owner===current())linkKeys.bind(row,l);
       sortable("link", row, row, g.links, l, owner);
-      if (!folder) linkPreviews.bind(row, a, l, url);
       list.append(row);
     }
     grid.append(card);
@@ -931,6 +1131,9 @@ function render() {
     grid.innerHTML = '<div class="empty">' +
       (q ? tr("noResults") : onlyFav ? tr("noFav") : tr("empty")) +
       "</div>";
+    if (!q && !onlyFav && onlineHints.extension && raw===null && !storageInvalid && !guard?.active) {
+      grid.querySelector(".empty").append(button(tr("migStart"),migration,"","migStart"));
+    }
   }
   const foot = $("footer");
   foot.textContent = tr("local") + " " +

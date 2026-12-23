@@ -1,0 +1,53 @@
+const {chromium}=require("playwright"),assert=require("node:assert/strict");
+const dir=require("node:path").resolve(process.argv[2]);
+(async()=>{
+ const c=await chromium.launchPersistentContext("",{channel:"chromium",headless:true,
+  args:["--disable-extensions-except="+dir,"--load-extension="+dir]});
+ try {
+  const p=await c.newPage(),errors=[];
+  p.setDefaultTimeout(4000);
+  p.on("pageerror",e=>{console.error(e);errors.push(e)});
+  await c.route(/^https?:/,r=>r.abort());
+  await p.goto("chrome://newtab/");
+  await p.waitForSelector("#query");
+  await p.click("#add");
+  await p.fill("#name","My search...");
+  await p.check("#searchBox");
+  assert.match(await p.innerText("#searchTemplateHelp"),/\{query\}/);
+  await p.fill("#url","https://example.org/?q=");
+  await p.click("#actions .primary");
+  assert(await p.isVisible("#error"));
+  const base="https://example.org/find?term={query}&type=all";
+  await p.fill("#url",base);
+  await p.check("#newWindow");
+  await p.click("#actions .primary");
+  const field=p.locator(".linkSearch input");
+  await field.waitFor();
+  await p.reload();
+  assert.equal(await field.getAttribute("placeholder"),"My search...");
+  assert.equal(await p.locator(".linkSearch .badge,.linkSearch button").count(),0);
+  await p.evaluate(()=>{window.urls=[];window.open=(...args)=>urls.push(args)});
+  await field.press("Enter");
+  await field.pressSequentially("a b/c");
+  assert.equal(await field.inputValue(),"a b/c");
+  const text="кофе & чай + #/?";
+  await field.fill(text);
+  await field.press("Enter");
+  assert.deepEqual(await p.evaluate(()=>urls),[[base.replace("{query}",encodeURIComponent(text)),"_blank","noopener,noreferrer"]]);
+  assert.equal(await field.inputValue(),"");
+  assert.equal(await p.evaluate(()=>check(JSON.parse(davTree.backup(state))).profiles[0].groups[0].links[0].searchBox),true);
+  await p.locator(".row").first().hover();
+  await p.click(".row .edit");
+  assert(await p.isChecked("#searchBox"));
+  assert.equal(await p.inputValue("#url"),base);
+  await p.fill("#url","https://example.org/items/{query}");
+  await p.uncheck("#newWindow");
+  await p.click("#actions .primary");
+  await field.fill("x/y");
+  const request=p.waitForRequest("https://example.org/items/x%2Fy");
+  await field.press("Enter");
+  await request;
+  assert.deepEqual(errors,[]);
+  console.log("Search bookmark PASS");
+ }finally{await c.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

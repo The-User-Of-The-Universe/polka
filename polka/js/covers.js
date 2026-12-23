@@ -32,19 +32,64 @@ function randomOptions(select,prefix="") {
   select.append(new Option(prefix ? tr("randomArt")+" · "+tr("allCollections") : tr("allCollections"),prefix));
   for (const code of collections) select.append(new Option((prefix ? tr("randomArt")+" · " : "")+tr("collection"+code),prefix+code));
 }
-function randomArtwork(owner,theme=owner.randomTheme) {
+function randomArtwork(owner,theme=owner.randomTheme,exclude) {
   const code=collections.includes(theme) ? theme : "";
-  if (coverPicks.get(owner)?.code!==code) {
+  if (exclude || coverPicks.get(owner)?.code!==code) {
     const all=Array.from(artwork.keys());
     const choices=code ? all.filter(path=>collectionOf(path)===code) : all;
     let previous;
     try { previous=localStorage.getItem(key+".lastCover"); } catch {}
-    const pool=choices.filter(src=>src!==previous);
+    const pool=choices.filter(src=>src!==previous && src!==exclude);
     const src=pool[Math.floor(Math.random()*pool.length)] || choices[0] || all[0];
     coverPicks.set(owner,{code,src});
     try {localStorage.setItem(key+".lastCover",src);} catch {}
   }
   return coverPicks.get(owner).src;
+}
+// Only rotate the visible banner. Never commit transient image changes.
+let rotation;
+function scheduleCoverRotation(){
+  const profile=current();
+  const owner=profile.randomCover ? profile :
+    profile.cover===undefined && state.randomCover ? sharedPick : null;
+  const seconds=state.coverInterval;
+  const theme=owner===sharedPick ? state.randomTheme : profile.randomTheme;
+  if(rotation && rotation.owner===owner && rotation.seconds===seconds && rotation.theme===theme)return;
+  clearTimeout(rotation?.timer);
+  rotation=null;
+  if(!owner || !seconds)return;
+  rotation={owner,seconds,theme,timer:setTimeout(()=>{
+    rotation=null;
+    if(!document.hidden && !dialog.open && !document.querySelector(".masterGate:not([hidden])")){
+      randomArtwork(owner,theme,activeCover());
+      updateCover();
+    }else scheduleCoverRotation();
+  },seconds*1000)};
+}
+function rotationControl(){
+  const row=preferenceNode("div","","coverRotation");
+  const label=preferenceNode("label",tr("coverInterval"));
+  label.htmlFor="coverInterval";
+  const input=Object.assign(document.createElement("input"),{
+    id:label.htmlFor,type:"range",min:0,max:600,step:10,value:state.coverInterval || 0
+  });
+  const meter=document.createElement("output");
+  const format=new Intl.NumberFormat(language,{style:"unit",unit:"second",unitDisplay:"short"});
+  function preview(){
+    meter.value=input.valueAsNumber ? format.format(input.valueAsNumber) : tr("coverStill");
+    input.setAttribute("aria-valuetext",meter.value);
+  }
+  input.oninput=preview;
+  input.onchange=()=>{
+    const next={...state};
+    if(input.valueAsNumber)next.coverInterval=input.valueAsNumber;
+    else delete next.coverInterval;
+    try {savePreference(next);}
+    catch(e){input.value=state.coverInterval||0;preview();$("#error").textContent=e.message;}
+  };
+  preview();
+  row.append(label,input,meter);
+  return row;
 }
 function randomCoverControls() {
   const row=preferenceNode("div","","randomCovers");
@@ -85,7 +130,7 @@ function randomCoverControls() {
   }
   toggle(false,"randomProfile");
   toggle(true,"randomShared");
-  row.append(preferenceNode("small",tr("randomHint")));
+  row.append(rotationControl(),preferenceNode("small",tr("randomHint")));
   return row;
 }
 function scenePicker(value, profile = false, random = false, theme) {
@@ -161,6 +206,7 @@ let displayedPicture;
 let requestedPicture;
 let coverVersion = 0;
 function updateCover() {
+  scheduleCoverRotation();
   const picture = activeCover() || "";
   if (picture === requestedPicture) return;
   requestedPicture = picture;

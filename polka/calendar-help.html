@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Polka · Google Calendar</title>
+<style>
+:root{color-scheme:light dark;--accent:light-dark(#14634f,#99dec0);--bg:light-dark(#f6f7f3,#101a1d);--card:light-dark(white,#1c292e)}
+body{margin:0 auto;max-width:760px;padding:28px 6vw 80px;background:var(--bg);font:16px/1.55 system-ui}
+header,nav{display:flex;align-items:center;justify-content:space-between;gap:1rem}header b{font-size:20px}header b:first-letter{color:#ed804a}
+a{color:var(--accent);text-underline-offset:3px}h1{line-height:1.2;font-size:32px;margin:34px 0 14px}
+h2{font-size:19px;margin:0 0 10px;color:var(--accent)}article{background:var(--card);padding:20px 24px;border-radius:16px;margin:14px 0}
+p{margin:8px 0}code{overflow-wrap:anywhere;font-size:14px;user-select:all}.scope{display:block;padding:8px;background:var(--bg);margin:6px 0;border-radius:6px}section{scroll-margin-top:18px}section+section{margin-top:58px;border-top:1px solid #8886}
+html{color-scheme:light dark}article{scroll-margin:16px;overflow-wrap:anywhere}ol,ul{padding-left:22px}li{margin:10px 0}li::marker{color:var(--accent);font-weight:bold}.toc{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:6px 20px;margin:20px 0}.toc a{font-size:15px}article>a{font-size:13px}footer{padding:12px;overflow-wrap:anywhere}
+@media(max-width:500px){article{padding:14px}h1{font-size:26px}body{padding:18px 4vw}}
+</style>
+<header><b>Polka</b><nav><a href="#ru">Русский</a><a href="#en">English</a></nav></header>
+<section id="ru" lang="ru"><h1>Как подключить Google Календарь</h1>
+<p>Для распакованной Полки в Chrome. Если клиент уже создан, проверьте проект, API и тестовый аккаунт перед подключением.</p>
+<div class="toc"><a href="#ru-id">Проверьте ID расширения</a><a href="#ru-project">Выберите проект Google Cloud</a><a href="#ru-api">Включите Google Calendar API</a><a href="#ru-brand">Настройте экран согласия Google</a><a href="#ru-test">Добавьте свой аккаунт в Test users</a><a href="#ru-scopes">Добавьте два разрешения на чтение</a><a href="#ru-client">Получите OAuth Client ID</a><a href="#ru-setup">Сохраните настройки Полки</a><a href="#ru-choose">Выберите календари и проверьте плитку</a><a href="#ru-errors">Если Google отклонил запрос</a></div>
+<article id="ru-id"><h2>1. Проверьте ID расширения</h2><ol><li>Откройте в Chrome <code>chrome://extensions</code>.</li>
+<li>Включите <b>Режим разработчика</b>. На карточке Полки скопируйте ID из 32 букв. Его также видно в настройках плитки в разделе Google Cloud рядом с <b>Extension ID</b>.</li>
+<li>Сохраните этот ID для поля <b>Item ID</b> на шаге 7. На другом компьютере проверьте его ещё раз.</li></ol><a href="#ru">К списку шагов ↑</a></article>
+<article id="ru-project"><h2>2. Выберите проект Google Cloud</h2><ol><li>Откройте <a target="_blank" rel="noopener noreferrer" href="https://console.cloud.google.com/auth/clients">Google Auth Platform → Clients</a> и нажмите название проекта вверху рядом с Google Cloud.</li>
+<li>Если появилось <b>Page not viewable for organizations</b>, выбрана организация. Нажмите карточку нужного проекта в <b>Select a recent project</b> или <b>Select project</b> и выберите проект по его ID. Откройте <b>Clients</b> в левом меню.</li>
+<li>Если вы уже создали клиент Полки, выберите проект, где этот клиент виден в списке. Проверьте тип <b>Chrome Extension</b> и поле <b>Item ID</b>. Если клиент в другом проекте, переключитесь на него.</li>
+<li>Если проекта ещё нет, откройте <a target="_blank" rel="noopener noreferrer" href="https://console.cloud.google.com/projectcreate">Create project</a>, укажите имя <b>Polka</b>, нажмите <b>Create</b> и выберите созданный проект.</li>
+<li>Запомните ID проекта. Сверяйте его при каждом переходе по ссылкам из инструкции.</li></ol><a href="#ru">К списку шагов ↑</a></article>
+<article id="ru-api"><h2>3. Включите Google Calendar API</h2><ol><li>Откройте <a target="_blank" rel="noopener noreferrer" href="https://console.cloud.google.com/apis/library/calendar-json.googleapis.com">Google Calendar API</a>. Вручную эту страницу можно найти через <b>APIs &amp; Services → Library</b>, затем поиск по названию Google Calendar API.</li>
+<li>Проверьте проект вверху страницы. Нажмите <b>Enable</b> («Включить»). Если видите <b>Manage</b> («Управление»), переходите к проверке.</li>
+<li>Дождитесь окончания загрузки. Кнопка <b>Try this API</b> открывает инструмент для пробных запросов. По ней нельзя определить состояние API.</li>
+<li>Откройте <a target="_blank" rel="noopener noreferrer" href="https://console.cloud.google.com/apis/dashboard">APIs &amp; Services → Enabled APIs &amp; services</a> и найдите <b>Google Calendar API</b> в списке включённых сервисов. Если его нет, проверьте проект и вернитесь в библиотеку. Если у вас нет прав на включение, обратитесь к администратору проекта.</li></ol><a href="#ru">К списку шагов ↑</a></article>
+<article id="ru-brand"><h2>4. Настройте экран согласия Google</h2><ol><li>Откройте <b>Google Auth Platform →</b> <a target="_blank" rel="noopener noreferrer" href="https://console.cloud.google.com/auth/branding">Branding</a>. Если настройка уже выполнена, переходите к шагу 5.</li>
+<li>Нажмите <b>Get started</b>. Введите название <b>Polka</b> и выберите <b>User support email</b>. Нажмите <b>Next</b>.</li>
+<li>Для личного аккаунта выберите <b>External</b>. Укажите контактный email, ознакомьтесь с условиями и завершите настройку через <b>Create</b>.</li></ol><a href="#ru">К списку шагов ↑</a></article>
+<article id="ru-test"><h2>5. Добавьте свой аккаунт в Test users</h2><ol><li>Откройте <a target="_blank" rel="noopener noreferrer" href="https://console.cloud.google.com/auth/audience">Audience</a>. Проверьте <b>Publishing status → Testing</b> и <b>User type → External</b>. При этих настройках доступ получают только добавленные тестировщики.</li>
+<li>Прокрутите ниже <b>OAuth user cap</b> до раздела <b>Test users</b>. Если под <b>User information</b> написано <b>No rows to display</b>, список пуст.</li>
+<li>Нажмите <b>+ Add users</b>. Введите email аккаунта Google с нужным календарём, которым вы пользуетесь в профиле Chrome. Подтвердите адрес и нажмите <b>Save</b>.</li>
+<li>Проверьте, что email появился в таблице <b>User information</b>. Для личного тестирования оставьте <b>Testing</b>. Кнопки <b>Publish app</b> и <b>Make internal</b> не нужны. Подсказка про Branding под Publish app относится к публикации.</li></ol><a href="#ru">К списку шагов ↑</a></article>
+<article id="ru-scopes"><h2>6. Добавьте два разрешения на чтение</h2><ol><li>Откройте <a target="_blank" rel="noopener noreferrer" href="https://console.cloud.google.com/auth/scopes">Data Access</a> и нажмите <b>Add or remove scopes</b>.</li>
+<li>Выберите разрешение на чтение списка календарей.<code class="scope">https://www.googleapis.com/auth/calendar.calendarlist.readonly</code></li>
+<li>Добавьте чтение событий.<code class="scope">https://www.googleapis.com/auth/calendar.events.readonly</code></li>
+<li>Если нужных строк нет, проверьте шаг 3 и добавьте адреса вручную в поле для дополнительных scopes. Нажмите <b>Update → Save</b>. Проверьте обе строки в списке. Адреса вводятся в Google Cloud, открывать их как веб-страницы не нужно.</li></ol><a href="#ru">К списку шагов ↑</a></article>
+<article id="ru-client"><h2>7. Получите OAuth Client ID</h2><ol><li>В <a target="_blank" rel="noopener noreferrer" href="https://console.cloud.google.com/auth/clients">Google Auth Platform → Clients</a> откройте существующий клиент Полки или нажмите <b>Create client</b>.</li>
+<li>Выберите <b>Application type → Chrome Extension</b>, укажите имя <b>Polka Local</b>. В <b>Item ID</b> вставьте 32 буквы из шага 1. Нажмите <b>Create</b>.</li>
+<li>Скопируйте <b>Client ID</b> с окончанием <code>.apps.googleusercontent.com</code>. Вставляйте его только в Полке. Секрет клиента и токены не нужны.</li></ol><a href="#ru">К списку шагов ↑</a></article>
+<article id="ru-setup"><h2>8. Сохраните настройки Полки</h2><ol><li>Откройте <b>Добавить → Google Calendar</b> или настройки существующей плитки. Если доступна кнопка <b>Выбрать календари</b>, переходите к шагу 9.</li>
+<li>Разверните <b>Google Cloud</b>, вставьте Client ID и нажмите <b>Сохранить</b>. В окне выбора откройте папку, которую загрузили через «Загрузить распакованное расширение». Выберите <code>manifest.json</code> рядом с папками <code>newtab</code> и <code>icons</code>. Разрешите запись. Плитка сохранится автоматически.</li>
+<li>Если запись заблокирована, нажмите <b>↓ manifest.json</b>. Замените исходный файл скачанным в той же папке, сохранив имя <code>manifest.json</code>. Нажмите <b>Сохранить</b> ещё раз.</li>
+<li>В <code>chrome://extensions</code> нажмите круглую стрелку на карточке Полки. Откройте новую вкладку.</li></ol><a href="#ru">К списку шагов ↑</a></article>
+<article id="ru-choose"><h2>9. Выберите календари и проверьте плитку</h2><ol><li>На плитке нажмите <b>Выбрать календари</b> (Choose calendars). Ссылка Google Calendar внизу открывает сайт отдельно.</li>
+<li>Подтвердите вход в Google под аккаунтом из шага 5. Разрешите чтение календарей и событий.</li>
+<li>Отметьте нужные календари. Для проверки выберите <b>7 дней</b>, задайте высоту и нажмите <b>Сохранить</b>. Выбор календарей хранится в этом браузере.</li>
+<li>Сверьте ближайшую встречу с Google Календарём. Если встреч нет, проверьте выбранные календари и период. Прошедшие и отклонённые события не показываются.</li></ol><a href="#ru">К списку шагов ↑</a></article>
+<article id="ru-errors"><h2>Если Google отклонил запрос</h2><ul><li><b>HTTP 403 · SERVICE_DISABLED / accessNotConfigured</b> - проверьте проект клиента на шаге 2 и включение API на шаге 3. После включения подождите несколько минут и снова нажмите Choose calendars.</li>
+<li><b>access_denied / HTTP 403 без уточнения</b> - проверьте аккаунт в Chrome и таблицу Test users на шаге 5. Код 403 может иметь несколько причин.</li>
+<li><b>ACCESS_TOKEN_SCOPE_INSUFFICIENT / insufficientPermissions</b> - повторите шаги 6 и 9 и подтвердите оба разрешения.</li>
+<li><b>invalid_scope / legacy API</b> - проверьте полные адреса на шаге 6 по <a target="_blank" rel="noopener noreferrer" href="https://developers.google.com/identity/protocols/oauth2/scopes">Google OAuth scopes</a>. <b>invalid_client</b> - сверьте тип клиента и Item ID на шаге 7.</li>
+<li><b>domainPolicy</b> - обратитесь к администратору Workspace. При <b>rateLimitExceeded</b> повторите попытку позднее.</li></ul><a href="#ru">К списку шагов ↑</a></article></section>
+<section id="en" lang="en"><h1>Connect Google Calendar in Chrome</h1>
+<p>For unpacked Polka builds. If you already have a client, check the project, API and test user before connecting.</p>
+<div class="toc"><a href="#en-id">Find the extension ID</a><a href="#en-project">Select the Google Cloud project</a><a href="#en-api">Enable Google Calendar API</a><a href="#en-brand">Set up the Google consent screen</a><a href="#en-test">Add your account to Test users</a><a href="#en-scopes">Add both read-only scopes</a><a href="#en-client">Get the OAuth client ID</a><a href="#en-setup">Save the tile in Polka</a><a href="#en-choose">Choose calendars and check the tile</a><a href="#en-errors">If Google denies access</a></div>
+<article id="en-id"><h2>1. Find the extension ID</h2><ol><li>Open <code>chrome://extensions</code> in Chrome.</li>
+<li>Enable <b>Developer mode</b>. Copy the 32-letter ID on the Polka card. The tile settings also show it under Google Cloud next to <b>Extension ID</b>.</li>
+<li>Use this ID for <b>Item ID</b> in step 7. Check it again on each computer.</li></ol><a href="#en">Back to steps ↑</a></article>
+<article id="en-project"><h2>2. Select the Google Cloud project</h2><ol><li>Open <a target="_blank" rel="noopener noreferrer" href="https://console.cloud.google.com/auth/clients">Google Auth Platform → Clients</a> and click the project name next to Google Cloud at the top.</li>
+<li>If you see <b>Page not viewable for organizations</b>, you selected an organization. Pick a project card under <b>Select a recent project</b> or click <b>Select project</b> and find the project by ID. Open <b>Clients</b> in the sidebar.</li>
+<li>If you already created a client, select the project that lists it. Check the <b>Chrome Extension</b> type and <b>Item ID</b>. Switch projects if needed.</li>
+<li>For a new project open <a target="_blank" rel="noopener noreferrer" href="https://console.cloud.google.com/projectcreate">Create project</a>, name it <b>Polka</b>, click <b>Create</b> and select it.</li>
+<li>Note the project ID. Check it each time you follow a console link in this guide.</li></ol><a href="#en">Back to steps ↑</a></article>
+<article id="en-api"><h2>3. Enable Google Calendar API</h2><ol><li>Open <a target="_blank" rel="noopener noreferrer" href="https://console.cloud.google.com/apis/library/calendar-json.googleapis.com">Google Calendar API</a> or go to <b>APIs &amp; Services → Library</b> and search for Google Calendar API.</li>
+<li>Check the selected project. Click <b>Enable</b>. If you see <b>Manage</b>, proceed to verification.</li>
+<li>Wait for the page to finish loading. <b>Try this API</b> opens a tool for sample requests and does not confirm activation.</li>
+<li>Open <a target="_blank" rel="noopener noreferrer" href="https://console.cloud.google.com/apis/dashboard">APIs &amp; Services → Enabled APIs &amp; services</a> and find <b>Google Calendar API</b> in the enabled services list. If missing, check the project and return to the library. Ask your project administrator if you lack permission to enable APIs.</li></ol><a href="#en">Back to steps ↑</a></article>
+<article id="en-brand"><h2>4. Set up the Google consent screen</h2><ol><li>Go to <b>Google Auth Platform →</b> <a target="_blank" rel="noopener noreferrer" href="https://console.cloud.google.com/auth/branding">Branding</a>. If already configured, go to step 5.</li>
+<li>Click <b>Get started</b>. Enter <b>Polka</b>, select a <b>User support email</b> and click <b>Next</b>.</li>
+<li>Choose <b>External</b> for a personal account. Add a contact email, review the terms and finish with <b>Create</b>.</li></ol><a href="#en">Back to steps ↑</a></article>
+<article id="en-test"><h2>5. Add your account to Test users</h2><ol><li>Open <a target="_blank" rel="noopener noreferrer" href="https://console.cloud.google.com/auth/audience">Audience</a>. Check for <b>Publishing status → Testing</b> and <b>User type → External</b>. In this mode only listed test users can connect.</li>
+<li>Scroll past <b>OAuth user cap</b> to <b>Test users</b>. <b>No rows to display</b> under <b>User information</b> means the list is empty.</li>
+<li>Click <b>+ Add users</b>. Enter the Google account email you use for the calendar in your Chrome profile. Confirm the address and click <b>Save</b>.</li>
+<li>Verify that the email appears in the <b>User information</b> table. Stay in <b>Testing</b>. You can leave <b>Publish app</b> and <b>Make internal</b> alone. The Branding reminder under Publish app concerns publication.</li></ol><a href="#en">Back to steps ↑</a></article>
+<article id="en-scopes"><h2>6. Add both read-only scopes</h2><ol><li>Open <a target="_blank" rel="noopener noreferrer" href="https://console.cloud.google.com/auth/scopes">Data Access</a> and click <b>Add or remove scopes</b>.</li>
+<li>Select read access to the calendar list.<code class="scope">https://www.googleapis.com/auth/calendar.calendarlist.readonly</code></li>
+<li>Select read access to events.<code class="scope">https://www.googleapis.com/auth/calendar.events.readonly</code></li>
+<li>If missing, check step 3 and enter the full strings manually under additional scopes. Click <b>Update → Save</b>. Check that both appear. These strings belong in Google Cloud. Opening them in a browser does not test access.</li></ol><a href="#en">Back to steps ↑</a></article>
+<article id="en-client"><h2>7. Get the OAuth client ID</h2><ol><li>In <a target="_blank" rel="noopener noreferrer" href="https://console.cloud.google.com/auth/clients">Google Auth Platform → Clients</a> open your Polka client or click <b>Create client</b>.</li>
+<li>Select <b>Application type → Chrome Extension</b>. Name it <b>Polka Local</b>. Enter the 32 letters from step 1 in <b>Item ID</b> and click <b>Create</b>.</li>
+<li>Copy the <b>Client ID</b> ending in <code>.apps.googleusercontent.com</code>. Enter it only in Polka. No client secret or tokens are needed.</li></ol><a href="#en">Back to steps ↑</a></article>
+<article id="en-setup"><h2>8. Save the tile in Polka</h2><ol><li>Choose <b>Add → Google Calendar</b> or edit an existing tile. If <b>Choose calendars</b> is available, skip to step 9.</li>
+<li>Expand <b>Google Cloud</b>, paste the Client ID and click <b>Save</b>. Open the folder you selected in Load unpacked. Select <code>manifest.json</code> beside <code>newtab</code> and <code>icons</code>. Allow writing to save the tile automatically.</li>
+<li>If writing is blocked, click <b>↓ manifest.json</b>. Replace the original file in that folder, keeping the name <code>manifest.json</code>. Click <b>Save</b> again.</li>
+<li>At <code>chrome://extensions</code> click the circular reload arrow on Polka’s card. Open a new tab.</li></ol><a href="#en">Back to steps ↑</a></article>
+<article id="en-choose"><h2>9. Choose calendars and check the tile</h2><ol><li>Click <b>Choose calendars</b> on the tile. The footer link opens the Google Calendar website separately.</li>
+<li>Use the Google account from step 5 and allow reading both calendars and events.</li>
+<li>Select your calendars, choose <b>7 days</b> for testing, set the height and click <b>Save</b>. Calendar selection stays in this browser.</li>
+<li>Compare the next meeting with Google Calendar. If empty, check the selected calendars and time range. Past and declined events are excluded.</li></ol><a href="#en">Back to steps ↑</a></article>
+<article id="en-errors"><h2>If Google denies access</h2><ul><li><b>HTTP 403 · SERVICE_DISABLED / accessNotConfigured</b> - verify the OAuth project in step 2 and API activation in step 3. Wait a few minutes after enabling, then click Choose calendars again.</li>
+<li><b>access_denied / HTTP 403 without details</b> - check the Chrome account and Test users table in step 5. Several causes can lead to HTTP 403.</li>
+<li><b>ACCESS_TOKEN_SCOPE_INSUFFICIENT / insufficientPermissions</b> - repeat steps 6 and 9 and grant both permissions.</li>
+<li><b>invalid_scope / legacy API</b> - compare step 6 with the <a target="_blank" rel="noopener noreferrer" href="https://developers.google.com/identity/protocols/oauth2/scopes">Google OAuth scopes</a>. For <b>invalid_client</b>, check the client type and Item ID in step 7.</li>
+<li><b>domainPolicy</b> - ask your Workspace administrator. For <b>rateLimitExceeded</b>, try later.</li></ul><a href="#en">Back to steps ↑</a></article></section>
+<footer><a target="_blank" rel="noopener noreferrer" href="https://developer.chrome.com/docs/extensions/how-to/integrate/oauth">Chrome OAuth</a> · <a target="_blank" rel="noopener noreferrer" href="https://developers.google.com/workspace/guides/configure-oauth-consent">Google Auth Platform</a> · <a target="_blank" rel="noopener noreferrer" href="https://developers.google.com/workspace/calendar/api/auth">Calendar API scopes</a></footer>
+</html>

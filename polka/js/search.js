@@ -200,7 +200,7 @@ const suggest = (() => {
   function uniqueLink(links) {
     const first = links[0];
     for (const link of links) {
-      if (link.href !== first.href) return null;
+      if ((link.dataset.template || link.href) !== (first.dataset.template || first.href)) return null;
     }
     return first;
   }
@@ -217,7 +217,8 @@ const suggest = (() => {
       item.id = "match-" + list.childElementCount;
       item.setAttribute("role", "option");
       item.setAttribute("aria-selected", "false");
-      item.innerHTML = icon(glyph, 17);
+      const app=target?.href && appLinks.parse(target.href);
+      item.innerHTML = app ? appLinks.svg(app.key,17) : icon(glyph, 17);
       const caption = document.createElement("span");
       caption.textContent = title;
       item.append(caption);
@@ -242,7 +243,7 @@ const suggest = (() => {
       };
       list.append(item);
     };
-    const links = document.querySelectorAll("#groups .row > a");
+    const links = document.querySelectorAll("#groups .row > :is(a,.linkSearch)");
     const single = uniqueLink(links);
     for (const link of links) {
       if (list.childElementCount >= 5) break;
@@ -260,7 +261,7 @@ const suggest = (() => {
     }
     const provider = $("#engine").selectedOptions[0].textContent;
     add(q, provider, "search");
-    if (!composing) {
+    if (!composing && !appLinks.matches(q)) {
       onlineHints.request(q, (value) => add(value, provider, "search"));
     }
     list.hidden = false;
@@ -290,7 +291,7 @@ const suggest = (() => {
       if (selected >= 0) return list.children[selected].click();
       if (!field.value.trim()) return;
       if (state.ctrlOpen === true && !e.ctrlKey) return searchWeb();
-      const single = uniqueLink(document.querySelectorAll("#groups .row > a"));
+      const single = uniqueLink(document.querySelectorAll("#groups .row > :is(a,.linkSearch)"));
       if (single) {
         close();
         single.click();

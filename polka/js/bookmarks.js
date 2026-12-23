@@ -181,6 +181,7 @@ function browserReader(file, active, exporting = false) {
 
 // Normalize only the comparison key. Keep the original navigation URL intact.
 function importKey(href) {
+  if(appLinks.matches(href))return href;
   const url = new URL(href);
   const params = new URLSearchParams();
   for (const [name, value] of url.searchParams) {
@@ -302,8 +303,8 @@ function chooseFolder(items, origin = "") {
       for (const folder of subset) {
         for (const item of folder.links) {
           try {
-            if (!/^https?:\/\//i.test(item.url)) throw Error();
-            const url = urlOf(item.url);
+            if (!/^https?:\/\//i.test(item.url) && !appLinks.matches(item.url)) throw Error();
+            const url = bookmarkUrl(item.url);
             const opened = item.dateLastUsed > 0 && item.dateLastUsed <= now
               ? item.dateLastUsed
               : null;
@@ -315,7 +316,7 @@ function chooseFolder(items, origin = "") {
             }
             // Keep the most recently opened copy and its actual folder.
             const link = {
-              name: item.title.trim() || new URL(url).hostname,
+              name: item.title.trim() || appLinks.parse(url)?.name || new URL(url).hostname,
               url,
               sourcePath: origin && folder.path ? origin + " / " + folder.path : folder.path || folder.title,
             };
@@ -359,10 +360,9 @@ function usage(url) {
     return 0;
   }
 }
-function countOpen(a, group) {
-  function record() {
+function recordOpen(a, group, url) {
     try {
-      localStorage.setItem(usageKey(a.href), usage(a.href) + 1);
+      localStorage.setItem(usageKey(url), usage(url) + 1);
     } catch {
       return;
     }
@@ -371,7 +371,9 @@ function countOpen(a, group) {
         if (a.isConnected && !dialog.open) render();
       }, 0);
     }
-  }
+}
+function countOpen(a, group) {
+  const record=()=>recordOpen(a,group,a.href);
   a.addEventListener("click", record);
   a.addEventListener("auxclick", (e) => {
     if (e.button === 1) record();

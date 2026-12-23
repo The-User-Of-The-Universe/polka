@@ -80,6 +80,10 @@ manifest = {
         "https://suggest.yandex.ru/*",
     ],
 }
+import os
+if os.environ.get("POLKA_CALENDAR_CLIENT_ID"):
+    from calendar_client import configure
+    configure(manifest, os.environ["POLKA_CALENDAR_CLIENT_ID"])
 output = root / 'release'
 output.mkdir(exist_ok=True)
 with ZipFile(output / 'polka.zip', 'w', ZIP_DEFLATED) as archive:
@@ -87,10 +91,19 @@ with ZipFile(output / 'polka.zip', 'w', ZIP_DEFLATED) as archive:
     for asset in ("js/polka.js", "css/style.css"):
         archive.write(root / "dist" / asset, asset)
     archive.writestr("manifest.json", json.dumps(manifest, indent=2))
+    archive.write(source / "calendar-help.html", "newtab/calendar-help.html")
     archive.writestr("newtab/index.html", tab)
     archive.writestr("newtab/import.html", tab)
     archive.writestr("newtab/permissions.html", tab)
     app, resources = split_resources(program)
+    if os.environ.get("POLKA_BUNDLE_HELPER") == "1":
+        helper = root / "build/helper"
+        for setup in ("PolkaHelperSetup.exe", "PolkaHelperLocal.exe"):
+            archive.write(helper / setup, "newtab/" + setup)
+        marker = "const helperPackage = false;"
+        if app.count(marker) != 1:
+            raise ValueError("Missing helper package flag")
+        app = app.replace(marker, "const helperPackage = true;")
     archive.writestr("newtab/app.js", app)
     loader = (source / "js/locker.js").read_bytes() + (source / "js/locale-choice.js").read_bytes() + (source / "js/loader.js").read_bytes()
     archive.writestr("newtab/loader.js", b"(() => {\n" + loader + b"\n})();")

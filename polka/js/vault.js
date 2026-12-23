@@ -22,7 +22,7 @@ const vault = (() => {
     const bytes = new TextEncoder().encode(JSON.stringify(links));
     const data = await crypto.subtle.encrypt({name:"AES-GCM",iv}, key, bytes);
     return {v:1, salt, iv:encode(iv), data:encode(data),
-      ...(links.some(link => link.folder === true) ? {format:3} : {})};
+      ...(Array.isArray(links) ? (links.some(link => link.folder === true || appLinks.matches(link.url))?{format:3}:{}) : {format:3,portfolio:true})};
   }
   function clearDialog() {
     if (!dialog.hasAttribute("data-private")) return;
@@ -102,7 +102,8 @@ const vault = (() => {
           const bytes = await crypto.subtle.decrypt({name:"AES-GCM",iv:decode(box.iv)},key,decode(box.data));
           list = JSON.parse(new TextDecoder().decode(bytes));
           const {vault, ...metadata} = g;
-          checkProfile({name:"private",groups:[{...metadata,links:list}]});
+          if(box.portfolio===true)list=portfolio.validate(list);
+          else checkProfile({name:"private",groups:[{...metadata,links:list}]});
         } catch {
           throw Error(tr("vaultError"));
         }
@@ -116,7 +117,10 @@ const vault = (() => {
       }),tr("vaultOpen"));
     dialog.dataset.private = "";
   }
-  function options(g) {
+  function advice(){
+    return '<small class="passwordAdvice">'+tr("passwordAdvice")+'<span>AES-256-GCM · PBKDF2-SHA256 · '+(600000).toLocaleString(language)+'</span></small>';
+  }
+  function options(g,finance=false) {
     const on = !!g?.vault;
     const label = preferenceNode("label",tr("vaultGroup"));
     const toggle = document.createElement("input");
@@ -126,9 +130,10 @@ const vault = (() => {
     toggle.disabled = on && !sessions.has(g);
     label.prepend(toggle," ");
     const details = preferenceNode("div","","vaultOptions");
-    const info = preferenceNode("small",tr(on ? "vaultPlain" : "vaultHint"));
+    const info = preferenceNode("small",tr(on ? (finance?"pfPlain":"vaultPlain") : "vaultHint"));
     details.append(info);
     if (!on) {
+      details.insertAdjacentHTML("beforeend",advice());
       for (const id of ["vaultPass","vaultRepeat"]) {
         const row = preferenceNode("label",tr(id));
         const input = document.createElement("input");
@@ -163,7 +168,7 @@ const vault = (() => {
       if (valid()) save({vault:box, links:[], demo:false});
     });
   }
-  function update(g, old, item) {
+  function update(g, old, item, onSaved) {
     const session = sessions.get(g);
     if (!session) return;
     const list = session.list.slice();
@@ -183,8 +188,48 @@ const vault = (() => {
       session.envelope = box;
       session.list = list;
       jsonSync.changed();
+      if(onSaved){
+        render();
+        if(valid())onSaved();
+        return;
+      }
       clearDialog();
       dialog.close();
+      render();
+    });
+  }
+  // Persist only the envelope for a locked portfolio, even while editing it.
+  function savePortfolio(g,name,plugin,secure){
+    const profile=current(),session=sessions.get(g);
+    return submit(async valid=>{
+      if(g?.vault && !session)throw Error(tr("vaultOpen"));
+      let box;
+      if(secure){
+        let key=session?.key,salt=session?.envelope.salt;
+        if(!key){
+          const password=$("#vaultPass").value;
+          if(Array.from(password.trim()).length<minimumLength || password!==$("#vaultRepeat").value)throw Error(tr("vaultHint"));
+          const bytes=crypto.getRandomValues(new Uint8Array(16));
+          key=await derive(password,bytes);
+          salt=encode(bytes);
+        }
+        box=await seal(plugin,key,salt);
+      }
+      if(!valid() || profile!==current() || (g && (!profile.groups.includes(g)||sessions.get(g)!==session)))return;
+      const next={...(g||{syncId:crypto.randomUUID(),type:"wallet",color:2,links:[]}),name};
+      delete next.plugin;
+      delete next.vault;
+      if(box)next.vault=box;
+      else next.plugin=plugin;
+      const groups=g?profile.groups.map(item=>item===g?next:item):profile.groups.concat(next);
+      await saveLocal({...state,profiles:state.profiles.map(p=>p===profile?{...profile,groups}:p)});
+      profile.groups=groups;
+      if(session && box && sessions.get(g)===session){
+        sessions.delete(g);
+        sessions.set(next,{...session,list:plugin,envelope:box});
+      }
+      jsonSync.changed();
+      if(valid()){clearDialog();dialog.close();}
       render();
     });
   }
@@ -201,21 +246,26 @@ const vault = (() => {
     count.textContent = session.list.length;
     const lock = button(tr("vaultLock"),()=>{ sessions.delete(g);sync();render(); },"lock","vaultLock");
     top.insertBefore(lock,top.querySelector(".editGroup"));
+    if(g.vault.portfolio)return portfolio.mount(card,g,session.list);
     for (const link of session.list) {
       const row = preferenceNode("div","","row privateRow");
       const a = document.createElement("a");
       a.href = link.url;
       a.rel = "noopener noreferrer";
       a.draggable = false;
-      if (link.newWindow) a.target = "_blank";
+      const app=appLinks.parse(link.url);
+      if (!app && link.newWindow) a.target = "_blank";
       const title = preferenceNode("b",displayName(link));
       if (link.folder === true) bindFolder(a,link);
-      if (!link.hideUrl) title.append(preferenceNode("em",link.folder === true ? folderPath(link.url) : new URL(link.url).host));
-      a.append(preferenceNode("span",link.emoji || "🔒","badge"),title);
-      row.append(a,button(tr("edit"),()=>linkForm(g,link),"edit","edit"),
+      if (!link.hideUrl) title.append(preferenceNode("em",link.folder === true ? folderPath(link.url) : app ? app.detail : new URL(link.url).host));
+      const badge=preferenceNode("span",link.emoji || "🔒","badge");
+      if(app && !link.emoji)badge.innerHTML=appLinks.svg(app.key);
+      a.append(badge,title);
+      row.append(link.searchBox===true ? searchBookmarks.mount(link) : a,button(tr("edit"),()=>linkForm(g,link),"edit","edit"),
         button(tr("delete"),()=>removeLink(g,link),"trash","removeLink"));
+      linkKeys.bind(row,link);
       card.append(row);
     }
   }
-  return {sync,options,change,mount,update,clearDialog,open:g=>sessions.has(g)};
+  return {advice,sync,options,change,mount,update,clearDialog,savePortfolio,unlock,portfolio:g=>sessions.get(g)?.list,openLinks:g=>g.vault.portfolio ? [] : sessions.get(g)?.list || [],open:g=>sessions.has(g)};
 })();

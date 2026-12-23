@@ -77,7 +77,7 @@ const dir = require("node:path").resolve(process.argv[2] || "build/local43/exten
     await toggle.click();
     assert.equal(await p.locator(".tileBody iframe").count(),0);
     await p.click('#permissionGroups [value="files"]');
-    await p.click(".permissionsList:visible section:last-child button");
+    await p.click(".permissionsList:visible section:last-child > button");
     await p.waitForSelector("#url");
     console.log(JSON.stringify(errors));
     assert.equal(errors.length,0);

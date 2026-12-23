@@ -1,4 +1,7 @@
-param([Parameter(Mandatory=$true)][ValidatePattern('^[a-p]{32}$')][string]$ExtensionId)
+# Defaults to Chrome Web Store. Supply -ExtensionId explicitly for unpacked builds.
+param([ValidatePattern('^[a-p]{32}$')][string]$ExtensionId='ddehfnejjmnjlnkchaghichgfbjejbap')
+$storeOrigin = 'chrome-extension://ddehfnejjmnjlnkchaghichgfbjejbap/'
+$origins = @("chrome-extension://$ExtensionId/")
 $ErrorActionPreference = 'Stop'
 $base = Join-Path $env:LOCALAPPDATA 'Polka\Explorer'
 $exe = Join-Path $base 'PolkaExplorer.exe'
@@ -9,9 +12,17 @@ if ((Test-Path -LiteralPath $reg) -and (Get-Item -LiteralPath $reg).GetValue('')
 }
 if (Test-Path -LiteralPath $manifest) {
     $old = Get-Content -LiteralPath $manifest -Raw -Encoding UTF8 | ConvertFrom-Json
-    if ($old.path -ne $exe -or "$($old.allowed_origins)" -ne "chrome-extension://$ExtensionId/") {
+    if ($old.path -ne $exe -or $old.name -ne 'io.polka.explorer' -or $old.type -ne 'stdio') {
+        throw 'Unexpected helper configuration.'
+    }
+    foreach ($origin in $old.allowed_origins) {
+        if ($origin -cnotmatch '^chrome-extension://[a-p]{32}/$') { throw 'Unexpected extension origin.' }
+    }
+    if ($origins[0] -ne $storeOrigin -and $old.allowed_origins -notcontains $origins[0] -and
+        @($old.allowed_origins | Where-Object { $_ -ne $storeOrigin }).Count -gt 0) {
         throw 'The existing host belongs to a different extension.'
     }
+    $origins = @(($origins + @($old.allowed_origins)) | Select-Object -Unique)
 }
 foreach ($folder in @((Split-Path $base -Parent),$base)) {
     if (!(Test-Path -LiteralPath $folder)) { New-Item -ItemType Directory -Path $folder | Out-Null }
@@ -28,7 +39,7 @@ $json = @{
     type='stdio'
     description='Open a local folder in Windows Explorer'
     path=$exe
-    allowed_origins=@("chrome-extension://$ExtensionId/")
+    allowed_origins=$origins
 } | ConvertTo-Json
 [IO.File]::WriteAllText($manifest,$json,[Text.UTF8Encoding]::new($false))
 if (!(Test-Path -LiteralPath $reg)) {New-Item -Path $reg -Force | Out-Null}

@@ -87,6 +87,7 @@ function resetView() {
   $("#query").value = "";
 }
 function closeMenus() {
+  hideFinance();
   for (
     const trigger of document.querySelectorAll('.drop [aria-expanded="true"]')
   ) {
@@ -249,7 +250,7 @@ const selection = (() => {
     };
     a.firstElementChild.title = tr("groupSelectHint");
     row.addEventListener("click", e => {
-      if (e.target.closest("button")) return;
+      if (e.target.closest("button,input")) return;
       if (e.ctrlKey || e.metaKey || e.shiftKey || e.target.closest(".badge")) toggle(e);
     }, true);
     a.addEventListener("keydown", e => {
@@ -408,6 +409,7 @@ function sortable(kind, handle, container, list, item, owner = current()) {
     profile: tr("dragProfile"),
   })[kind];
   handle.ondragstart = (e) => {
+    if(e.target.closest("input"))return;
     const batch = selection.batch(item);
     if (kind !== "profile" && !batch) selection.clear();
     drag = { kind, list, item, container, batch, owner };
@@ -494,10 +496,16 @@ function sortable(kind, handle, container, list, item, owner = current()) {
   };
 }
 
+function shortcutField(){
+  return '<div class="keyRecorder"><label for="linkKey">'+tr("linkKeyLabel")+'</label>'+
+      '<div><input readonly id="linkKey" aria-describedby="linkKeyHelp" placeholder="'+esc(tr("keyPress"))+'">'+
+      '<button type="button" hidden id="clearLinkKey" aria-label="'+esc(tr("keyClear"))+'" title="'+esc(tr("keyClear"))+'">×</button></div>'+
+      '<small id="linkKeyHelp">'+esc(tr("keyHelp"))+'</small></div>';
+}
 function profileForm(profile) {
   modal(
     profile ? tr("editProfile") : tr("newProfile"),
-    nameField(profile) + '<div class="groupIcons"><div id="glyphs"></div></div>',
+    nameField(profile) + shortcutField() + '<div class="groupIcons"><div id="glyphs"></div></div>',
     () => {
       const name = titleValue();
       if (
@@ -508,7 +516,7 @@ function profileForm(profile) {
         throw Error(tr("duplicate"));
       }
       const {type,emoji} = selectedIcon();
-      const settings = {symbol:emoji ? undefined : type || undefined,emoji,cover:selectedScene(),randomCover:$("#profileTheme").value.startsWith("random") || undefined,
+      const settings = {shortcut:linkKeys.read(null,profile),symbol:emoji ? undefined : type || undefined,emoji,cover:selectedScene(),randomCover:$("#profileTheme").value.startsWith("random") || undefined,
         randomTheme:$("#profileTheme").value.startsWith("random") ? $("#profileTheme").value.slice(6) || undefined : profile?.randomTheme};
       if (profile) {
         Object.assign(profile,settings);
@@ -536,6 +544,7 @@ function profileForm(profile) {
       }
       : null,
   );
+  linkKeys.editor(profile);
   const selectedIcon = iconPicker(profile, null, true);
   const selectedScene = scenePicker(profile?.cover, true, profile?.randomCover, profile?.randomTheme);
 }
@@ -567,6 +576,7 @@ function profileTabs() {
     choice.setAttribute("aria-controls", "groups");
     choice.tabIndex = i === state.active ? 0 : -1;
     item.append(choice);
+    linkKeys.bind(choice,p);
     sortable("profile", choice, item, state.profiles, p);
     if (i === state.active) {
       choice.id = "activeName";
@@ -616,7 +626,7 @@ $("#profiles").onkeydown = (e) => {
     if (next !== state.active) switchProfile(next);
   }
 };
-for (const trigger of document.querySelectorAll(".drop [aria-expanded]")) {
+for (const trigger of document.querySelectorAll(".drop > [aria-expanded]")) {
   trigger.onclick = () => {
     const menu = document.getElementById(trigger.getAttribute("aria-controls"));
     const open = menu.hidden;
@@ -634,6 +644,11 @@ document.addEventListener("focusin", (e) => {
   if (!e.target.closest(".drop:has([aria-expanded=true])")) closeMenus();
 });
 document.addEventListener("keydown", (e) => {
+  if (!financeMenu.hidden && (e.key==="Escape" || (e.key==="ArrowRight" && financeMenu.contains(e.target)))) {
+    e.preventDefault();
+    $("#financeBack").click();
+    return;
+  }
   if (e.key === "Escape") {
     if (!dialog.open && !drag) selection.clear();
     const trigger = $('.drop [aria-expanded="true"]');
@@ -821,13 +836,20 @@ function linkForm(g, l, owner = current()) {
     l ? tr("editLink") : tr("newLink"),
     nameField(l, "nameStatus") +
       (l?.sourcePath ? '<small class="sourcePath">' + esc(l.sourcePath) + '</small>' : "") +
-      "<label>" + tr("urlOrPath") + '<input required id="url" placeholder="https://example.org · C:\\Projects · /home/alex" value="' +
-      esc(address) + '"></label>' +
+      '<div class="addressField"><div><label for="url">'+tr("urlOrPath")+'</label>'+
+      '<button type="button" id="appInfo" aria-label="'+esc(tr("appSupported"))+'" aria-controls="appExamples">i</button>'+
+      '<div id="appExamples" class="permissionTip" role="group" aria-labelledby="appInfo" popover="auto"></div></div>'+
+      '<input required id="url" placeholder="https://example.org · C:\\Projects · /home/alex" value="' +
+      esc(address) + '"></div>' +
+      '<label class="searchSwitch"><input type="checkbox" id="searchBox">'+tr("searchRow")+'</label>'+
+      '<div id="searchTemplateHelp" hidden>'+tr("searchTemplateHelp")+'</div>'+
+      '<div id="appHint" hidden></div>' +
       '<p class="folderHint" hidden>'+tr("folderHelp")+'</p>' +
       (destinations.length
         ? "<label>" + tr("group") + '<select id="group">' +
           destinations.map(t => "<option>" + esc(displayName(t)) + "</option>").join("") + "</select></label>"
         : "<label>" + tr("newGroup") + '<input id="firstGroup" maxlength="100" value="'+esc(tr("links"))+'"></label>') +
+      shortcutField() +
       '<div class="linkOptions">' +
       '<label><input id="fav" type="checkbox">' + tr("fav") + "</label>" +
       '<label><input id="newWindow" type="checkbox">' + tr("window") +
@@ -841,17 +863,21 @@ function linkForm(g, l, owner = current()) {
     () => {
       const target = destinations.length ? destinations[$("#group").selectedIndex] : null;
       const { emoji } = selectedIcon();
+      const search=$("#searchBox").checked;
       const local = isFolder();
+      const app=appLinks.parse($("#url").value);
       const item = {
-        name: titleValue(),
-        url: local ? folderUrl($("#url").value) : urlOf($("#url").value),
+        name: app && !$("#name").value.trim() ? app.name : titleValue(),
+        shortcut: linkKeys.read(owner,l),
+        searchBox: search || undefined,
+        url: search ? searchBookmarks.template($("#url").value) : local ? folderUrl($("#url").value) : app?.url || urlOf($("#url").value),
         folder: local || undefined,
         fav: $("#fav").checked,
-        newWindow: $("#newWindow").checked,
+        newWindow: !app && $("#newWindow").checked,
         hideUrl: $("#hideUrl").checked,
         hubId: $("#hubHost") ? $("#hubHost").value || undefined : l?.hubId,
         emoji,
-        iconUrl: !local && !emoji && $("#iconUrl").value.trim()
+        iconUrl: !local && !app && !emoji && $("#iconUrl").value.trim()
           ? urlOf($("#iconUrl").value)
           : undefined,
       };
@@ -884,11 +910,37 @@ function linkForm(g, l, owner = current()) {
     tr("save"),
     l ? () => removeLink(g, l) : null,
   );
+  appLinks.bindHelp($("#appInfo"),$("#appExamples"),$("#url"));
+  linkKeys.editor(l);
   const selectedIcon = iconPicker(l, $("#iconUrl"));
+  const mode=$("#searchBox"), addressField=$("#url"), initialPlaceholder=addressField.placeholder;
+  mode.checked=l?.searchBox===true;
+  mode.onchange=showAddressOptions;
   function showAddressOptions() {
     const local = isFolder();
     $(".folderHint").hidden = !local;
-    $("#iconUrl").closest("label").hidden = local;
+    const value=$("#url").value,hint=$("#appHint");
+    const special=appLinks.matches(value);
+    mode.closest("label").hidden=local || special;
+    if(local || special)mode.checked=false;
+    $("#searchTemplateHelp").hidden=!mode.checked;
+    $("#hideUrl").closest("label").hidden=mode.checked;
+    $("#appInfo").hidden=mode.checked;
+    $("#iconUrl").closest("details").hidden=mode.checked;
+    addressField.placeholder=mode.checked ? "https://example.org/search?q={query}" : initialPlaceholder;
+    $("#iconUrl").closest("label").hidden = local || special;
+    $("#newWindow").closest("label").hidden = special;
+    hint.hidden=!special;
+    $("#name").required=true;
+    $("#name").placeholder="";
+    if(!special)return;
+    try{
+      const app=appLinks.parse(value);
+      $("#name").required=false;
+      $("#name").placeholder=app.name;
+      hint.innerHTML=appLinks.svg(app.key);
+      hint.append(preferenceNode("span",app.name+" · "+app.detail));
+    }catch{hint.textContent=tr("appInvalid")}
   }
   $("#url").addEventListener("input",showAddressOptions);
   showAddressOptions();
@@ -982,6 +1034,7 @@ async function portable() {
     if (error.name !== "AbortError") warn(tr("exportFolderError"));
     return;
   }
+  page.querySelector("#marketTape")?.remove();
   page.querySelector("#musicRemote")?.remove();
   page.querySelector("#groupActions")?.remove();
   page.querySelector("#exportBookmarks")?.remove();
@@ -1228,6 +1281,74 @@ function newTabGuide() {
   update();
   if (!dialog.dataset.section) actions.append(button(tr("back"), settings));
 }
+// First install only. Never bind the source file or replace existing data.
+function migration() {
+  const title=tr("migStart");
+  modal(title, '<p>'+esc(tr("migHelp"))+'</p><input type="file" id="migrationFile" accept=".json,application/json">');
+  const input=$("#migrationFile");
+  input.onchange=async()=>{
+    const file=input.files[0];
+    if (!file) return;
+    input.disabled=true;
+    try {
+      const value=JSON.parse(await file.text());
+      if (!dialog.open || !input.isConnected) return;
+      if (!guard?.isBox(value)) return review(check(value));
+      const {salt,iv,data}=value;
+      modal(title,'<label>'+esc(tr("masterTitle"))+'<input id="migPassword" type="password" required autocomplete="off"></label>',async()=>{
+        if (pass.disabled) return;
+        pass.disabled=true;
+        try {
+          const reading=guard.read(value,"json",pass.value);
+          pass.value="";
+          const plain=await reading;
+          if (dialog.open && pass.isConnected) review(check(plain),{polkaLocked:1,salt,iv,data});
+        } catch(e) {
+          if (!dialog.open || !pass.isConnected) return;
+          $("#error").textContent=e.message;
+          pass.disabled=false;
+          pass.focus();
+        }
+      },tr("masterUnlock"));
+      dialog.dataset.private="";
+      const pass=$("#migPassword");
+    } catch {
+      if (!dialog.open || !input.isConnected) return;
+      $("#error").textContent=tr("badJson");
+      input.disabled=false;
+      input.value="";
+    }
+  };
+  function review(next,box) {
+    const groups=next.profiles.flatMap(p=>p.groups);
+    const counts=[next.profiles.length,groups.length,groups.reduce((n,g)=>n+g.links.length,0),groups.filter(g=>g.vault).length];
+    const summary=tr("migCounts").replace(/#[0-3]/g,x=>counts[x[1]]);
+    modal(title,'<strong id="migReview">'+esc(summary)+'</strong><p>'+esc(tr("migReconnect"))+'</p>'+
+      (box?'<p>'+esc(tr("migLocked"))+'</p>':""),async()=>{
+      if (submit.disabled) return;
+      submit.disabled=true;
+      try {
+        const bound=await jsonSync.bound() || (dailyCopies.supported && await jsonSync.dailyConfig());
+        if (!dialog.open || !submit.isConnected) return;
+        if (bound || webDav.active() || !onlineHints.extension || guard?.active || storageInvalid ||
+            raw!==null || localStorage.getItem(key)!==null) throw Error(tr("migBusy"));
+        // Keep the authenticated envelope intact, including its original salt.
+        const text=box ? JSON.stringify(box) : davTree.backup(next);
+        localStorage.setItem(key,text);
+        noteLocalEdit();
+        location.reload();
+      } catch(e) {
+        if (dialog.open && submit.isConnected) {
+          $("#error").textContent=e.message;
+          submit.disabled=false;
+        }
+      }
+    },tr("restore"));
+    const submit=actions.querySelector(".primary");
+    actions.prepend(button(tr("cancel"),()=>dialog.close()));
+  }
+}
+
 function jsonMenu() {
   const menu = document.createElement("details");
   menu.id = "jsonMenu";
@@ -1523,9 +1644,196 @@ function searchPreferences() {
     }
   });
   refresh();
-  fields.append(label, shortcutSetting(), hints, linkPreviews.settingsControl());
+  const focus=preferenceNode("div","","hintSettings");
+  const toggle=Object.assign(document.createElement("input"),{type:"checkbox",id:"focusBlank",checked:state.focusBlank===true});
+  const caption=preferenceNode("label",tr("focusBlank"));
+  caption.prepend(toggle);
+  focus.append(caption,preferenceNode("p",tr("focusBlankHelp")));
+  toggle.onchange=()=>commit({...state,focusBlank:toggle.checked});
+  fields.append(label, focus, shortcutSetting(), hints, linkPreviews.settingsControl());
 }
 
+async function refreshBrowserKey(){
+  const key=fields.querySelector(".browserKey kbd");
+  if (!key) return;
+  try {
+    const commands=await chrome.commands.getAll();
+    const command=commands.find(c=>c.name==="open-search");
+    key.textContent=command?.shortcut || tr("browserKeyNone");
+    key.parentElement?.querySelector("p")?.replaceChildren(tr("browserKeyGuide",command?.description || tr("browserKey")));
+  } catch { key.textContent="–"; }
+}
+window.addEventListener("focus",()=>{
+  if (dialog.open && dialog.dataset.section==="shortcuts") refreshBrowserKey();
+});
+
+function shortcutPreferences(){
+  const list=preferenceNode("div","","shortcutList");
+  const collapsed=new Set();
+  const toolbar=preferenceNode("div","","shortcutTools");
+  const label=preferenceNode("label",tr("keyShowAll"));
+  const all=Object.assign(document.createElement("input"),{type:"checkbox",id:"keyShowAll"});
+  label.prepend(all);
+  all.onchange=draw;
+  const toggleAll=button("",()=>{
+    const fold=state.profiles.some(p=>!collapsed.has(p));
+    for(const profile of state.profiles){
+      if(fold)collapsed.add(profile);
+      else collapsed.delete(profile);
+    }
+    draw();
+  });
+  function syncToolbar(){
+    toggleAll.textContent=toggleAll.title=tr(state.profiles.every(p=>collapsed.has(p))?"keyExpand":"keyCollapse");
+  }
+  toolbar.append(label,toggleAll);
+  if (location.protocol==="chrome-extension:" && globalThis.chrome?.commands?.getAll) {
+    const box=preferenceNode("div","","browserKey");
+    const title=preferenceNode("strong",tr("browserKey"));
+    const key=preferenceNode("kbd","…");
+    title.title=chrome.runtime.id;
+    const url="chrome://extensions/shortcuts";
+    const edit=button(tr("browserKeyEdit"),async()=>{
+      try { await chrome.tabs.create({url}); }
+      catch { edit.textContent=url; }
+    });
+    edit.title=url;
+    box.append(title,key,edit,preferenceNode("p",tr("browserKeyGuide",tr("browserKey"))));
+    fields.append(box);
+    refreshBrowserKey();
+  }
+  fields.append(toolbar,list);
+  function disclosure(item,body,cls){
+    const toggle=button(displayName(item),()=>{
+      if(collapsed.has(item))collapsed.delete(item);
+      else collapsed.add(item);
+      sync();
+      syncToolbar();
+    },"",cls);
+    toggle.insertAdjacentHTML("afterbegin",icon("down",16));
+    function sync(){
+      body.hidden=collapsed.has(item);
+      toggle.setAttribute("aria-expanded",String(!body.hidden));
+    }
+    sync();
+    return toggle;
+  }
+  let editing;
+  function closeEditor(){
+    editing?.remove();
+    editing=null;
+    all.disabled=toggleAll.disabled=false;
+    for(const toggle of list.querySelectorAll("[aria-expanded]:disabled"))toggle.disabled=false;
+    actions.replaceChildren();
+    $("#error").textContent="";
+    $("form").onsubmit=e=>e.preventDefault();
+  }
+  function edit(row,profile,group,item,remove){
+    closeEditor();
+    const panel=preferenceNode("div","","shortcutEditor");
+    editing=panel;
+    row.after(panel);
+    all.disabled=toggleAll.disabled=true;
+    for(const toggle of list.querySelectorAll("[aria-expanded]")){
+      if(toggle.parentElement.nextElementSibling?.contains(panel) || toggle.nextElementSibling?.contains(panel))toggle.disabled=true;
+    }
+    if(remove){
+      panel.textContent=tr("keyRemoveConfirm",linkKeys.display(item.shortcut));
+    }else{
+      panel.innerHTML=shortcutField();
+      linkKeys.editor(item);
+    }
+    const cancel=button(tr("cancel"),()=>{
+      closeEditor();
+      row.querySelector(".keyChange").focus();
+    });
+    const apply=button(tr(remove?"keyClear":"save"),null,"","primary");
+    apply.type="submit";
+    actions.append(cancel,apply);
+    function done(){
+      if(!panel.isConnected || !dialog.open)return;
+      const scroll=fields.scrollTop;
+      closeEditor();
+      draw();
+      fields.scrollTop=scroll;
+    }
+    $("form").onsubmit=async e=>{
+      e.preventDefault();
+      if(apply.disabled)return;
+      const previous=item.shortcut;
+      try{
+        const shortcut=remove ? undefined : linkKeys.read(group ? profile : null,item);
+        if(previous===shortcut)return done();
+        if(group?.vault)return vault.update(group,item,{shortcut},done);
+        apply.disabled=cancel.disabled=true;
+        item.shortcut=shortcut;
+        try{await saveLocal(state);}
+        catch(err){item.shortcut=previous;throw err;}
+        jsonSync.changed();
+        render();
+        done();
+      }catch(err){
+        if(panel.isConnected)$("#error").textContent=err.message;
+      }finally{
+        apply.disabled=cancel.disabled=false;
+      }
+    };
+    panel.scrollIntoView({block:"nearest"});
+    (remove ? cancel : $("#linkKey")).focus({preventScroll:true});
+  }
+  function entry(section,profile,group,item,body){
+    const row=preferenceNode("div","",group?"shortcutRow":"shortcutRow shortcutProfile");
+    const name=displayName(item);
+    const caption=group ? preferenceNode("div") : disclosure(profile,body,"keyProfileToggle");
+    if(group){
+      caption.append(preferenceNode("span",name));
+      if(!all.checked)caption.append(preferenceNode("small",displayName(group)));
+    }
+    const assigned=linkKeys.valid(item.shortcut);
+    const change=button(assigned ? linkKeys.display(item.shortcut) : tr("keyAssign"),
+      ()=>edit(row,profile,group,item,false),"","keyChange");
+    change.title=tr("edit")+" · "+name;
+    change.setAttribute("aria-label",change.title+" · "+change.textContent);
+    row.append(caption,change);
+    if(assigned)row.append(button(tr("keyClear")+" · "+name,()=>edit(row,profile,group,item,true),"trash","keyRemove"));
+    section.append(row);
+  }
+  function draw(){
+    list.replaceChildren();
+    for(const profile of state.profiles){
+      const section=preferenceNode("section");
+      section.setAttribute("aria-label",displayName(profile));
+      const body=preferenceNode("div","","keyBody");
+      entry(section,profile,null,profile,body);
+      section.append(body);
+      for(const group of profile.groups){
+        if(group.plugin || group.vault?.portfolio)continue;
+        if(group.vault && !vault.open(group)){
+          const locked=preferenceNode("div",displayName(group)+" · "+tr("keyLocked"),"shortcutNote");
+          locked.insertAdjacentHTML("afterbegin",icon("lock",15));
+          body.append(locked);
+          continue;
+        }
+        const links=group.vault ? vault.openLinks(group) : group.links;
+        if(!links.length)continue;
+        let container=body;
+        if(all.checked){
+          container=preferenceNode("div","","keyGroupLinks");
+          body.append(disclosure(group,container,"keyGroupToggle"),container);
+        }
+        for(const link of links){
+          if(!all.checked && !linkKeys.valid(link.shortcut))continue;
+          if(group.vault)dialog.dataset.private="";
+          entry(container,profile,group,link);
+        }
+      }
+      if(!body.childElementCount)body.append(preferenceNode("div",tr(all.checked?"keyNoLinks":"keyEmpty"),"shortcutNote"));
+      list.append(section);
+    }
+    syncToolbar();
+  }
+  draw();
+}
 function settings(start = "appearance", guideStep) {
   resetPreferences();
   modal(tr("settings"), "");
@@ -1541,6 +1849,7 @@ function settings(start = "appearance", guideStep) {
   function page(id, key, glyph, draw, customTab) {
     const tab = customTab || settingAction(tr(key), null, glyph);
     tab.onclick = () => {
+      if(dialog.dataset.section==="shortcuts")vault.clearDialog();
       // Tear down the previous pane's form before installing its replacement.
       $("form").onsubmit = submitDefault;
       $("#actions").replaceChildren();
@@ -1563,6 +1872,7 @@ function settings(start = "appearance", guideStep) {
   }
   page("appearance", "prefLook", "prefPaint", prefAppearance);
   page("search", "prefSearch", "search", searchPreferences);
+  page("shortcuts","prefKeys","prefKeys",shortcutPreferences);
   if (musicRemote.enabled) page("music", "music", "prefMusic", () => musicRemote.setting());
   page("data", "prefData", "prefDisk", () => {
     fields.append(preferenceNode("p", tr("about")), jsonMenu(),
@@ -1635,7 +1945,46 @@ if (onlineHints.extension && !quickSave && !guard?.active) {
   exportButton.id = "exportBookmarks";
   $("#importBookmarks").after(exportButton);
 }
+const finance=$("#finance"),financeMenu=$("#financeMenu");
+function hideFinance(){
+  finance.setAttribute("aria-expanded","false");
+  financeMenu.hidden=true;
+  $("#create").inert=false;
+}
+function showFinance(focus){
+  financeMenu.hidden=false;
+  finance.setAttribute("aria-expanded","true");
+  const menu=$("#create"),box=menu.getBoundingClientRect();
+  const compact=box.left<financeMenu.offsetWidth+12;
+  financeMenu.classList.toggle("compact",compact);
+  $("#financeBack").hidden=!compact;
+  const top=finance.getBoundingClientRect().top-box.top-6;
+  financeMenu.style.right=compact?"0":menu.offsetWidth+"px";
+  financeMenu.style.top=menu.offsetTop+(compact?0:Math.max(0,Math.min(top,innerHeight-box.top-financeMenu.offsetHeight-8)))+"px";
+  menu.inert=compact;
+  if(focus||compact)$("#newTicker").focus({preventScroll:true});
+}
+finance.onclick=()=>showFinance(true);
+finance.onpointerenter=e=>{
+  if(e.pointerType==="mouse" && $("#create").getBoundingClientRect().left>320)showFinance(false);
+};
+$("#create").addEventListener("pointerover",e=>{
+  if(e.target.closest("button") && !finance.contains(e.target))hideFinance();
+});
+$("#financeBack").onclick=()=>{hideFinance();finance.focus()};
+finance.onkeydown=e=>{
+  if(e.key==="ArrowLeft"){e.preventDefault();showFinance(true)}
+};
+window.addEventListener("resize",()=>{if(!financeMenu.hidden)showFinance(false)});
+$("#newTicker").onclick=()=>marketTape.editor();
+$("#newAgenda").hidden=!onlineHints.extension;
+$("#newAgenda").onclick=()=>agenda.editor();
+$("#newPortfolio").onclick=()=>portfolio.editor();
+$("#newHeat").onclick=()=>marketTape.editor(null,true,true);
+$("#newCharts").onclick=()=>marketTape.editor(null,true);
 $("#newtile").onclick = () => dashboard.editor();
+$("#newclip").hidden=!onlineHints.extension;
+$("#newclip").onclick=()=>dashboard.editor(undefined,true);
 $("#newplugin").onclick = () => plugins.editor();
 $("#close").onclick = () => dialog.close();
 $("#settings").onclick = () => settings();
@@ -1690,11 +2039,22 @@ if (!quickSave) {
     }, { threshold: 1 }).observe($(".searchDock"));
   }
   if (location.pathname !== "/newtab/import.html") {
+    document.addEventListener("click",event=>{
+      if (state.focusBlank!==true || event.defaultPrevented || event.button!==0 ||
+          event.altKey || event.shiftKey || event.ctrlKey || event.metaKey ||
+          !event.target.matches("body,main,main>header,#hero,#hero h1,#groups") ||
+          document.querySelector("dialog[open]") || !window.getSelection()?.isCollapsed) return;
+      $("#query").focus();
+    });
     const focusSearch = () => {
       if (!dialog.open && document.activeElement === document.body) {
         $("#query").focus({ preventScroll: true });
       }
     };
+    const syncFocus=()=>document.documentElement.classList.toggle("browserUnfocused",!document.hasFocus());
+    window.addEventListener("focus",syncFocus);
+    window.addEventListener("blur",syncFocus);
+    syncFocus();
     focusSearch();
     if (!document.hasFocus()) {
       window.addEventListener("focus", focusSearch, { once: true });
@@ -1728,7 +2088,8 @@ if (onlineHints.extension && location.pathname === "/newtab/import.html") {
 if (onlineHints.extension && location.pathname === "/newtab/permissions.html") {
   const params=new URLSearchParams(location.search);
   const feature=params.get("feature");
-  if(feature==="explorer") {
+  if(feature==="clip") webClip.permission(params);
+  else if(feature==="explorer") {
     settings("permissions");
     $('#permissionGroups [value="files"]').click();
     $("#useExplorer")?.focus();

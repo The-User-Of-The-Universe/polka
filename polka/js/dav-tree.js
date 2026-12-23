@@ -118,8 +118,8 @@ const davTree = (() => {
   // Keep the upgraded format after deletion so peers can distinguish a real
   // deletion from an offline client's stale copy of the previous format.
   function needsUpgrade(profiles) {
-    return profiles.some(p => p.groups.some(g => g.plugin?.view === "dashboard" ||
-      g.vault?.format === 3 || g.links?.some(l => l.folder === true)));
+    return profiles.some(p => p.groups.some(g => ["dashboard","tradingview","portfolio","agenda"].includes(g.plugin?.view) ||
+      g.vault?.format === 3 || g.links?.some(l => l.folder === true || (l.url && !/^https?:/i.test(l.url)))));
   }
   function compactState(state) {
     if (state.version !== 2 && state.version !== 3) return state;
@@ -171,6 +171,9 @@ const davTree = (() => {
         }
         continue;
       }
+      if(left.depth===1 && [before,left,right].some(n=>n?.data.plugin?.view==="portfolio" || n?.data.vault?.portfolio) &&
+         !same(left.data,right.data) && !same(left.data,before?.data) && !same(right.data,before?.data))
+        throw Error("Portfolio conflict");
       // An encrypted group is atomic. Never silently drop a concurrent edit.
       if (left.depth === 1 && (left.data.vault || right.data.vault || before?.data.vault) &&
           !same(left.data.vault,right.data.vault) && !same(left.data.vault,before?.data.vault) &&

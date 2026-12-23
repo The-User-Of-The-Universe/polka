@@ -1,4 +1,124 @@
 {
+  "0.1.46": {
+    "features": [
+      [
+        "Назначайте сочетания профилям, ссылкам и поисковым строкам. В настройках есть инструкция для Ctrl+T.",
+        "Assign shortcuts to profiles, links and search boxes. Settings now include a Ctrl+T guide.",
+        "Weise Profilen, Links und Suchfeldern Tastenkürzel zu. Die Einstellungen erklären Strg+T.",
+        "Attribuez des raccourcis aux profils, liens et champs de recherche. Consultez le guide Ctrl+T dans les paramètres.",
+        "Assegna scorciatoie a profili, link e campi di ricerca. Nelle impostazioni trovi la guida per Ctrl+T.",
+        "Asigna atajos a perfiles, enlaces y campos de búsqueda. Consulta la guía de Ctrl+T en los ajustes.",
+        "为个人资料、链接和搜索框设置快捷键。在设置中查看 Ctrl+T 指南。"
+      ],
+      [
+        "Создавайте строки поиска по своему шаблону URL. Настройте фокус поиска по клику на фон.",
+        "Create search boxes from your own URL templates. Optionally click the background to focus search.",
+        "Erstelle Suchfelder mit eigenen URL-Vorlagen. Aktiviere die Suche auf Wunsch per Klick auf den Hintergrund.",
+        "Créez des champs de recherche avec vos modèles d’URL. Activez la recherche en cliquant sur le fond si vous le souhaitez.",
+        "Crea campi di ricerca con modelli URL personalizzati. Puoi attivare la ricerca con un clic sullo sfondo.",
+        "Crea cuadros de búsqueda con tus propias plantillas de URL. Puedes activar la búsqueda al hacer clic en el fondo.",
+        "使用自定义网址模板创建搜索框。可选择点击背景聚焦搜索框。"
+      ],
+      [
+        "Добавляйте фрагменты сайтов и выбирайте область мышью.",
+        "Select part of a website to display in a tile.",
+        "Wähle einen Bereich einer Website für eine Kachel aus.",
+        "Sélectionnez une partie d’un site à afficher dans une tuile.",
+        "Seleziona una parte di un sito da mostrare in un riquadro.",
+        "Selecciona una parte de un sitio para mostrarla en un panel.",
+        "选择网页中的一个区域并显示在卡片中。"
+      ],
+      [
+        "Следите за котировками на графиках и тепловой карте. В портфеле можно учитывать покупки, продажи и остаток денег.",
+        "Track prices with charts and a heatmap. Record purchases, sales and cash in a portfolio.",
+        "Verfolge Kurse mit Diagrammen und einer Heatmap. Erfasse Käufe, Verkäufe und Bargeld im Portfolio.",
+        "Suivez les cours sur des graphiques et une carte thermique. Enregistrez les achats, ventes et liquidités du portefeuille.",
+        "Segui le quotazioni con grafici e una mappa di calore. Registra acquisti, vendite e liquidità in portafoglio.",
+        "Sigue las cotizaciones con gráficos y un mapa de calor. Registra compras, ventas y efectivo en tu cartera.",
+        "通过图表和热力图跟踪行情，在投资组合中记录买卖和现金余额。"
+      ],
+      [
+        "Открывайте приложения по ссылкам и задавайте интервал смены обложки.",
+        "Open apps from links and set how often the cover changes.",
+        "Öffne Apps über Links und lege das Wechselintervall für Titelbilder fest.",
+        "Ouvrez des applications via des liens et réglez la fréquence de changement de couverture.",
+        "Apri le app tramite link e imposta la frequenza di cambio della copertina.",
+        "Abre aplicaciones mediante enlaces y ajusta la frecuencia de cambio de portada.",
+        "通过链接打开应用，并设置封面切换间隔。"
+      ],
+      [
+        "Переносите данные из старой Полки при первом запуске.",
+        "Transfer data from an older Polka installation on first launch.",
+        "Übertrage beim ersten Start Daten aus einer älteren Polka-Installation.",
+        "Transférez les données d’une ancienne installation de Polka au premier démarrage.",
+        "Trasferisci i dati da una versione precedente di Polka al primo avvio.",
+        "Transfiere datos de una instalación anterior de Polka al iniciar por primera vez.",
+        "首次启动时可从旧版 Polka 导入数据。"
+      ]
+    ],
+    "fixes": [
+      [
+        "Исправлены исторические графики CHF/RUB и котировки криптовалют.",
+        "Fixed CHF/RUB history and cryptocurrency quotes.",
+        "CHF/RUB-Kursverlauf und Kryptokurse korrigiert.",
+        "Correction de l’historique CHF/RUB et des cours des cryptomonnaies.",
+        "Corretti lo storico CHF/RUB e le quotazioni delle criptovalute.",
+        "Se han corregido el historial CHF/RUB y las cotizaciones de criptomonedas.",
+        "修复了瑞郎兑卢布的历史图表和加密货币报价。"
+      ]
+    ]
+  },
+  "0.1.45": {
+    "features": [
+      [
+        "Добавляйте фрагменты сайтов и выбирайте область мышью.",
+        "Select part of a website to display in a tile.",
+        "Wähle einen Bereich einer Website für eine Kachel aus.",
+        "Sélectionnez une partie d’un site à afficher dans une tuile.",
+        "Seleziona una parte di un sito da mostrare in un riquadro.",
+        "Selecciona una parte de un sitio para mostrarla en un panel.",
+        "选择网页中的一个区域并显示在卡片中。"
+      ],
+      [
+        "Следите за котировками на графиках и тепловой карте. В портфеле можно учитывать покупки, продажи и остаток денег.",
+        "Track prices with charts and a heatmap. Record purchases, sales and cash in a portfolio.",
+        "Verfolge Kurse mit Diagrammen und einer Heatmap. Erfasse Käufe, Verkäufe und Bargeld im Portfolio.",
+        "Suivez les cours sur des graphiques et une carte thermique. Enregistrez les achats, ventes et liquidités du portefeuille.",
+        "Segui le quotazioni con grafici e una mappa di calore. Registra acquisti, vendite e liquidità in portafoglio.",
+        "Sigue las cotizaciones con gráficos y un mapa de calor. Registra compras, ventas y efectivo en tu cartera.",
+        "通过图表和热力图跟踪行情，在投资组合中记录买卖和现金余额。"
+      ],
+      [
+        "Открывайте приложения по ссылкам и задавайте интервал смены обложки.",
+        "Open apps from links and set how often the cover changes.",
+        "Öffne Apps über Links und lege das Wechselintervall für Titelbilder fest.",
+        "Ouvrez des applications via des liens et réglez la fréquence de changement de couverture.",
+        "Apri le app tramite link e imposta la frequenza di cambio della copertina.",
+        "Abre aplicaciones mediante enlaces y ajusta la frecuencia de cambio de portada.",
+        "通过链接打开应用，并设置封面切换间隔。"
+      ],
+      [
+        "Переносите данные из старой Полки при первом запуске.",
+        "Transfer data from an older Polka installation on first launch.",
+        "Übertrage beim ersten Start Daten aus einer älteren Polka-Installation.",
+        "Transférez les données d’une ancienne installation de Polka au premier démarrage.",
+        "Trasferisci i dati da una versione precedente di Polka al primo avvio.",
+        "Transfiere datos de una instalación anterior de Polka al iniciar por primera vez.",
+        "首次启动时可从旧版 Polka 导入数据。"
+      ]
+    ],
+    "fixes": [
+      [
+        "Исправлены исторические графики CHF/RUB и котировки криптовалют.",
+        "Fixed CHF/RUB history and cryptocurrency quotes.",
+        "CHF/RUB-Kursverlauf und Kryptokurse korrigiert.",
+        "Correction de l’historique CHF/RUB et des cours des cryptomonnaies.",
+        "Corretti lo storico CHF/RUB e le quotazioni delle criptovalute.",
+        "Se han corregido el historial CHF/RUB y las cotizaciones de criptomonedas.",
+        "修复了瑞郎兑卢布的历史图表和加密货币报价。"
+      ]
+    ]
+  },
   "0.1.44": {
     "features": [
       ["Для случайной обложки выберите Швейцарию, Канаду или все темы. У общей обложки и каждого профиля свой выбор.", "Choose Switzerland, Canada or all themes for random covers. Shared and individual covers have independent settings.", "Wähle für zufällige Titelbilder die Schweiz, Kanada oder alle Themen. Gemeinsame und individuelle Titelbilder lassen sich getrennt einstellen.", "Choisissez la Suisse, le Canada ou tous les thèmes pour les images aléatoires, séparément pour la couverture commune et chaque profil.", "Scegli Svizzera, Canada o tutti i temi per le copertine casuali, separatamente per la copertina comune e ogni profilo.", "Elige Suiza, Canadá o todos los temas para las portadas aleatorias, por separado para la portada común y cada perfil.", "随机封面可选瑞士、加拿大或全部主题。共享封面和各配置可分别设置。"],

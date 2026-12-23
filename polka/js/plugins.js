@@ -28,6 +28,9 @@ const plugins = (() => {
   const endpoint = (p) =>
     p.source.replaceAll("{symbols}", (p.symbols || []).join(","));
   function validate(p) {
+    if (p?.view === "agenda") return agenda.validate(p);
+    if (p?.view === "portfolio") return portfolio.validate(p);
+    if (p?.view === "tradingview") return marketTape.validate(p);
     if (p?.view === "dashboard") return dashboard.validate(p);
     if (
       !p || p.version !== 1 || !["news", "list", "quotes"].includes(p.view) ||
@@ -89,6 +92,9 @@ const plugins = (() => {
     };
   }
   function editor(g, dropped) {
+    if (g?.plugin?.view === "agenda") return agenda.editor(g);
+    if (g?.plugin?.view === "portfolio") return portfolio.editor(g);
+    if (g?.plugin?.view === "tradingview") return marketTape.editor(g);
     if (g?.plugin?.view === "dashboard") return dashboard.editor(g);
     const old = g?.plugin;
     modal(
@@ -574,6 +580,9 @@ const plugins = (() => {
     }
   }
   function mount(card, g) {
+    if (g.plugin.view === "agenda") return agenda.mount(card,g);
+    if (g.plugin.view === "portfolio") return portfolio.mount(card,g);
+    if (g.plugin.view === "tradingview") return marketTape.mount(card,g);
     if (g.plugin.view === "dashboard") return dashboard.mount(card,g);
     const p = g.plugin,
       id = cacheKey(p),

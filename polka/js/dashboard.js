@@ -29,46 +29,135 @@ async function openInExplorer(path) {
 function explorerSetting(item) {
   if (location.protocol !== "chrome-extension:" || !navigator.platform.startsWith("Win") ||
       !chrome.runtime.getManifest().optional_permissions?.includes("nativeMessaging")) return;
+  const permission = {permissions:["nativeMessaging"]};
+  const pref = key + ".explorer";
   const label = preferenceNode("label",tr("explorerTitle"),"explorerChoice");
   const box = document.createElement("input");
   box.type = "checkbox";
   box.id = "useExplorer";
-  const pref = key + ".explorer";
-  box.checked = localStorage.getItem(pref) === "on";
   const info = preferenceNode("span");
+  info.setAttribute("role","status");
+  const help=preferenceNode("div","","explorerHelp");
+  help.id="helperInfo";
+  box.setAttribute("aria-describedby",help.id);
+  const release="https://github.com/The-User-Of-The-Universe/polka/releases/tag/helper-1.0.0";
+  const store=chrome.runtime.id==="ddehfnejjmnjlnkchaghichgfbjejbap";
+  const note=document.createTextNode(tr("helperExplain")+" ");
+  const github=preferenceNode("a","Polka Helper 1.0.0 · GitHub · SHA-256 ↗");
+  github.href=release;
+  github.title=release;
+  github.target="_blank";
+  github.rel="noopener noreferrer";
+  help.append(note,github);
+  help.hidden=true;
+  const actions = preferenceNode("div","","helperActions");
+  const helperPackage = false;
+  const install = button(tr("helperInstall"),()=>{
+    const link = document.createElement("a");
+    const legacy=chrome.runtime.id==="hnbnhlimahadkambldehnpcijleceedf";
+    link.href=chrome.runtime.getURL(legacy ? "newtab/PolkaHelperLocal.exe" : "newtab/PolkaHelperSetup.exe");
+    link.download = "PolkaHelperSetup.exe";
+    link.click();
+    info.textContent = tr("helperRun");
+    stopPolling();
+    let remaining = 12;
+    timer = setInterval(()=>{
+      if (!--remaining || !item.isConnected || item.parentElement.hidden) stopPolling();
+      check();
+    },5000);
+  });
+  install.id = "installHelper";
+  const retry = button(tr("retry"),()=>check());
+  if (helperPackage) actions.append(install);
+  else if(store){
+    const download=preferenceNode("a",tr("helperDownload")+" ↗");
+    download.href="https://github.com/The-User-Of-The-Universe/polka/releases/download/helper-1.0.0/PolkaHelperSetup.exe";
+    download.title=download.href;
+    download.target="_blank";
+    download.rel="noopener noreferrer";
+    actions.append(download);
+  }
+  actions.append(retry);
   label.append(box);
-  item.firstChild.append(label,info);
+  item.firstChild.append(label,info,help,actions);
+  let busy=false, timer, revision=0, requested=false;
+  function stopPolling() {
+    clearInterval(timer);
+    timer=undefined;
+  }
+  function display(state) {
+    info.textContent=tr(timer && state==="helperMissing" ? "helperRun" : state);
+    info.dataset.helper=state;
+    const ready=state==="helperReady";
+    if (ready) {
+      stopPolling();
+      if (requested) localStorage.setItem(pref,"on");
+      requested=false;
+    }
+    box.checked=ready && localStorage.getItem(pref)==="on";
+    help.hidden=state==="helperPermission";
+    note.textContent=ready ? "" : tr("helperExplain")+" "+tr("helperUnsigned")+" ";
+    if(!store && !ready)note.textContent+=tr("helperStoreOnly")+" ";
+    actions.hidden=ready || help.hidden;
+    retry.hidden=state==="helperPermission" || state==="permDenied";
+  }
+  async function check() {
+    if (busy || !item.isConnected || item.parentElement.hidden) return;
+    const id=++revision;
+    let timeout;
+    try {
+      const granted=await chrome.permissions.contains(permission);
+      if (id!==revision) return;
+      if (!granted) return display("helperPermission");
+      const result=await Promise.race([
+        chrome.runtime.sendNativeMessage("io.polka.explorer",{action:"ping"}),
+        new Promise(resolve=>{timeout=setTimeout(resolve,4000)})
+      ]);
+      if (id===revision) display(result?.ok ? "helperReady" : "explorerError");
+    } catch(e) {
+      if (id===revision) display(/forbidden/i.test(e.message) ? "helperRepair" :
+        /not found/i.test(e.message) ? "helperMissing" : "explorerError");
+    } finally { clearTimeout(timeout); }
+  }
   box.onchange = async () => {
-    const permission = {permissions:["nativeMessaging"]};
-    box.disabled = true;
-    info.textContent = "";
+    ++revision;
+    busy=box.disabled=true;
+    requested=false;
     try {
       if (!box.checked) {
+        stopPolling();
         localStorage.removeItem(pref);
         await chrome.permissions.remove(permission);
-        return;
+        return display("helperPermission");
       }
+      note.textContent=tr("helperExplain")+" ";
+      help.hidden=false;
       let granted;
-      try { granted = await chrome.permissions.request(permission); }
+      try { granted=await chrome.permissions.request(permission); }
       catch (err) {
-        if (location.pathname === "/newtab/index.html") {
-          box.checked = false;
+        if (location.pathname==="/newtab/index.html") {
+          box.checked=false;
           return permissionPage("explorer");
         }
         throw err;
       }
-      if (!granted) throw Error(tr("permDenied"));
+      if (!granted) return display("permDenied");
       if (!chrome.runtime.sendNativeMessage && location.pathname==="/newtab/index.html")
         return permissionPage("explorer",{retry:"1"});
-      const result = await chrome.runtime.sendNativeMessage("io.polka.explorer",{action:"ping"});
-      if (!result?.ok) throw Error();
-      localStorage.setItem(pref,"on");
-    } catch (error) {
-      box.checked = false;
-      localStorage.removeItem(pref);
-      info.textContent = error.message===tr("permDenied") ? error.message : tr("explorerError")+" "+error.message;
-    } finally { box.disabled = false; }
+      requested=true;
+    } catch { return display("explorerError"); }
+    finally { busy=box.disabled=false; }
+    await check();
   };
+  window.addEventListener("focus",check);
+  dialog.addEventListener("close",()=>{
+    ++revision;
+    stopPolling();
+    window.removeEventListener("focus",check);
+  },{once:true});
+  box.checked=localStorage.getItem(pref)==="on";
+  actions.hidden=true;
+  return check;
 }
 function bindFolder(a,link) {
   const path = folderPath(link.url);
@@ -128,23 +217,35 @@ const dashboard = (() => {
   }
   function validate(p) {
     const {source,height,seconds} = p;
-    if (p.version !== 1 || !Number.isInteger(height) || height<100 || height>1200 ||
+    if (p.version !== (p.clip ? 2 : 1) || !Number.isInteger(height) || height<100 || height>1200 ||
         !Number.isInteger(seconds) || (seconds!==0 && (seconds<10 || seconds>86400))) fail();
+    if (p.clip) {
+      if (typeof source!=="string" || source.length>4096) fail();
+      return {view:"dashboard",version:2,source:webClip.address(source),height,seconds,clip:webClip.validate(p.clip)};
+    }
     const {url} = parse(source);
     return {view:"dashboard",version:1,source:url || source.trim(),height,seconds:url?seconds:0};
   }
-  function editor(g) {
+  function editor(g,clip=!!g?.plugin.clip) {
     const old = g?.plugin;
-    modal(tr("dashboardTile"),nameField(g)+
-      '<label>URL / iframe / HTML<textarea required maxlength="32000" id="tileSource" rows="4"></textarea></label>'+
-      '<small>'+tr("tileHelp")+'</small><div class="tileInputs"><label>'+tr("tileHeight")+
+    const extra=clip?
+      '<div class="clipBar"><button type="button" id="clipPick">'+tr("clipPick")+'</button><select id="clipMode" aria-label="'+tr("clipTitle")+'"><option value="static">'+tr("clipStatic")+'</option><option value="dynamic">'+tr("clipDynamic")+'</option></select></div>'+
+      '<label id="clipPolicyRow" hidden>'+tr("clipPolicy")+'<select id="clipPolicy"><option value="">'+tr("clipChooseTab")+'</option><option value="existing">'+tr("clipExisting")+'</option><option value="temporary">'+tr("clipTemporary")+'</option></select></label>'+
+      '<label>CSS<input id="clipSelector" required maxlength="512" placeholder="article"></label>'+
+      '<div class="tileInputs"><label>'+tr("clipLimit")+'<input id="clipLimit" type="number" required min="1" max="50"></label>'+
+      '<label>'+tr("clipView")+'<select id="clipLayout"><option value="reader">'+tr("clipReader")+'</option><option value="structure">'+tr("clipStructure")+'</option></select></label></div>'
+      : '<small>'+tr("tileHelp")+'</small>';
+    modal(tr(clip?"clipTitle":"dashboardTile"),nameField(g)+
+      '<label>'+(clip?"URL":"URL / iframe / HTML")+'<textarea required maxlength="'+(clip?4096:32000)+'" id="tileSource" rows="4"></textarea></label>'+
+      extra+'<div class="tileInputs"><label>'+tr("tileHeight")+
       '<input type="number" id="tileHeight" min="100" max="1200" required></label><label>'+tr("tileTimer")+
-      '<input type="number" id="tileTimer" min="0" max="86400" required></label></div><small>'+tr("tileNote")+'</small>',
+      '<input type="number" id="tileTimer" min="0" max="86400" required></label></div><small>'+tr(clip?"clipPickHelp":"tileNote")+'</small>'+
+      (clip?'<div class="clipBar"><button type="button" id="clipTest">'+tr("clipTest")+'</button><button type="button" hidden id="clipSimilar">'+tr("clipSimilar")+'</button><span id="clipStatus" role="status"></span></div><div class="webClip" id="clipPreview"></div>':''),
       () => {
         const name = titleValue();
-        const plugin = validate({version:1,source:$("#tileSource").value,height:$("#tileHeight").valueAsNumber,seconds:$("#tileTimer").disabled ? 0 : $("#tileTimer").valueAsNumber});
+        const plugin = validate({version:clip?2:1,clip:clip?webClip.options():undefined,source:$("#tileSource").value,height:$("#tileHeight").valueAsNumber,seconds:$("#tileTimer").disabled ? 0 : $("#tileTimer").valueAsNumber});
         if (g) {
-          if (old.source !== plugin.source || old.seconds !== plugin.seconds) {
+          if (old.source !== plugin.source || old.seconds !== plugin.seconds || JSON.stringify(old.clip)!==JSON.stringify(plugin.clip)) {
             allowed.delete(g);
             try { localStorage.removeItem(key + ".dashboard." + g.syncId); } catch {}
           }
@@ -159,7 +260,14 @@ const dashboard = (() => {
       }) : null);
     $("#tileSource").value = old?.source || "";
     $("#tileHeight").value = old?.height ?? 260;
-    $("#tileTimer").value = old?.seconds ?? 0;
+    $("#tileTimer").value = old?.seconds ?? (clip?3600:0);
+    if(clip){
+      const left=preferenceNode("div","","clipControls");
+      const preview=$("#clipPreview");
+      for(const child of Array.from(fields.children)) if(child!==preview)left.append(child);
+      fields.prepend(left);
+      return webClip.controls(old);
+    }
     const source = $("#tileSource");
     source.oninput = () => {
       const html = /^<(?!iframe\b)/i.test(source.value.trim());
@@ -169,7 +277,7 @@ const dashboard = (() => {
   }
   function consent(g, value) {
     const id = key + ".dashboard." + g.syncId;
-    const match = JSON.stringify([g.plugin.source, g.plugin.seconds]);
+    const match = g.plugin.clip ? JSON.stringify(g.plugin) : JSON.stringify([g.plugin.source, g.plugin.seconds]);
     if (guard?.active) {
       if (value === undefined) return allowed.get(g) === match;
       return allowed.set(g,value ? match : false);
@@ -204,6 +312,7 @@ const dashboard = (() => {
     external.rel = "noopener noreferrer";
     external.title = url;
     card.append(foot);
+    if(p.clip)return webClip.mount(g,body,foot,external,schedule,consent);
     function load() {
       const frame = document.createElement("iframe");
       frame.title = g.name;
@@ -367,6 +476,10 @@ function permissionGuide(panel,steps,start,manual) {
       },tr("guideSetup"),tr("settings"));
     }
     async function inspect() {
+      if (step.explorer) {
+        offer(()=>$("#permissionGroups [value=files]").click(),"",tr("settings"));
+        return;
+      }
       if (step.access) {
         const target=await step.access();
         if (!target) return setup();
@@ -388,6 +501,7 @@ function permissionGuide(panel,steps,start,manual) {
       } else if (step.tile) {
         const group=step.tile();
         scope.textContent=group.plugin.source;
+        if(group.plugin.clip?.dynamic)panel.querySelector(".guideDetail").textContent=webClip.info(group.plugin.clip);
         if (dashboard.consent(group)) return ready(tr("permReady"));
         offer(()=>{
           dashboard.consent(group,true);
@@ -425,6 +539,7 @@ function permissionsPanel(startStep) {
   function show(id) {
     for (const [key,node] of lists) node.hidden = key !== id;
     guide.hidden=id!=="guide";
+    if (id==="files") checkExplorer?.();
     fields.scrollTop = 0;
   }
   function hint(title,note) {
@@ -549,13 +664,13 @@ function permissionsPanel(startStep) {
   if (jsonSync.supported) row(files, tr("sync"),"permJson",jsonSync.request,tr("retry"));
   else row(files, tr("sync"),"unsupported");
   if (dailyCopies.supported) row(files, tr("dailyTitle"),"dailyHelp",dailyCopies.request,tr("retry"));
-  explorerSetting(row(files, tr("localFolder"),"permFolder",() => linkForm(),tr("add")));
+  const checkExplorer=explorerSetting(row(files, tr("localFolder"),"permFolder",() => linkForm(),tr("add")));
   if (jsonSync.supported) steps.push({title:tr("sync"),note:"permJson",handle:jsonSync.fileAccess,setup:jsonSync.settings});
   if (dailyCopies.supported) steps.push({title:tr("dailyTitle"),note:"dailyHelp",handle:async()=>{
     const c=await jsonSync.dailyConfig();
     return c && {handle:c.root};
   },setup:dailyCopies.settings});
-  if (files.querySelector("#useExplorer")) steps.push({title:tr("explorerTitle"),note:"permFolder",access:()=>({permissions:["nativeMessaging"]}),detail:"guideHelper"});
+  if (files.querySelector("#useExplorer")) steps.push({title:tr("explorerTitle"),note:"permFolder",detail:"guideHelper",explorer:true});
   else steps.push({title:tr("localFolder"),note:"guidePath"});
   const tiles = current().groups.filter(g => g.plugin?.view === "dashboard" && /^https?:\/\//i.test(g.plugin.source));
   if (!tiles.length) {
@@ -575,6 +690,7 @@ function permissionsPanel(startStep) {
     item.firstChild.append(picker,address);
     function update() {
       const g = tiles[picker.selectedIndex];
+      item.querySelector("p").textContent=g.plugin.clip?.dynamic?webClip.info(g.plugin.clip):tr("tileConsent");
       address.textContent = g.plugin.source;
       item.lastChild.textContent = tr(dashboard.consent(g) ? "tileStop" : "tileAllow");
     }

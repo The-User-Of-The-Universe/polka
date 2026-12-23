@@ -1,6 +1,6 @@
 {
   "name": "polka-startpage",
-  "version": "0.1.44",
+  "version": "0.1.46",
   "private": true,
   "type": "module",
   "license": "UNLICENSED",
@@ -10,6 +10,8 @@
   },
   "scripts": {
     "build": "node polka/build.js && node polka/build.js --share",
+    "build:calendar": "npm run build && python polka/package.py && python polka/package_calendar.py",
+    "update:local": "npm run build && python polka/package.py && python polka/update_local.py",
     "bootstrap": "npm ci --ignore-scripts && npm run build",
     "setup:browsers": "playwright install chromium webkit",
     "test": "npm run build && node polka/tests/test.cjs && node polka/tests/test.cjs --webkit && node polka/tests/vault.test.cjs && node polka/tests/autosave.test.cjs && node polka/tests/daily.test.cjs && node polka/tests/share.test.cjs && node polka/tests/languages.test.cjs && node polka/tests/banner.test.cjs && node polka/tests/dashboard.test.cjs && node polka/tests/plugins.test.cjs && node polka/tests/interaction.test.cjs && node polka/tests/favicons.test.cjs && node polka/tests/bookmarks.test.cjs && node polka/tests/previews.test.cjs && node polka/tests/group-selection.test.cjs && node polka/tests/profile-groups.test.cjs && node polka/tests/link-selection.test.cjs",

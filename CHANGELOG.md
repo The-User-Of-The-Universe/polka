@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.46
+
+- Assign shortcuts to profiles, bookmarks and custom search boxes. See the active Chrome command and how to assign Ctrl+T in Keyboard shortcuts.
+- Optionally click the background to focus search.
+
+## 0.1.45
+
+- Select part of a website to display in a tile.
+- Track prices with charts and a heatmap. Record purchases, sales and cash in a portfolio.
+- Open apps from links and set how often the cover changes.
+- Transfer data from an older Polka installation on first launch.
+- Fixed CHF/RUB history and cryptocurrency quotes.
+
 ## 0.1.44
 
 - Keep permission wizard controls aligned and resume the guide after JSON setup. Fix layout overflow on laptop screens.
