@@ -1,0 +1,11 @@
+# Polka cover packs v1
+
+Each ZIP contains 20 illustrated covers (1920 × 640), 20 previews (384 × 128) and pack.json. Artwork generated with OpenAI image generation. City scenes are artistic interpretations.
+
+- [Venice](venice.zip) · Венеция · 20 WebP
+- [Moscow](moscow.zip) · Москва · 20 WebP
+- [Saint Petersburg](petersburg.zip) · Санкт-Петербург · 20 WebP
+- [Barnaul](barnaul.zip) · Барнаул · 20 WebP
+- [Geometry](geometry.zip) · Геометрия · 20 WebP
+
+[SHA-256](SHA256SUMS.txt)
