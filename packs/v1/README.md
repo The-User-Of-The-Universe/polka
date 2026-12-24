@@ -13,5 +13,8 @@ Each ZIP contains 20 illustrated covers (1920 × 640), 20 previews (384 × 128) 
 - [Geometry · Volume](geometry-volume.zip) · Геометрия · Объём · 20 WebP
 - [Mood](mood.zip) · Настроение · 20 WebP
 - [Pencil Sketch](pencil-sketch.zip) · Карандашный скетч · 20 WebP
+- [Abstraction](abstraction.zip) · Абстракция · 20 WebP
+- [Space](space.zip) · Космос · 20 WebP
+- [Underwater World](underwater.zip) · Подводный мир · 20 WebP
 
 [SHA-256](SHA256SUMS.txt)
