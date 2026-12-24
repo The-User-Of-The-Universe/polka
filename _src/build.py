@@ -55,6 +55,8 @@ for i,lang in enumerate(langs):
                 html+=f'<div class="feature"><span>0{(j-11)//2}</span><div><h3>{t[j]}</h3><p>{t[j+1]}</p></div></div>'
             html+=f"""</div><a class="shot" href="{b}{preview}"><img loading="lazy" width="1240" height="800" src="{b}{preview}" alt="Polka · {t[13]}"></a></section>
 <section id="guide"><h2>{t[1]}</h2><div>"""
+            title,*steps=json.loads((src/'files.json').read_text(encoding='utf8'))[lang]
+            html+=f'<details id="files"><summary>{escape(title)}</summary>'+''.join('<p>'+escape(text)+'</p>' for text in steps)+f'<p><a href="{git}/releases/tag/helper-1.1.1">Polka Helper 1.1.1 ↗</a> · DOCX, XLSX, PPTX, PDF, TXT, ODT, ODS, ODP, PNG, JPG, JPEG, WebP</p></details>'
             for j in [19,23,21]:
                 label='Google Calendar · '+t[j] if j==21 else t[j]
                 html+=f'<details><summary>{label}</summary><p>{t[j+1]}</p></details>'
