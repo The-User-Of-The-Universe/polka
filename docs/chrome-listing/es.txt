@@ -1,0 +1,23 @@
+Polka convierte cada pestaña nueva en un panel de marcadores. Crea perfiles para el trabajo, los viajes y tus proyectos personales. Puedes consultar tus marcadores sin conexión y sin cuenta de Polka.
+
+Organiza y encuentra tus enlaces
+• Guarda la página actual desde la barra de herramientas de Chrome. Arrastra enlaces entre grupos o mueve varios a la vez.
+• Busca por título o URL en todos los perfiles. Para buscar en la web, Polka usa el buscador predeterminado de Chrome.
+• Marca tus favoritos, añade iconos o emojis y ordena los enlaces por frecuencia de uso.
+• Asigna atajos de teclado a perfiles, enlaces y campos de búsqueda. Convierte un enlace en un campo de búsqueda con tu propia plantilla de URL. Añade fuentes RSS o Atom de los sitios que prefieras.
+
+Abre archivos, carpetas y aplicaciones
+• Guarda rutas de carpetas locales y enlaces a RustDesk, AnyDesk, Telegram y VS Code. Polka añade automáticamente el icono de las aplicaciones reconocidas.
+• Redacta un correo o inicia una llamada con la aplicación configurada en tu dispositivo. Estos enlaces requieren una aplicación compatible instalada.
+• Pega la ruta de un archivo o una carpeta sin instalar nada más. En versiones compatibles para Windows, el asistente opcional Polka Helper 1.1.0 abre carpetas y documentos compatibles. Con tu permiso, arrastra elementos del Explorador de archivos a un grupo para crear enlaces con nombres e iconos. Si no se reconoce la ruta, pégala manualmente.
+
+Personaliza tu panel
+• Selecciona una parte de una página web, como los titulares de noticias, y elige cada cuánto se actualiza. Con tu permiso, el modo dinámico puede leer una página en una pestaña donde hayas iniciado sesión.
+• Sigue las cotizaciones con la cinta de TradingView, gráficos y un mapa de calor. Registra compras, ventas parciales y saldo en efectivo en tu cartera. Las cotizaciones pueden mostrarse con retraso.
+• Controla la reproducción en sitios de música compatibles. Alterna paisajes de Suiza y Canadá o sube tu propia imagen. El tema puede cambiar al amanecer y al anochecer.
+
+Protege y transfiere tus datos
+• Por defecto, los marcadores se guardan en este navegador. Protege Polka y sus copias de seguridad con una contraseña, ajusta el bloqueo automático o protege grupos individuales.
+• Importa marcadores del navegador, archivos HTML o copias de Speed Dial 2. Exporta tus enlaces al navegador, a JSON o a una página HTML independiente.
+• Elige cuánto tiempo conservar las copias JSON diarias. Si hay un conflicto, compara y combina las versiones sin duplicar enlaces dentro de un mismo grupo.
+• Sincroniza con tu propio servidor WebDAV o Nextcloud. Las funciones en línea se conectan a sus respectivos servicios.

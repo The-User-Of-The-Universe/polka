@@ -1,0 +1,23 @@
+Polka trasforma ogni nuova scheda in una pagina con i tuoi preferiti. Crea profili separati per il lavoro, i viaggi e i progetti personali. Puoi consultare i preferiti anche offline, senza un account Polka.
+
+Organizza e trova i link
+• Salva la pagina corrente dalla barra degli strumenti di Chrome. Trascina i link tra i gruppi o spostane più di uno alla volta.
+• Cerca per titolo o URL in tutti i profili. Per le ricerche sul Web, Polka usa il motore di ricerca predefinito di Chrome.
+• Contrassegna i link preferiti, aggiungi icone o emoji e ordina i link per frequenza di apertura.
+• Assegna scorciatoie da tastiera a profili, link e campi di ricerca. Trasforma un link in un campo di ricerca con il tuo modello di URL. Aggiungi feed RSS o Atom dai siti che preferisci.
+
+Apri file, cartelle e applicazioni
+• Salva percorsi di cartelle locali e link a RustDesk, AnyDesk, Telegram e VS Code. Polka aggiunge automaticamente l’icona delle app riconosciute.
+• Scrivi un’email o avvia una chiamata con l’app configurata sul dispositivo. Per aprire questi link occorre un’app compatibile installata.
+• Incolla il percorso di un file o di una cartella senza installare altro. Nelle versioni compatibili per Windows, Polka Helper 1.1.0 è facoltativo e apre cartelle e documenti supportati. Dopo aver dato il consenso, trascina gli elementi da Esplora file in un gruppo per creare link con nomi e icone. Se il percorso non viene riconosciuto, incollalo manualmente.
+
+Personalizza la pagina
+• Seleziona una parte di una pagina web, ad esempio i titoli delle notizie, e imposta la frequenza di aggiornamento. Con il tuo consenso, la modalità dinamica può leggere una pagina in una scheda in cui hai effettuato l’accesso.
+• Segui le quotazioni con il nastro scorrevole di TradingView, i grafici e la mappa di calore. Registra acquisti, vendite parziali e liquidità nel portafoglio. Le quotazioni possono essere in ritardo.
+• Controlla la riproduzione sui siti musicali supportati. Alterna paesaggi svizzeri e canadesi o carica una tua immagine. Il tema può cambiare all’alba e al tramonto.
+
+Proteggi e trasferisci i dati
+• Per impostazione predefinita, i preferiti restano nel browser. Proteggi Polka e i backup con una password, imposta il blocco automatico o proteggi singoli gruppi.
+• Importa preferiti dal browser, file HTML o backup di Speed Dial 2. Esporta i link nel browser, in JSON o come pagina HTML autonoma.
+• Scegli per quanto tempo conservare i backup JSON giornalieri. In caso di conflitto, confronta e unisci le versioni senza duplicare i link nello stesso gruppo.
+• Sincronizza tramite il tuo server WebDAV o Nextcloud. Le funzioni online contattano i rispettivi servizi.

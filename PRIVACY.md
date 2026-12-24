@@ -22,7 +22,13 @@ The page keeps profiles, bookmarks, preferences and cover images in localStorage
 
 The optional Polka password in the browser extension protects the local collection, the connected writable JSON, managed daily copies in the selected backup folder, new JSON exports, and WebDAV data including its local connection and recovery history. Polka uses AES-256-GCM and a random salt with PBKDF2-HMAC-SHA256 (600,000 iterations). The password is not saved. A derived key in browser session memory is shared by extension tabs until manual lock, session end or the configured inactivity timeout. The extension uses storage and alarms for this feature. A forgotten password cannot be recovered. HTML and browser bookmark exports are unavailable while protected. Previously exported files, disconnected backup folders, other devices, cloud version history, caches, browser permissions, backup handles, file names and timestamps are outside this protection.
 
-On Windows, enabling Explorer integration gives Polka optional native messaging access. Clicking a folder sends its local path to the installed Polka Helper, which asks Windows Explorer to open it.
+Polka stores local paths with bookmarks. Paths may contain your username and can appear in exports, backups and optional sync. Delete the bookmark and remove existing copies separately.
+
+In compatible Windows builds, you can install [Polka Helper](https://github.com/The-User-Of-The-Universe/polka/releases/tag/helper-1.1.0) separately and enable local native messaging in Permissions. For a file icon it receives the extension. When you open a link it receives the path to open the folder or supported document in Windows.
+
+With your consent, after a drop the helper compares names, types, file sizes and modification times with selected items in open File Explorer windows. It returns matching paths to Polka locally. It does not read file contents to create links or send data to the publisher. Disable integration in Permissions to stop these requests.
+
+When you submit a custom search, the site in your template receives the query. RSS and Atom feeds contact the source directly and may require access to that site.
 
 Password-protected bookmark groups encrypt their link records in the browser with AES-256-GCM. Each group has a random salt and a key derived via PBKDF2-HMAC-SHA256 with 600,000 iterations. Each save uses a fresh random IV. The group name, theme and profile are visible. Polka keeps unlocked links in the current tab and locks them on profile change, reload or five minutes of inactivity. Losing the password makes the encrypted contents unrecoverable. Protection does not erase existing exports, browser history, cached icons, recovery snapshots or earlier server versions. Opening a link still contacts that site.
 
@@ -73,3 +79,5 @@ Chart groups load a TradingView frame per symbol and can be removed in their edi
 ### Google Calendar (optional Chrome build)
 
 If you enable a calendar tile, Chrome handles Google authorization. Polka reads the calendar list and events directly from Google for the selected dates to show your agenda and meeting links. The calendar IDs you select stay in this browser profile. Event details are displayed in memory. Polka does not put tokens, calendar IDs or events in backups or sync. The tile name, size and time range do sync. Disconnect the tile and save to stop its requests. You can also revoke access in [Google Account connections](https://myaccount.google.com/connections).
+
+For privacy questions, contact [mactepflomactep2000@gmail.com](mailto:mactepflomactep2000@gmail.com). Do not send personal backups, credentials or private URLs.

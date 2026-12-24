@@ -1,0 +1,23 @@
+Polka macht aus jedem neuen Tab eine persönliche Lesezeichenübersicht. Lege eigene Profile für Arbeit, Freizeit und Reisen an. Deine Lesezeichen stehen dir auch offline und ohne Polka-Konto zur Verfügung.
+
+Links ordnen und finden
+• Speichere die aktuelle Seite über die Chrome-Symbolleiste. Ziehe Links in eine andere Gruppe oder verschiebe mehrere auf einmal.
+• Durchsuche alle Profile nach Titel oder URL. Für die Websuche nutzt Polka die Standardsuchmaschine von Chrome.
+• Markiere Favoriten, füge eigene Symbole oder Emojis hinzu und sortiere Links nach der Häufigkeit der Aufrufe.
+• Weise Profilen, Links und Suchfeldern Tastenkürzel zu. Erstelle aus einem Link mit eigener URL-Vorlage ein Suchfeld. Abonniere RSS- und Atom-Feeds deiner Wahl.
+
+Dateien, Ordner und Apps öffnen
+• Speichere lokale Ordnerpfade und Links zu RustDesk, AnyDesk, Telegram und VS Code. Polka erkennt unterstützte Links und ergänzt das passende Symbol.
+• Verfasse eine E-Mail oder starte einen Anruf mit der auf deinem Gerät eingerichteten App. Für App-Links muss eine passende Anwendung installiert sein.
+• Füge Datei- oder Ordnerpfade ohne Zusatzsoftware ein. In kompatiblen Windows-Versionen öffnet der optionale Polka Helper 1.1.0 Ordner und unterstützte Dokumente. Nach deiner Zustimmung kannst du Elemente aus dem Explorer in eine Gruppe ziehen. Polka erstellt Links mit Namen und Symbolen. Nicht erkannte Pfade kannst du manuell einfügen.
+
+Die Übersicht gestalten
+• Wähle einen Bereich einer Webseite aus, etwa die Schlagzeilen, und lege das Aktualisierungsintervall fest. Mit deiner Erlaubnis kann der dynamische Modus einen Tab auslesen, in dem du angemeldet bist.
+• Verfolge Kurse mit dem TradingView-Laufband, Diagrammen und einer Heatmap. Erfasse Käufe, Teilverkäufe und Guthaben im Portfolio. Kurse können verzögert sein.
+• Steuere die Wiedergabe auf unterstützten Musikseiten. Lass Landschaften aus der Schweiz und Kanada wechseln oder lade ein eigenes Bild hoch. Das Farbschema kann sich nach Sonnenaufgang und Sonnenuntergang richten.
+
+Daten schützen und übertragen
+• Deine Lesezeichen bleiben standardmäßig im Browser. Schütze Polka und Sicherungen per Passwort, stelle die automatische Sperre ein oder sperre einzelne Gruppen.
+• Importiere Browser-Lesezeichen, HTML-Dateien oder Sicherungen von Speed Dial 2. Exportiere deine Links in den Browser, als JSON oder als eigenständige HTML-Seite.
+• Lege fest, wie lange tägliche JSON-Kopien aufbewahrt werden. Vergleiche bei Konflikten beide Versionen und führe sie ohne doppelte Links innerhalb einer Gruppe zusammen.
+• Synchronisiere über deinen eigenen WebDAV- oder Nextcloud-Server. Online-Funktionen stellen eine Verbindung zum jeweiligen Dienst her.

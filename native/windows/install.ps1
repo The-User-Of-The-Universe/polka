@@ -32,12 +32,12 @@ foreach ($file in @($exe,$manifest)) {
     if ((Test-Path -LiteralPath $file) -and (Get-Item -LiteralPath $file).LinkType) { throw 'Unexpected link' }
 }
 $compiler = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
-& $compiler /nologo /optimize+ /target:exe /reference:System.Web.Extensions.dll "/out:$exe" (Join-Path $PSScriptRoot 'PolkaExplorer.cs')
+& $compiler /nologo /optimize+ /target:exe /reference:System.Web.Extensions.dll /reference:System.Drawing.dll /reference:Microsoft.CSharp.dll "/out:$exe" (Join-Path $PSScriptRoot 'PolkaExplorer.cs')
 if ($LASTEXITCODE) { throw 'Build failed' }
 $json = @{
     name='io.polka.explorer'
     type='stdio'
-    description='Open a local folder in Windows Explorer'
+    description='Open local folders and supported documents'
     path=$exe
     allowed_origins=$origins
 } | ConvertTo-Json

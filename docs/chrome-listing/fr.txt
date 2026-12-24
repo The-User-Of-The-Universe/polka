@@ -1,0 +1,23 @@
+Avec Polka, chaque nouvel onglet affiche vos favoris. Créez un profil pour le travail, un autre pour vos voyages et gardez vos sites préférés à portée de main. Vos favoris restent accessibles hors connexion, sans compte Polka.
+
+Classer et retrouver vos liens
+• Enregistrez la page en cours depuis la barre d’outils de Chrome. Faites glisser vos liens entre les groupes ou déplacez-en plusieurs à la fois.
+• Recherchez un titre ou une URL dans tous les profils. Pour le Web, Polka utilise le moteur de recherche par défaut de Chrome.
+• Marquez vos liens préférés, ajoutez des icônes ou des émojis et triez les liens par fréquence d’ouverture.
+• Attribuez des raccourcis clavier aux profils, liens et champs de recherche. Transformez un lien en champ de recherche avec votre propre modèle d’URL. Ajoutez les flux RSS ou Atom de votre choix.
+
+Ouvrir des fichiers, des dossiers et des applications
+• Enregistrez des chemins de dossiers locaux et des liens vers RustDesk, AnyDesk, Telegram et VS Code. Polka ajoute automatiquement l’icône des applications reconnues.
+• Rédigez un e-mail ou lancez un appel avec l’application configurée sur votre appareil. Les liens nécessitent une application compatible installée.
+• Collez un chemin de fichier ou de dossier sans logiciel supplémentaire. Sous Windows, les versions compatibles peuvent utiliser Polka Helper 1.1.0 pour ouvrir des dossiers et des documents pris en charge. Après autorisation, glissez des éléments de l’Explorateur dans un groupe pour créer des liens avec noms et icônes. Si le chemin est introuvable, collez-le manuellement.
+
+Personnaliser votre tableau de bord
+• Sélectionnez une partie d’une page web, par exemple les titres de l’actualité, et réglez la fréquence d’actualisation. Avec votre accord, le mode dynamique peut lire une page dans un onglet où vous êtes connecté.
+• Suivez les cours avec le bandeau TradingView, des graphiques et une carte thermique. Enregistrez vos achats, ventes partielles et liquidités dans un portefeuille. Les cours peuvent être différés.
+• Pilotez la lecture sur les sites musicaux compatibles. Faites défiler des paysages suisses ou canadiens ou importez votre image. Le thème peut changer au lever et au coucher du soleil.
+
+Protéger et transférer vos données
+• Par défaut, vos favoris restent dans ce navigateur. Protégez Polka et ses sauvegardes par mot de passe, réglez le verrouillage automatique ou verrouillez certains groupes.
+• Importez des favoris du navigateur, des fichiers HTML ou des sauvegardes Speed Dial 2. Exportez vos liens vers le navigateur, en JSON ou sous forme de page HTML autonome.
+• Choisissez la durée de conservation des sauvegardes JSON quotidiennes. En cas de conflit, comparez et fusionnez les versions sans créer de doublons dans un même groupe.
+• Synchronisez vos données via votre serveur WebDAV ou Nextcloud. Les fonctions en ligne contactent les services concernés.

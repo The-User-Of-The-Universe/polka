@@ -6,6 +6,9 @@ using System.Text.RegularExpressions;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
 using Microsoft.Win32;
+[assembly: System.Reflection.AssemblyVersion("1.1.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.1.0.0")]
+[assembly: System.Reflection.AssemblyProduct("Polka Helper")]
 
 class Setup {
     const string Host = "io.polka.explorer";
@@ -68,7 +71,7 @@ class Setup {
             Write(exe, buffer.ToArray());
         }
         var manifest = new Manifest { name=Host, type="stdio", path=exe,
-            description="Open a local folder in Windows Explorer", allowed_origins=origins.ToArray() };
+            description="Open local folders and supported documents", allowed_origins=origins.ToArray() };
         Write(file, System.Text.Encoding.UTF8.GetBytes(json.Serialize(manifest)));
         using (var key = Registry.CurrentUser.CreateSubKey(registryPath))
             key.SetValue("", file);
@@ -77,8 +80,8 @@ class Setup {
     [STAThread]
     static void Main() {
         bool ru = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ru";
-        string prompt = ru ? "Установить или обновить Polka Helper для открытия папок в Проводнике из Полки в Chrome? Только для текущего пользователя."
-            : "Install or update Polka Helper to open folders in Windows Explorer from Polka in Chrome? Current user only.";
+        string prompt = ru ? "Установить или обновить Polka Helper для работы с папками и документами из Полки в Chrome? При перетаскивании с вашего разрешения помощник сверяет выделенные объекты в Проводнике. Только для текущего пользователя."
+            : "Install or update Polka Helper for folders and documents in Polka for Chrome? With your permission it matches dropped items against selections in Explorer. Current user only.";
 #if LOCAL
         prompt += ru ? "\nВключая локальную версию разработчика." : "\nIncludes the local developer build.";
 #endif

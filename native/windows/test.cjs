@@ -12,6 +12,11 @@ function call(input) {
   return JSON.parse(r.stdout.subarray(4)).ok;
 }
 assert(call({action:"ping"}));
+assert(call({action:"icon",extension:"docx"}));
+assert(!call({action:"icon",extension:"exe"}));
+for(const file of [host,__filename,"\\\\host\\share\\a.docx","C:\\..\\a.docx","C:\\a.txt:stream.pdf","C:\\x.lnk","C:\\x.docm","C:\\x.bat"]) {
+  assert(!call({action:"document",path:file}),file);
+}
 for(const value of [host, __filename, "C:\\Windows\\not-a-folder-1234", "..\\", "\\\\server\\dir", "C:\\Windows\\..", "C:\\Windows\" /select,", "file:///C:/", "C:\\x:y"]) {
   assert.equal(call({action:"open",path:value}),false,value);
 }

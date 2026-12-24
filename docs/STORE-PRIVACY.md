@@ -1,6 +1,6 @@
 # Polka - New Tab Bookmarks | Privacy policy
 
-Chrome Web Store and Microsoft Edge Add-ons editions. Published by The-User-Of-The-Universe. Last revised 22 December 2026.
+Chrome Web Store and Microsoft Edge Add-ons editions. Published by The-User-Of-The-Universe. Last revised 24 December 2026.
 
 Polka replaces the new tab page with a personal bookmark dashboard. It works without a Polka account. The publisher operates no collection server for these editions and receives no analytics, ads, tracking data or automatic reports. Polka does not sell personal information or use it for advertising, credit decisions or unrelated profiling.
 
@@ -10,7 +10,7 @@ Polka limits use of data obtained through browser APIs to providing the features
 
 ## Optional Google Calendar in Chrome
 
-Google Calendar sign-in is disabled in Chrome Web Store version 0.1.45. In Chrome builds with Google Calendar enabled, you can authorize read-only access to your calendar list and events. Polka requests the list from Google so you can choose calendars. It fetches upcoming events for the selected time range directly from Google and displays event titles, times and available meeting links. Chrome manages authorization tokens. Polka processes events in memory and stores selected calendar IDs locally in the browser profile until you disconnect the tile and save, delete it, or clear its local data. Tile settings such as the name, height and date range may be backed up or synced. The calendar IDs, tokens and event responses are excluded. The publisher receives no calendar contents. To stop the tile, choose Disconnect tile and save. To revoke the Google grant, visit [Google Account connections](https://myaccount.google.com/connections).
+The Chrome Web Store build does not include Google Calendar sign-in. In Chrome builds with Google Calendar enabled, you can authorize read-only access to your calendar list and events. Polka requests the list from Google so you can choose calendars. It fetches upcoming events for the selected time range directly from Google and displays event titles, times and available meeting links. Chrome manages authorization tokens. Polka processes events in memory and stores selected calendar IDs locally in the browser profile until you disconnect the tile and save, delete it, or clear its local data. Tile settings such as the name, height and date range may be backed up or synced. The calendar IDs, tokens and event responses are excluded. The publisher receives no calendar contents. To stop the tile, choose Disconnect tile and save. To revoke the Google grant, visit [Google Account connections](https://myaccount.google.com/connections).
 
 Polka's use and transfer of information received from Google APIs adheres to the [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy), including the Limited Use requirements.
 
@@ -31,10 +31,13 @@ The browser stores the server address, username, app password, merge state and u
 - Unencrypted JSON and personal HTML exports can contain readable bookmark data across profiles, including folder paths, cover references or uploaded images and block definitions. Optional autosave writes to a file you select. Its file handle and synchronization metadata are kept in browser storage. A cloud folder may send that file to your chosen provider. Protect exported files and remove them separately.
 - Installed release notes ship with the extension. The browser handles store updates.
 
-## Optional features in Chrome 0.1.45
+## Optional features in Chrome
 
 - App links store the destination like other bookmarks. Opening one passes its target to the browser and, if allowed, the registered app. Targets can include remote desktop IDs, addresses, phone numbers or file paths. The icons are bundled. Polka does not launch remote sessions in the background.
-- On Windows, the optional, separately installed Explorer helper receives the selected folder path through native messaging when you open a folder with it.
+- Polka stores local paths with bookmarks. Paths may contain your username and can appear in exports, backups and optional sync. Delete the bookmark and remove existing copies separately.
+- In compatible Windows builds, you can install [Polka Helper](https://github.com/The-User-Of-The-Universe/polka/releases/tag/helper-1.1.0) separately and enable local native messaging in Permissions. For a file icon it receives the extension. When you open a link it receives the path to open the folder or supported document in Windows.
+- With your consent, after a drop the helper compares names, types, file sizes and modification times with selected items in open File Explorer windows. It returns matching paths to Polka locally. It does not read file contents to create links or send data to the publisher. Disable integration in Permissions to stop these requests.
+- When you submit a custom search, the site in your template receives the query. RSS and Atom feeds contact the source directly and may require access to that site.
 - When enabled, the Polka password encrypts the local collection, connected writable JSON, managed daily copies, new JSON exports, WebDAV sync data and local WebDAV credentials and recovery history. Group passwords leave group names visible. Caches and file metadata remain outside this protection. Session storage shares temporary unlock information between tabs. An alarm clears expired access even after the last tab closes. Earlier downloads and cloud file histories may remain readable. Daily backups use the selected folder and retention period.
 - Website clips can fetch public pages without cookies. Selecting a region or using dynamic mode lets packaged scripts read a page in a browser tab, which may include signed-in content. Dynamic refresh may open a tab if allowed. The selected content is displayed locally. URLs, selectors and refresh settings can be included in backups. Embedded sites can receive normal web requests when their tiles load.
 - Optional market widgets send selected symbols to TradingView or Yahoo Finance. Yahoo Finance can also receive currency pairs and chart ranges. Quote data is cached across tabs in browser session storage. Holdings, trade quantities and cash balances are calculated locally and may be included in your backups and sync files. Polka does not submit trades.
@@ -54,4 +57,4 @@ Network destinations can see the IP address, request path and normal network met
 
 Disable optional features in settings. Review or revoke site access in the browser's extension settings. Site grants can overlap, particularly when all-HTTPS previews are enabled. Delete individual links or profiles in Polka. Local settings, caches and saved data may persist until you clear extension storage or remove the extension. Separately delete exports and any synchronized copies from their storage locations.
 
-For privacy questions, use the [project issue tracker](https://github.com/The-User-Of-The-Universe/polka/issues). Issues are public. Never attach personal backups, credentials or private URLs.
+For privacy questions, contact [mactepflomactep2000@gmail.com](mailto:mactepflomactep2000@gmail.com). Do not send personal backups, credentials or private URLs.

@@ -1,0 +1,23 @@
+Polka turns each new tab into a bookmark dashboard. Keep work tools in one profile, travel plans in another and favorite sites a click away. Your bookmarks are available offline, without a Polka account.
+
+Organize and find links
+• Save the current page from the Chrome toolbar. Drag links between groups or move several at once.
+• Search all profiles by title or URL. For web searches, Polka uses Chrome’s default search engine.
+• Pin favorites, add custom icons or emoji and sort links by how often you open them.
+• Assign shortcuts to profiles, links and search boxes. Turn a link into a search box using your own URL template. Add RSS or Atom feeds from sites you choose.
+
+Open more than websites
+• Save local folder paths and links to RustDesk, AnyDesk, Telegram and VS Code. Polka recognizes supported links and adds an icon automatically.
+• Start an email or a call using the app configured on your device. App links require a compatible installed app.
+• Paste a file or folder path without installing anything. In compatible Windows versions, the optional Polka Helper 1.1.0 opens folders and supported documents. With your permission, drag items from File Explorer into a group to create links with names and icons. If the path cannot be identified, paste it manually.
+
+Choose what appears on your dashboard
+• Select part of a web page, such as a list of headlines, and choose how often it refreshes. Dynamic mode can read a page in a signed-in browser tab with your permission.
+• Follow symbols with a TradingView ticker tape, charts and a heatmap. Record purchases, partial sales and cash balances to track a portfolio. Quotes may be delayed.
+• Control playback on supported music sites. Choose a Swiss or Canadian landscape, rotate covers or upload your own. Switch themes automatically at sunrise and sunset.
+
+Protect and move your data
+• Bookmarks stay in this browser by default. Set a password for Polka and its backups, choose an automatic lock time or protect individual groups.
+• Import browser bookmarks, HTML files or Speed Dial 2 backups. Export to browser bookmarks, JSON or a standalone HTML page.
+• Schedule daily JSON backups and choose how long to keep them. Compare conflicting versions and merge them without duplicating links within a group.
+• Sync through your own WebDAV or Nextcloud server. Online features contact their respective services.

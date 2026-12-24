@@ -7,7 +7,7 @@ src = Path(__file__).resolve().parent
 out = src.parents[1] / "build" / "helper"
 out.mkdir(parents=True, exist_ok=True)
 compiler = Path(os.environ["WINDIR"]) / "Microsoft.NET/Framework/v4.0.30319/csc.exe"
-args = [compiler, "/nologo", "/optimize+", "/reference:System.Web.Extensions.dll"]
+args = [compiler, "/nologo", "/optimize+", "/reference:System.Web.Extensions.dll", "/reference:System.Drawing.dll", "/reference:Microsoft.CSharp.dll"]
 host = out / "PolkaExplorer.exe"
 subprocess.run([*args, "/out:" + str(host), src / "PolkaExplorer.cs"], check=True)
 for local in (False, True):
