@@ -27,7 +27,7 @@ privacy=json.loads((src/'privacy.json').read_text(encoding='utf8'))
 assert privacy.keys()==langs.keys()
 for i,lang in enumerate(langs):
     info=list(map(escape,privacy[lang]))
-    info[3]=info[3].replace("\n","</p><p>").replace("Polka Helper",'<a href="https://github.com/The-User-Of-The-Universe/polka/releases/tag/helper-1.1.0">Polka Helper</a>')
+    info[3]=info[3].replace("\n","</p><p>").replace("Polka Helper",'<a href="https://github.com/The-User-Of-The-Universe/polka/releases/tag/helper-1.1.1">Polka Helper</a>')
     assert len(info)==11
     name='Полка' if lang=='ru' else 'Polka'
     t=[escape(row[[1,0,2,3,4,5,6][i]]) for row in copy]
