@@ -2,6 +2,10 @@
 
 [Überblick](#überblick) · [Funktionen](#funktionen) · [Installation](#installation) · [Lesezeichen](#lesezeichen) · [Suche](#suche) · [Sicherung](#sicherung) · [Titelbilder](#titelbilder) · [Plugins](#plugins) · [Hub](#polka-hub) · [Updates](#updates) · [English](README.md) · [Русский](README.ru.md)
 
+**[0.1.48 · Dateien und Ordner](docs/0.1.48/de.md)** · [Русский](docs/0.1.48/ru.md) · [English](docs/0.1.48/en.md) · [Deutsch](docs/0.1.48/de.md) · [Français](docs/0.1.48/fr.md) · [Italiano](docs/0.1.48/it.md) · [Español](docs/0.1.48/es.md) · [简体中文](docs/0.1.48/zh.md)
+
+Ziehe Dateien oder Ordner aus dem Explorer in eine Gruppe. Polka erstellt Links mit Namen und Symbolen. Füge den Pfad manuell ein, falls Polka ihn nicht erkennt. Mit Polka Helper 1.1.1 kannst du unter Windows in Chrome und Firefox Ordner und unterstützte Dokumente aus Polka öffnen.
+
 ## Überblick
 
 ![Polka mit Wintermotiv, fünf Profilen und Gruppen für Arbeit, Cloud und Heimserver](docs/preview.de.png)

@@ -1,4 +1,46 @@
 {
+  "0.1.48": {
+    "features": [
+      [
+        "Перетащите файлы или папки из Проводника в группу. Полка создаст ссылки с названиями и значками. Если путь определить не удалось, вставьте его вручную.",
+        "Drag files or folders from File Explorer into a group to create links with names and icons. Paste the path if Polka cannot identify it.",
+        "Ziehe Dateien oder Ordner aus dem Explorer in eine Gruppe. Polka erstellt Links mit Namen und Symbolen. Füge den Pfad manuell ein, falls Polka ihn nicht erkennt.",
+        "Glissez des fichiers ou dossiers de l’Explorateur dans un groupe pour créer des liens avec noms et icônes. Si le chemin est introuvable, collez-le manuellement.",
+        "Trascina file o cartelle da Esplora file in un gruppo per creare link con nomi e icone. Se Polka non riconosce il percorso, incollalo manualmente.",
+        "Arrastra archivos o carpetas desde el Explorador a un grupo para crear enlaces con nombres e iconos. Si Polka no reconoce la ruta, pégala manualmente.",
+        "从文件资源管理器将文件或文件夹拖到分组中，即可创建带有名称和图标的链接。如果 Polka 无法识别路径，请手动粘贴。"
+      ],
+      [
+        "В Windows с Polka Helper 1.1.1 можно открывать папки и документы поддерживаемых форматов из Полки в Chrome и Firefox.",
+        "On Windows, Polka Helper 1.1.1 lets you open folders and supported documents from Polka in Chrome and Firefox.",
+        "Mit Polka Helper 1.1.1 kannst du unter Windows in Chrome und Firefox Ordner und unterstützte Dokumente aus Polka öffnen.",
+        "Sous Windows, Polka Helper 1.1.1 permet d’ouvrir les dossiers et documents pris en charge depuis Polka dans Chrome et Firefox.",
+        "In Windows, Polka Helper 1.1.1 consente di aprire cartelle e documenti supportati da Polka in Chrome e Firefox.",
+        "En Windows, Polka Helper 1.1.1 permite abrir carpetas y documentos compatibles desde Polka en Chrome y Firefox.",
+        "在 Windows 上，使用 Polka Helper 1.1.1 可通过 Chrome 和 Firefox 中的 Polka 打开文件夹和支持的文档。"
+      ],
+      [
+        "Если лента новостей не загружается, теперь можно разрешить доступ к её сайту прямо на карточке и повторить запрос.",
+        "If a news feed fails to load, you can now grant access to its site from the feed card and retry.",
+        "Wenn ein Feed nicht lädt, kannst du direkt auf der Karte den Zugriff auf die Website erlauben und es erneut versuchen.",
+        "Si un flux ne se charge pas, autorisez l’accès à son site depuis la carte du flux et réessayez.",
+        "Se un feed non si carica, puoi autorizzare l’accesso al sito dalla scheda del feed e riprovare.",
+        "Si una fuente de noticias no se carga, puedes autorizar el acceso a su sitio desde la tarjeta y volver a intentarlo.",
+        "如果新闻订阅源加载失败，你可以直接在卡片上授权访问来源网站，然后重试。"
+      ]
+    ],
+    "fixes": [
+      [
+        "При сохранении пути к документу больше не добавляется лишний разделитель.",
+        "Saving a document path no longer adds a trailing slash.",
+        "Dokumentpfade werden ohne abschließenden Schrägstrich gespeichert.",
+        "Les chemins des documents sont enregistrés sans barre oblique finale.",
+        "I percorsi dei documenti vengono salvati senza barra finale.",
+        "Las rutas de documentos se guardan sin barra final.",
+        "保存文档路径时不再添加末尾斜杠。"
+      ]
+    ]
+  },
   "0.1.47": {
     "features": [
       [

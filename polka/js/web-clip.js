@@ -31,7 +31,7 @@ const webClip=(()=>{
   function access(url,picker=false){
     return {origins:[new URL(url).origin+"/*"],...(picker?{permissions:["scripting"]}:{})};
   }
-  async function grant(url,picker=false,dynamicMode=false){
+  async function grant(url,picker=false,dynamicMode=false,feed=false){
     if(!onlineHints.extension) fail("clipExtension");
     const target=access(url,picker || dynamicMode);
     let granted;
@@ -42,7 +42,7 @@ const webClip=(()=>{
       // Some new-tab contexts cannot show a permission prompt. Keep the editor
       // open and obtain the grant in an ordinary packaged extension page.
       const page=new URL(chrome.runtime.getURL("newtab/permissions.html"));
-      page.search=new URLSearchParams({feature:"clip",origin:new URL(url).origin,pick:picker?"1":"0",dynamic:dynamicMode?"1":"0"});
+      page.search=new URLSearchParams({feature:"clip",feed:feed?"1":"0",origin:new URL(url).origin,pick:picker?"1":"0",dynamic:dynamicMode?"1":"0"});
       const tab=await chrome.tabs.create({url:page.href});
       await new Promise(resolve=>{
         const done=id=>{if(id!==tab.id)return;clearTimeout(timer);chrome.tabs.onRemoved.removeListener(done);resolve();};
@@ -54,11 +54,13 @@ const webClip=(()=>{
     if(!granted) fail("permDenied");
   }
   function permission(params){
-    const dynamicMode=params.get("dynamic")==="1";
-    const url=address(params.get("origin")), picker=params.get("pick")==="1";
+    const feed=params.get("feed")==="1";
+    const dynamicMode=!feed && params.get("dynamic")==="1";
+    const url=address(params.get("origin")), picker=!feed && params.get("pick")==="1";
     const heat=new URL(url).hostname==="query1.finance.yahoo.com" && !picker && !dynamicMode;
-    modal(tr(heat?"heatTitle":"clipTitle"),"");
-    fields.append(preferenceNode("p",tr(heat?"heatNotice":dynamicMode?"clipReuseInfo":picker?"clipPickHelp":"clipPublic")),preferenceNode("code",new URL(url).origin));
+    modal(tr(feed?"newsFeed":heat?"heatTitle":"clipTitle"),"");
+    if(feed) fields.append(preferenceNode("p",tr("feedAccess",new URL(url).hostname)));
+    else fields.append(preferenceNode("p",tr(heat?"heatNotice":dynamicMode?"clipReuseInfo":picker?"clipPickHelp":"clipPublic")),preferenceNode("code",new URL(url).origin));
     actions.append(button(tr("grantAccess"),async()=>{
       try {
         if(await chrome.permissions.request(access(url,picker || dynamicMode))) return window.close();

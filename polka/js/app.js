@@ -264,7 +264,7 @@ function checkProfile(data) {
       if(l.searchBox===true){
         if(l.folder)throw Error(tr("searchTemplateError"));
         l.url=searchBookmarks.template(l.url);
-      }else l.url = l.folder === true ? folderUrl(l.url) : bookmarkUrl(l.url);
+      }else l.url = l.folder === true ? folderUrl(l.url, l.directory === true, l.localFile === true) : bookmarkUrl(l.url);
       if (!linkGlyphs.has(l.emoji)) delete l.emoji;
       if (l.iconUrl) l.iconUrl = urlOf(l.iconUrl);
       if (!Number.isInteger(l.color) || !palette[l.color]) l.color = g.color;
@@ -905,7 +905,7 @@ const linkKeys=(()=>{
       if(matches[0].matches('[role="tab"]'))return matches[0].click();
       const target=matches[0].querySelector("a,input");
       if(target.matches("input"))target.focus();
-      else target.click();
+      else activateBookmark(target,e);
       return;
     }
     const active=grid?.classList.contains("keyFilter") || tabs?.classList.contains("keyFilter");
@@ -1012,6 +1012,7 @@ function render() {
     }
     sortable("group", top, card, owner.groups, g, owner);
     visibleGroups.set(g, card);
+    if (owner === current() && !g.plugin && !g.vault) localDrop.groups.set(card, g);
     selection.bind(g, card, top);
     tint(top.firstChild, g.color);
     if (!g.plugin && (!g.vault || (!g.vault.portfolio && vault.open(g)))) {

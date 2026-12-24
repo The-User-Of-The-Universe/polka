@@ -43,6 +43,11 @@ async function test(engine) {
     for (const path of ["file://server/share","//server/share","../docs","javascript:alert(1)"]) {
       await assert.rejects(p.evaluate(input=>folderUrl(input),path));
     }
+    assert.deepEqual(await p.evaluate(()=>{
+      const path="C:\\Docs\\Книга #1 100%.docx";
+      const old=folderUrl(path,true);
+      return [folderPath(folderUrl(old)),folderPath(folderUrl(old,true)),folderPath(folderUrl(path))];
+    }),["C:\\Docs\\Книга #1 100%.docx","C:\\Docs\\Книга #1 100%.docx\\","C:\\Docs\\Книга #1 100%.docx"]);
     const save = ()=>p.click("#actions .primary");
     await p.click("#expand");
     assert.equal(await p.locator("#newfolder").count(),0);

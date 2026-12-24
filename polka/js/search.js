@@ -233,9 +233,9 @@ const suggest = (() => {
         }
       };
       item.onmousedown = (e) => e.preventDefault();
-      item.onclick = () => {
+      item.onclick = event => {
         close();
-        if (target) target.click();
+        if (target) activateBookmark(target,event);
         else {
           field.value = title;
           searchWeb();
@@ -288,13 +288,13 @@ const suggest = (() => {
     }
     if (e.key === "Enter") {
       e.preventDefault();
-      if (selected >= 0) return list.children[selected].click();
+      if (selected >= 0) return activateBookmark(list.children[selected],e);
       if (!field.value.trim()) return;
       if (state.ctrlOpen === true && !e.ctrlKey) return searchWeb();
       const single = uniqueLink(document.querySelectorAll("#groups .row > :is(a,.linkSearch)"));
       if (single) {
         close();
-        single.click();
+        activateBookmark(single,e);
       } else searchWeb();
       return;
     }

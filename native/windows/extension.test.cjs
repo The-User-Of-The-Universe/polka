@@ -36,14 +36,14 @@ const dir = require("node:path").resolve(process.argv[2]);
   assert(!await box.isChecked());
   assert.deepEqual(await read(),[{permissions:["nativeMessaging"]},["io.polka.explorer",{action:"ping"}]]);
   assert(await p.isVisible("#helperInfo"));
-  assert.equal(await p.getAttribute("#helperInfo a","href"),"https://github.com/The-User-Of-The-Universe/polka/releases/tag/helper-1.0.0");
+  assert.equal(await p.getAttribute("#helperInfo a","href"),"https://github.com/The-User-Of-The-Universe/polka/releases/tag/helper-1.1.1");
   if(await p.locator("#installHelper").count()){
     const [file]=await Promise.all([p.waitForEvent("download"),p.click("#installHelper")]);
     assert.equal(file.suggestedFilename(),"PolkaHelperSetup.exe");
     const fs=require("node:fs");
     assert.deepEqual(fs.readFileSync(await file.path()),fs.readFileSync(dir+"/newtab/PolkaHelperSetup.exe"));
   }else{
-    assert.equal(await p.getAttribute(".helperActions a","href"),"https://github.com/The-User-Of-The-Universe/polka/releases/download/helper-1.0.0/PolkaHelperSetup.exe");
+    assert.equal(await p.getAttribute(".helperActions a","href"),"https://github.com/The-User-Of-The-Universe/polka/releases/download/helper-1.1.1/PolkaHelperSetup.exe");
   }
   await p.evaluate(()=>{window.failure="Access to the specified native messaging host is forbidden.";window.dispatchEvent(new Event("focus"))});
   await p.waitForSelector('[data-helper="helperRepair"]');
@@ -60,6 +60,17 @@ const dir = require("node:path").resolve(process.argv[2]);
   await p.click("#close");
   await p.click(".row a");
   assert.deepEqual(await read(),[["io.polka.explorer",{action:"open",path:"C:\\Local Folder\\"}]]);
+  await p.click("#add");
+  await p.fill("#name","Ruler Contract");
+  await p.fill("#url","C:\\Docs\\Ruler.docx\\");
+  assert.equal(await p.locator("#appHint span").textContent(),"Ruler.docx");
+  await p.click("#actions .primary");
+  const doc=p.locator(".row a").filter({hasText:"Ruler Contract"});
+  assert.equal(await doc.getAttribute("href"),"file:///C:/Docs/Ruler.docx");
+  assert.deepEqual(await read(),[["io.polka.explorer",{action:"icon",extension:"docx"}]]);
+  await doc.click();
+  assert.deepEqual(await read(),[["io.polka.explorer",{action:"document",path:"C:\\Docs\\Ruler.docx"}]]);
+  await p.evaluate(()=>{current().groups[0].links.splice(1);render();});
   await p.evaluate(()=>window.unavailable=true);
   await p.click(".row a");
   assert.equal((await read()).at(-1),"file:///C:/Local%20Folder/");

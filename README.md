@@ -2,6 +2,10 @@
 
 [Overview](#overview) · [Features](#features) · [Install](#installation) · [Search](#search) · [Backups](#backups) · [Covers](#covers) · [Plugins](#plugins) · [Hub](#optional-components) · [Updates](#updates) · [Русский](README.ru.md) · [Deutsch](README.de.md)
 
+**[0.1.48 · Files and folders](docs/0.1.48/en.md)** · [Русский](docs/0.1.48/ru.md) · [English](docs/0.1.48/en.md) · [Deutsch](docs/0.1.48/de.md) · [Français](docs/0.1.48/fr.md) · [Italiano](docs/0.1.48/it.md) · [Español](docs/0.1.48/es.md) · [简体中文](docs/0.1.48/zh.md)
+
+Drag files or folders from File Explorer into a group to create links with names and icons. Paste the path if Polka cannot identify it. On Windows, Polka Helper 1.1.1 lets you open folders and supported documents from Polka in Chrome and Firefox.
+
 ## Overview
 
 ![Polka in English with a winter cover, five profile tabs and groups for work, cloud services and a home lab](docs/preview.png)

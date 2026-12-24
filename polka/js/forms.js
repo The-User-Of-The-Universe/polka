@@ -844,6 +844,7 @@ function linkForm(g, l, owner = current()) {
       '<label class="searchSwitch"><input type="checkbox" id="searchBox">'+tr("searchRow")+'</label>'+
       '<div id="searchTemplateHelp" hidden>'+tr("searchTemplateHelp")+'</div>'+
       '<div id="appHint" hidden></div>' +
+      '<label id="asFolderLabel" class="searchSwitch" hidden><input type="checkbox" id="asFolder">'+tr("asFolder")+'</label>'+
       '<p class="folderHint" hidden>'+tr("folderHelp")+'</p>' +
       (destinations.length
         ? "<label>" + tr("group") + '<select id="group">' +
@@ -866,12 +867,17 @@ function linkForm(g, l, owner = current()) {
       const search=$("#searchBox").checked;
       const local = isFolder();
       const app=appLinks.parse($("#url").value);
+      const keepFile = l?.localFile === true && $("#url").value === address && !$("#asFolder").checked;
+      const automaticName = app?.name || (local && !$("#asFolder").checked &&
+        documentType($("#url").value.trim()) && $("#name").placeholder.slice(0,100));
       const item = {
-        name: app && !$("#name").value.trim() ? app.name : titleValue(),
+        name: automaticName && !$("#name").value.trim() ? automaticName : titleValue(),
         shortcut: linkKeys.read(owner,l),
         searchBox: search || undefined,
-        url: search ? searchBookmarks.template($("#url").value) : local ? folderUrl($("#url").value) : app?.url || urlOf($("#url").value),
+        url: search ? searchBookmarks.template($("#url").value) : local ? folderUrl($("#url").value, $("#asFolder").checked, keepFile) : app?.url || urlOf($("#url").value),
         folder: local || undefined,
+        localFile: local && keepFile || undefined,
+        directory: local && $("#asFolder").checked || undefined,
         fav: $("#fav").checked,
         newWindow: !app && $("#newWindow").checked,
         hideUrl: $("#hideUrl").checked,
@@ -916,10 +922,17 @@ function linkForm(g, l, owner = current()) {
   const mode=$("#searchBox"), addressField=$("#url"), initialPlaceholder=addressField.placeholder;
   mode.checked=l?.searchBox===true;
   mode.onchange=showAddressOptions;
+  $("#asFolder").checked=l?.directory===true;
+  $("#asFolder").onchange=showAddressOptions;
   function showAddressOptions() {
     const local = isFolder();
     $(".folderHint").hidden = !local;
     const value=$("#url").value,hint=$("#appHint");
+    const ext=local && (documentType(value.trim()) || (l?.localFile && value===address && "file"));
+    $("#asFolderLabel").hidden=!ext;
+    if(!ext) $("#asFolder").checked=false;
+    const file=ext && !$("#asFolder").checked;
+    $(".folderHint").textContent=tr(file && ext==="file"?"dropReveal":file?"documentHelp":"folderHelp");
     const special=appLinks.matches(value);
     mode.closest("label").hidden=local || special;
     if(local || special)mode.checked=false;
@@ -929,10 +942,18 @@ function linkForm(g, l, owner = current()) {
     $("#iconUrl").closest("details").hidden=mode.checked;
     addressField.placeholder=mode.checked ? "https://example.org/search?q={query}" : initialPlaceholder;
     $("#iconUrl").closest("label").hidden = local || special;
-    $("#newWindow").closest("label").hidden = special;
+    $("#newWindow").closest("label").hidden = special || !!file;
     hint.hidden=!special;
     $("#name").required=true;
     $("#name").placeholder="";
+    if(file){
+      $("#name").required=false;
+      hint.hidden=false;
+      hint.innerHTML=documentGlyph(ext);
+      hint.append(preferenceNode("span",value.trim().replace(/[\\/]+$/, "").split(/[\\/]/).pop()));
+      $("#name").placeholder=hint.lastElementChild.textContent;
+      return;
+    }
     if(!special)return;
     try{
       const app=appLinks.parse(value);

@@ -379,6 +379,8 @@ const plugins = (() => {
     }
     fail();
   }
+  // Try public CORS first. Only an explicit click can grant extra access.
+  const feedAccessNeeded = Symbol("feedAccessNeeded");
   async function fetchBlock(p) {
     if (p.mode === "hub") {
       const item = await window.polkaHub.feed({
@@ -401,6 +403,15 @@ const plugins = (() => {
           referrerPolicy: "no-referrer",
           redirect: "error",
           signal: ctrl.signal,
+        }).catch(async (err) => {
+          if (err instanceof TypeError && !ctrl.signal.aborted &&
+              p.view === "news" && onlineHints.extension &&
+              publicPageUrl(new URL(url)) && navigator.onLine !== false) {
+            const origins = [new URL(url).origin + "/*"];
+            if (!await chrome.permissions.contains({ origins }).catch(() => true))
+              throw feedAccessNeeded;
+          }
+          throw err;
         });
         if (!r.ok || Number(r.headers.get("content-length")) > 1048576) fail();
         const reader = r.body.getReader(), decode = new TextDecoder();
@@ -665,6 +676,18 @@ const plugins = (() => {
       return;
     }
     const reload = button(tr("pluginRefresh"), () => update(true));
+    const allow = button(tr("grantAccess"), async () => {
+      if (!approved(id) || !card.isConnected) return;
+      reload.disabled = allow.disabled = true;
+      try {
+        await webClip.grant(endpoint(p), false, false, true);
+        if (card.isConnected && approved(id)) await update(true);
+      } catch {
+        status.textContent = tr("permDenied") + " " + new URL(endpoint(p)).hostname;
+      } finally {
+        reload.disabled = allow.disabled = false;
+      }
+    });
     foot.append(reload);
     async function update(force = false) {
       const previous = cache.get(id);
@@ -681,11 +704,12 @@ const plugins = (() => {
         if (!force && Date.now() - previous.received < 300000) return;
       }
       reload.disabled = true;
+      allow.remove();
       if (!previous) {
         status.textContent = "…";
         if (p.mode === "browser") {
           savedFeed(id).then((saved) => {
-            if (!saved || !card.isConnected || cache.has(id)) return;
+            if (!saved || !card.isConnected || cache.has(id) || allow.isConnected) return;
             try {
               draw(saved);
               status.textContent = tr("cachedPlugin") + " · " +
@@ -715,6 +739,11 @@ const plugins = (() => {
         if (card.isConnected) draw(item);
       } catch (e) {
         if (card.isConnected) {
+          if (e === feedAccessNeeded) {
+            status.textContent = tr("feedAccess", new URL(endpoint(p)).hostname);
+            reload.before(allow);
+            return;
+          }
           const shown = status.textContent;
           error(e);
           if (!previous && list.childElementCount) status.textContent = shown;
@@ -724,7 +753,7 @@ const plugins = (() => {
       }
     }
     container.refresh = () => {
-      if (!reload.disabled) update();
+      if (!reload.disabled && !allow.isConnected) update();
     };
     update();
   }

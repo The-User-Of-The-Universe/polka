@@ -1,9 +1,23 @@
 // A local path is a bookmark, never a source for favicons or previews.
-function folderUrl(input) {
+// A trailing separator is meaningful for directories named like documents.
+function documentType(path) {
+  const ext = /\.([a-z0-9]+)$/i.exec(path.replace(/[\\/]+$/, ""))?.[1].toLowerCase();
+  return /^(docx|xlsx|pptx|pdf|txt|odt|ods|odp|png|jpe?g|webp)$/.test(ext) ? ext : "";
+}
+function documentGlyph(ext) {
+  const color = /^(docx|odt)$/.test(ext) ? "#2864be" : /^(xlsx|ods)$/.test(ext) ? "#187b50" :
+    /^(pdf|pptx|odp)$/.test(ext) ? "#c24632" : "#506486";
+  return '<svg width="24" height="26" viewBox="0 0 26 28" aria-hidden="true">'+
+    '<path fill="'+color+'" d="M3 3Q3 1 5 1H16L23 8V25Q23 27 21 27H5Q3 27 3 25Z"/>'+
+    '<path fill="#fff" opacity=".55" d="M16 1V8H23Z"/>'+
+    '<text x="13" y="20" text-anchor="middle" fill="white" font-size="7" font-weight="bold">'+esc(ext.toUpperCase())+'</text></svg>';
+}
+function folderUrl(input, directory = false, localFile = false) {
   let path = input.trim();
   const fail = () => { throw Error(tr("folderHelp")); };
   if (/^file:/i.test(path)) {
     if (!/^file:\/\/\//i.test(path)) fail();
+    if (/^file:[/]{4}|[?#]/i.test(path)) fail();
     const url = new URL(path);
     if (url.host || url.search || url.hash) fail();
     path = decodeURIComponent(url.pathname);
@@ -13,16 +27,40 @@ function folderUrl(input) {
   if (!path.startsWith("/") || /^\/[\\/]/.test(path) || /[\x00-\x1f\\]/.test(path) ||
       path.split("/").some(part => part === "." || part === "..")) fail();
   const url = new URL("file:///");
-  url.pathname = path.replaceAll("%","%25").replace(/\/?$/, "/");
+  const clean = path.replaceAll("%","%25").replaceAll("#","%23").replaceAll("?","%3F");
+  url.pathname = !directory && (localFile || documentType(path)) ? clean.replace(/\/+$/, "") : clean.replace(/\/?$/, "/");
   return url.href;
 }
 function folderPath(url) {
   return decodeURIComponent(new URL(url).pathname).replace(/^\/([A-Za-z]:\/.*)$/,(_,p)=>p.replaceAll("/","\\"));
 }
-async function openInExplorer(path) {
+// Forward trusted keyboard and search activations through the synchronous click.
+function activateBookmark(target, event) {
+  if (!event.isTrusted && !event.currentTarget?.polkaActivation) return target.click();
+  target.polkaActivation = true;
+  try { target.click(); } finally { delete target.polkaActivation; }
+}
+const documentIcons = new Map();
+async function showDocumentIcon(badge, ext) {
+  if (!badge || location.protocol !== "chrome-extension:" ||
+      localStorage.getItem(key + ".explorer") !== "on" || !chrome.runtime.sendNativeMessage) return;
+  try {
+    if (!documentIcons.has(ext)) documentIcons.set(ext, chrome.runtime.sendNativeMessage(
+      "io.polka.explorer", {action:"icon", extension:ext}));
+    const result = await documentIcons.get(ext);
+    if (!result?.ok || !/^[A-Za-z0-9+/]{1,65536}={0,2}$/.test(result.png || "")) return;
+    const img = new Image(24,24);
+    img.className = "loaded";
+    img.alt = "";
+    img.src = "data:image/png;base64," + result.png;
+    await img.decode();
+    (badge.closest(".badge") || badge).replaceChildren(img);
+  } catch { documentIcons.delete(ext); }
+}
+async function openInExplorer(path, documentFile = false, reveal = false) {
   if (localStorage.getItem(key + ".explorer") !== "on" || !/^[a-z]:\\/i.test(path)) return false;
   try {
-    const result = await chrome.runtime.sendNativeMessage("io.polka.explorer",{action:"open",path});
+    const result = await chrome.runtime.sendNativeMessage("io.polka.explorer",{action:reveal ? "reveal" : documentFile ? "document" : "open",path});
     return result?.ok === true;
   } catch { return false; }
 }
@@ -40,10 +78,10 @@ function explorerSetting(item) {
   const help=preferenceNode("div","","explorerHelp");
   help.id="helperInfo";
   box.setAttribute("aria-describedby",help.id);
-  const release="https://github.com/The-User-Of-The-Universe/polka/releases/tag/helper-1.0.0";
+  const release="https://github.com/The-User-Of-The-Universe/polka/releases/tag/helper-1.1.1";
   const store=chrome.runtime.id==="ddehfnejjmnjlnkchaghichgfbjejbap";
   const note=document.createTextNode(tr("helperExplain")+" ");
-  const github=preferenceNode("a","Polka Helper 1.0.0 · GitHub · SHA-256 ↗");
+  const github=preferenceNode("a","Polka Helper 1.1.1 · GitHub · SHA-256 ↗");
   github.href=release;
   github.title=release;
   github.target="_blank";
@@ -71,7 +109,7 @@ function explorerSetting(item) {
   if (helperPackage) actions.append(install);
   else if(store){
     const download=preferenceNode("a",tr("helperDownload")+" ↗");
-    download.href="https://github.com/The-User-Of-The-Universe/polka/releases/download/helper-1.0.0/PolkaHelperSetup.exe";
+    download.href="https://github.com/The-User-Of-The-Universe/polka/releases/download/helper-1.1.1/PolkaHelperSetup.exe";
     download.title=download.href;
     download.target="_blank";
     download.rel="noopener noreferrer";
@@ -121,6 +159,7 @@ function explorerSetting(item) {
   }
   box.onchange = async () => {
     ++revision;
+    if (!box.checked) localStorage.removeItem(key+".explorerDrop");
     busy=box.disabled=true;
     requested=false;
     try {
@@ -161,10 +200,25 @@ function explorerSetting(item) {
 }
 function bindFolder(a,link) {
   const path = folderPath(link.url);
+  const ext = link.url.endsWith("/") ? "" : documentType(path) || (link.localFile ? "file" : "");
+  if (ext && !link.emoji) {
+    const badge = a.querySelector(".glyph, .badge");
+    if (badge) {
+      const label = ext === "file" ? /\.([a-z0-9]{1,4})$/i.exec(path)?.[1] || ext : ext;
+      badge.innerHTML = documentGlyph(label);
+      if (ext !== "file" && typeof showDocumentIcon === "function") showDocumentIcon(badge, ext);
+    }
+  }
   if (!link.hideUrl) a.title = path;
   const open = async e => {
     if (e.defaultPrevented || e.button > 1) return;
     e.preventDefault();
+    if (ext) {
+      if (!e.isTrusted && !a.polkaActivation) return;
+      if (location.protocol === "chrome-extension:" && await openInExplorer(path, true, ext === "file")) return;
+      window.prompt(tr("documentCopy"), path);
+      return;
+    }
     if (location.protocol === "file:") {
       window.open(link.url,"_blank","noopener,noreferrer");
       return;
@@ -181,6 +235,164 @@ function bindFolder(a,link) {
   a.addEventListener("click",open);
   a.addEventListener("auxclick",open);
 }
+
+// Resolve only a trusted drop, never probe Explorer on hover.
+const localDrop = (() => {
+  const groups = new WeakMap();
+  let hover, clearTimer;
+  const enabled = () => location.protocol === "chrome-extension:" &&
+    navigator.platform.startsWith("Win") && localStorage.getItem(key + ".explorer") === "on" &&
+    !!globalThis.chrome?.runtime?.sendNativeMessage;
+  function clear() {
+    clearTimeout(clearTimer);
+    hover?.classList.remove("dropTarget");
+    hover = null;
+  }
+  function notice(message) {
+    const warning = $("#warning");
+    if (warning.textContent && warning.textContent !== warning.dataset.drop) return;
+    warning.dataset.drop = message;
+    warn(message);
+    setTimeout(() => {
+      if (warning.textContent === message) warn("");
+    }, 6500);
+  }
+  function add(owner, group, result) {
+    if (owner !== current() || dialog.open || guard?.expired ||
+        (group && (!owner.groups.includes(group) || group.vault || group.plugin))) return;
+    const color = owner.groups.length % palette.length;
+    const target = group || owner.groups.find(g => g.localDrops && !g.vault && !g.plugin) ||
+      {name:tr("dropFiles"),type:"folder",color,links:[],localDrops:true};
+    const known = new Set(target.links.filter(l=>l.folder).map(l=>folderPath(l.url).toLowerCase()));
+    const links = [];
+    let skipped = result.skipped || 0;
+    for (const item of result.items) {
+      try {
+        if (!/^[a-z]:\\/i.test(item.path) || typeof item.directory !== "boolean") throw Error();
+        const url = folderUrl(item.path, item.directory, !item.directory);
+        const path = folderPath(url);
+        if (known.has(path.toLowerCase())) { skipped++; continue; }
+        known.add(path.toLowerCase());
+        const name = path.replace(/\\+$/, "").split("\\").pop();
+        links.push({name:name.slice(0,100), url, folder:true, color:target.color,
+          directory:item.directory || undefined, localFile:!item.directory || undefined});
+      } catch { skipped++; }
+    }
+    if (links.length) {
+      if (!owner.groups.includes(target)) owner.groups.push(target);
+      target.links.push(...links);
+      $("#query").value = "";
+      onlyFav = false;
+      commit();
+    }
+    if (skipped) notice(tr("dropSkipped",skipped));
+  }
+  function verifyPaths(selection, paths) {
+    if (!Array.isArray(paths) || selection.length !== paths.length) return null;
+    const remaining = [...selection], items = [];
+    for (const path of paths) {
+      if (!/^[a-z]:\\/i.test(path) || /[<>:"|?*\x00-\x1f]/.test(path.slice(2)) ||
+          path.split("\\").some(p => p === ".." || p === ".")) return null;
+      const name = path.replace(/\\+$/, "").split("\\").pop();
+      const i = remaining.findIndex(item=>item.name.toLowerCase()===name.toLowerCase());
+      if (i < 0) return null;
+      items.push({path,directory:remaining.splice(i,1)[0].directory});
+    }
+    return {items};
+  }
+  function clarify(owner, group, selection) {
+    if (owner !== current() || dialog.open || guard?.expired) return;
+    modal(tr("dropFiles"), "", () => {
+      const paths = input.value.trim().split(/\r?\n/).map(s=>s.trim().replace(/^"(.*)"$/, "$1"));
+      const result = verifyPaths(selection,paths);
+      if (!result) throw Error(tr("dropPaths"));
+      dialog.close();
+      add(owner,group,result);
+    });
+    const input = document.createElement("textarea");
+    input.rows = Math.min(6,selection.length+1);
+    input.required = true;
+    input.style.width = "100%";
+    input.placeholder = selection.map(item=>item.name).join("\n");
+    const label = preferenceNode("label",tr("dropPaths"));
+    label.append(input);
+    fields.append(label);
+    if (!enabled()) fields.append(preferenceNode("p",tr("dropManual")));
+    input.focus();
+  }
+  async function receive(owner, group, selection) {
+    if (!enabled()) return clarify(owner,group,selection);
+    const pref=key+".explorerDrop";
+    if (!localStorage.getItem(pref)) {
+      modal(tr("dropFiles"), "", () => {
+        localStorage.setItem(pref,"on");
+        dialog.close();
+        receive(owner,group,selection);
+      },tr("grantAccess"));
+      fields.append(preferenceNode("p",tr("dropConsent")));
+      actions.prepend(button(tr("dropPaste"),()=>{
+        dialog.close();
+        clarify(owner,group,selection);
+      }));
+      return;
+    }
+    try {
+      const result = await chrome.runtime.sendNativeMessage("io.polka.explorer",
+        {action:"resolveDrop",selection:JSON.stringify(selection)});
+      if (!enabled()) return;
+      const verified = result?.ok && verifyPaths(selection,result.items.map(item=>item.path));
+      if (verified) add(owner,group,verified);
+      else clarify(owner,group,selection);
+    } catch { clarify(owner,group,selection); }
+  }
+  function files(e) {
+    return e.isTrusted && !drag && !dialog.open && e.dataTransfer?.types.includes("Files");
+  }
+  document.addEventListener("dragover", e => {
+    if (!files(e) || !navigator.platform.startsWith("Win")) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const card = e.target.closest("#groups article") || document.body;
+    if (card !== document.body && !groups.has(card)) {
+      clear();
+      e.dataTransfer.dropEffect = "none";
+      return;
+    }
+    e.dataTransfer.dropEffect = "copy";
+    if (hover !== card) {
+      clear();
+      hover = card;
+      card.classList.add("dropTarget");
+    }
+    clearTimeout(clearTimer);
+    clearTimer=setTimeout(clear,1200);
+  }, true);
+  document.addEventListener("dragleave", e => {
+    if (!e.relatedTarget && hover) clear();
+  }, true);
+  document.addEventListener("drop", e => {
+    if (!files(e) || !navigator.platform.startsWith("Win")) return;
+    e.preventDefault();
+    e.stopPropagation();
+    clear();
+    const card = e.target.closest("#groups article");
+    if (card && !groups.has(card)) return;
+
+    const entries = Array.from(e.dataTransfer.items).filter(i=>i.kind==="file");
+    if (!entries.length || entries.length > 100) return notice(tr("dropLimit"));
+    const selection = [];
+    for (const item of entries) {
+      const entry = item.webkitGetAsEntry?.();
+      const file = item.getAsFile();
+      if (!file || !entry) return notice(tr("dropHelp"));
+      const directory = entry.isDirectory;
+      selection.push({name:file.name, directory, size:directory?0:file.size,
+        modified:directory?0:file.lastModified});
+    }
+    receive(current(),groups.get(card),selection);
+  }, true);
+  return {groups};
+})();
 
 // Parse inert markup, then build fresh elements. Never mount the original nodes.
 const dashboard = (() => {

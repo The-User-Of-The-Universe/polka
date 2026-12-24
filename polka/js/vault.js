@@ -256,11 +256,11 @@ const vault = (() => {
       const app=appLinks.parse(link.url);
       if (!app && link.newWindow) a.target = "_blank";
       const title = preferenceNode("b",displayName(link));
-      if (link.folder === true) bindFolder(a,link);
       if (!link.hideUrl) title.append(preferenceNode("em",link.folder === true ? folderPath(link.url) : app ? app.detail : new URL(link.url).host));
       const badge=preferenceNode("span",link.emoji || "🔒","badge");
       if(app && !link.emoji)badge.innerHTML=appLinks.svg(app.key);
       a.append(badge,title);
+      if (link.folder === true) bindFolder(a,link);
       row.append(link.searchBox===true ? searchBookmarks.mount(link) : a,button(tr("edit"),()=>linkForm(g,link),"edit","edit"),
         button(tr("delete"),()=>removeLink(g,link),"trash","removeLink"));
       linkKeys.bind(row,link);

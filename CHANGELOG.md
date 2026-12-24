@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.48
+
+[Русский](docs/0.1.48/ru.md) · [English](docs/0.1.48/en.md) · [Deutsch](docs/0.1.48/de.md) · [Français](docs/0.1.48/fr.md) · [Italiano](docs/0.1.48/it.md) · [Español](docs/0.1.48/es.md) · [简体中文](docs/0.1.48/zh.md)
+
+- Drag files or folders from File Explorer into a group to create links with names and icons. Paste the path if Polka cannot identify it.
+- On Windows, Polka Helper 1.1.1 lets you open folders and supported documents from Polka in Chrome and Firefox.
+- If a news feed fails to load, you can now grant access to its site from the feed card and retry.
+- Saving a document path no longer adds a trailing slash.
+
 ## 0.1.47
 
 - GitHub release covering changes since 0.1.44. Allow more time for dashboard controls to become interactive on CI runners.
