@@ -10,5 +10,8 @@ Each ZIP contains 20 illustrated covers (1920 × 640), 20 previews (384 × 128) 
 - [Russia](russia.zip) · Россия · 20 WebP
 - [Japan](japan.zip) · Япония · 20 WebP
 - [Russia · Quiet Landscapes](quiet-russia.zip) · Россия · Тихие пейзажи · 20 WebP
+- [Geometry · Volume](geometry-volume.zip) · Геометрия · Объём · 20 WebP
+- [Mood](mood.zip) · Настроение · 20 WebP
+- [Pencil Sketch](pencil-sketch.zip) · Карандашный скетч · 20 WebP
 
 [SHA-256](SHA256SUMS.txt)
