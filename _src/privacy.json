@@ -10,7 +10,9 @@
     "Online services",
     "Providers see your IP address and request details. Web searches send the query to your search engine. Icons and previews can contact bookmarked sites. Music controls read the track and send commands to the player tab. Embedded sites and feeds load from their providers. With permission, dynamic clips can read selected content in a signed-in tab. Remove tiles to stop updates. When you submit a custom search, the site in your template receives the query. RSS and Atom feeds contact the source directly and may require access to that site.",
     "TradingView receives symbols for its widgets. Yahoo Finance receives requested symbols, currency pairs and time ranges. Tabs reuse cached quotes. Polka calculates portfolio values locally. Quantities, trades and cash balances can be backed up and synced but are not sent to quote providers.",
-    "The Chrome Web Store build does not include Google Calendar sign-in. In builds that support it, disconnect the tile and save to stop requests. Tokens, calendar IDs and events are excluded from backups and sync."
+    "The Chrome Web Store build does not include Google Calendar sign-in. In builds that support it, disconnect the tile and save to stop requests. Tokens, calendar IDs and events are excluded from backups and sync.",
+    "Cover packs",
+    "Opening the pack gallery requests the catalog and previews from GitHub Pages. Only Install downloads the selected archive. GitHub receives your IP address and request details, including the requested path. These requests omit cookies, referrer, bookmarks and profile data. Polka checks the SHA-256 digest before importing WebP images. The catalog and installed images stay in this browser. Backups and sync can include the selection, without the pack files."
   ],
   "ru": [
     "Данные в Chrome",
@@ -23,7 +25,9 @@
     "Сетевые функции",
     "Сервисы видят IP и параметры запросов. Запрос для поиска в интернете получает твой поисковик. Значки и предпросмотр могут загружаться с сайтов закладок. Полка читает название трека и передаёт команды во вкладку плеера. Встроенные страницы и ленты загружаются у поставщиков. С разрешения пользователя динамические фрагменты могут читать выбранный блок на странице с активным входом. Удали плитку, чтобы остановить обновления. Когда вы отправляете запрос через свою строку поиска, его получает сайт из шаблона. Ленты RSS и Atom загружаются напрямую с сайта. Для этого может потребоваться разрешение на доступ к нему.",
     "TradingView получает тикеры для виджетов. Yahoo Finance получает запрошенные тикеры, валютные пары и периоды. Вкладки используют общий кеш котировок. Стоимость портфеля рассчитывается в браузере. Количества, сделки и денежный остаток могут попадать в копии и синхронизацию. Полка не отправляет их поставщикам котировок.",
-    "В сборке из Chrome Web Store вход в Google Календарь отключён. В сборках с календарём отключи плитку и сохрани изменения, чтобы остановить запросы. Токены, идентификаторы календарей и события не попадают в копии и синхронизацию."
+    "В сборке из Chrome Web Store вход в Google Календарь отключён. В сборках с календарём отключи плитку и сохрани изменения, чтобы остановить запросы. Токены, идентификаторы календарей и события не попадают в копии и синхронизацию.",
+    "Наборы обложек",
+    "Когда вы открываете каталог наборов, Полка запрашивает список и миниатюры с GitHub Pages. Архив загружается только после нажатия «Установить». GitHub получает IP-адрес и сведения о запросе, включая путь к файлу. Полка не отправляет в этих запросах cookies, адрес исходной страницы, закладки и данные профиля. Перед импортом изображений WebP Полка сверяет контрольную сумму SHA-256. Каталог и установленные изображения хранятся в этом браузере. В резервную копию и синхронизацию может попасть выбор обложки, сами файлы набора туда не входят."
   ],
   "de": [
     "Deine Daten in Chrome",
@@ -36,7 +40,9 @@
     "Online-Dienste",
     "Anbieter sehen IP-Adresse und Anfragedetails. Websuchen gehen an deine Suchmaschine. Symbole und Vorschauen können gespeicherte Websites kontaktieren. Polka liest den Musiktitel und sendet Befehle an den Player-Tab. Eingebettete Seiten und Feeds laden beim Anbieter. Mit Erlaubnis können dynamische Ausschnitte ausgewählte Inhalte aus angemeldeten Tabs lesen. Entferne die Kachel, um Aktualisierungen zu stoppen. Suchanfragen über eigene Vorlagen gehen beim Absenden an die angegebene Website. RSS- und Atom-Feeds werden direkt abgerufen und benötigen eventuell eine Berechtigung für die Website.",
     "TradingView erhält die Symbole seiner Widgets, Yahoo Finance die angefragten Symbole, Währungspaare und Zeiträume. Tabs teilen zwischengespeicherte Kurse. Polka berechnet das Portfolio lokal. Stückzahlen, Transaktionen und Guthaben können gesichert und synchronisiert werden. Polka übermittelt sie nicht an Kursanbieter.",
-    "In der Version aus dem Chrome Web Store ist die Anmeldung bei Google Kalender deaktiviert. In unterstützten Versionen trenne die Kachel und speichere, um Anfragen zu stoppen. Tokens, Kalender-IDs und Termine sind von Sicherung und Synchronisierung ausgeschlossen."
+    "In der Version aus dem Chrome Web Store ist die Anmeldung bei Google Kalender deaktiviert. In unterstützten Versionen trenne die Kachel und speichere, um Anfragen zu stoppen. Tokens, Kalender-IDs und Termine sind von Sicherung und Synchronisierung ausgeschlossen.",
+    "Titelbildpakete",
+    "Beim Öffnen der Galerie ruft Polka den Katalog und Vorschaubilder von GitHub Pages ab. Erst beim Installieren wird das gewählte Archiv geladen. GitHub erhält die IP-Adresse und Anfragedaten wie den Dateipfad. Polka sendet dabei keine Cookies, Referrer, Lesezeichen oder Profildaten. Vor dem Import der WebP-Bilder prüft Polka die SHA-256-Prüfsumme. Katalog und Bilder bleiben in diesem Browser. Sicherung und Synchronisierung können die Auswahl enthalten, die Paketdateien bleiben lokal."
   ],
   "fr": [
     "Vos données dans Chrome",
@@ -49,7 +55,9 @@
     "Services en ligne",
     "Les services voient votre adresse IP et les détails des requêtes. Le moteur reçoit vos recherches web. Les icônes et aperçus peuvent solliciter les sites favoris. Polka lit le titre du morceau et envoie les commandes à l’onglet du lecteur. Les pages intégrées et les flux proviennent de leurs fournisseurs. Avec votre accord, les extraits dynamiques peuvent lire une zone dans un onglet connecté. Supprimez la tuile pour arrêter les mises à jour. Lorsque vous lancez une recherche personnalisée, le site indiqué dans le modèle reçoit la requête. Les flux RSS et Atom sont chargés directement depuis le site et peuvent nécessiter une autorisation d’accès.",
     "TradingView reçoit les symboles des widgets. Yahoo Finance reçoit les symboles, paires de devises et périodes demandés. Les onglets partagent les cours en cache. Polka calcule la valeur du portefeuille localement. Les quantités, transactions et liquidités peuvent être sauvegardées et synchronisées. Polka ne les transmet pas aux fournisseurs de cours.",
-    "La connexion à Google Agenda est désactivée dans la version du Chrome Web Store. Dans les versions compatibles, déconnectez la tuile et enregistrez pour arrêter les requêtes. Les jetons, identifiants des agendas et événements sont exclus des sauvegardes et de la synchronisation."
+    "La connexion à Google Agenda est désactivée dans la version du Chrome Web Store. Dans les versions compatibles, déconnectez la tuile et enregistrez pour arrêter les requêtes. Les jetons, identifiants des agendas et événements sont exclus des sauvegardes et de la synchronisation.",
+    "Packs de couvertures",
+    "À l’ouverture de la galerie, Polka demande le catalogue et les aperçus à GitHub Pages. Seule l’installation télécharge l’archive choisie. GitHub reçoit votre adresse IP et les détails de la requête, dont le chemin du fichier. Ces requêtes excluent cookies, page de provenance, favoris et données de profil. Polka vérifie la somme SHA-256 avant d’importer les images WebP. Le catalogue et les images restent dans ce navigateur. La sauvegarde et la synchronisation peuvent inclure le choix de couverture, sans les fichiers du pack."
   ],
   "it": [
     "I tuoi dati in Chrome",
@@ -62,7 +70,9 @@
     "Servizi online",
     "I servizi vedono l’indirizzo IP e i dettagli delle richieste. Il motore di ricerca riceve le ricerche web. Icone e anteprime possono contattare i siti preferiti. Polka legge il titolo del brano e invia comandi alla scheda del lettore. Pagine incorporate e feed provengono dai rispettivi fornitori. Con il tuo consenso i frammenti dinamici possono leggere aree selezionate nelle schede in cui hai effettuato l’accesso. Rimuovi il riquadro per interrompere gli aggiornamenti. Quando invii una ricerca personalizzata, il sito indicato nel modello riceve la richiesta. I feed RSS e Atom vengono caricati direttamente dal sito e possono richiedere il permesso di accedervi.",
     "TradingView riceve i simboli dei widget. Yahoo Finance riceve simboli, coppie valutarie e periodi richiesti. Le schede condividono la cache delle quotazioni. Polka calcola il valore del portafoglio localmente. Quantità, operazioni e liquidità possono essere salvate nei backup e sincronizzate. Polka non le invia ai fornitori di quotazioni.",
-    "L’accesso a Google Calendar è disattivato nella versione del Chrome Web Store. Nelle versioni compatibili scollega il riquadro e salva per fermare le richieste. Token, ID dei calendari ed eventi sono esclusi dai backup e dalla sincronizzazione."
+    "L’accesso a Google Calendar è disattivato nella versione del Chrome Web Store. Nelle versioni compatibili scollega il riquadro e salva per fermare le richieste. Token, ID dei calendari ed eventi sono esclusi dai backup e dalla sincronizzazione.",
+    "Pacchetti di copertine",
+    "Quando apri la galleria, Polka richiede il catalogo e le anteprime a GitHub Pages. L’archivio scelto viene scaricato solo al momento dell’installazione. GitHub riceve il tuo indirizzo IP e i dettagli della richiesta, incluso il percorso del file. Le richieste escludono cookie, pagina di provenienza, segnalibri e dati del profilo. Polka verifica la somma SHA-256 prima di importare le immagini WebP. Il catalogo e le immagini restano in questo browser. Backup e sincronizzazione possono includere la scelta della copertina, senza i file del pacchetto."
   ],
   "es": [
     "Tus datos en Chrome",
@@ -75,7 +85,9 @@
     "Servicios en línea",
     "Los servicios ven tu IP y los detalles de las solicitudes. El buscador recibe las consultas web. Los iconos y vistas previas pueden contactar con los sitios guardados. Polka lee el título de la canción y envía órdenes a la pestaña del reproductor. Las páginas integradas y las fuentes se cargan desde sus proveedores. Con tu permiso, los fragmentos dinámicos pueden leer contenido seleccionado en una pestaña con sesión iniciada. Elimina el panel para detener las actualizaciones. Al enviar una búsqueda personalizada, el sitio indicado en la plantilla recibe la consulta. Las fuentes RSS y Atom se cargan directamente desde el sitio y pueden requerir permiso de acceso.",
     "TradingView recibe los símbolos de sus widgets. Yahoo Finance recibe los símbolos, pares de divisas y periodos solicitados. Las pestañas comparten la caché de cotizaciones. Polka calcula localmente el valor de la cartera. Las cantidades, operaciones y saldo pueden incluirse en las copias y sincronizarse. Polka no los envía a los proveedores de cotizaciones.",
-    "El acceso a Google Calendar está desactivado en la versión de Chrome Web Store. En versiones compatibles, desconecta el panel y guarda los cambios para detener las solicitudes. Las copias y la sincronización excluyen los tokens, identificadores de calendarios y eventos."
+    "El acceso a Google Calendar está desactivado en la versión de Chrome Web Store. En versiones compatibles, desconecta el panel y guarda los cambios para detener las solicitudes. Las copias y la sincronización excluyen los tokens, identificadores de calendarios y eventos.",
+    "Paquetes de portadas",
+    "Al abrir la galería, Polka solicita el catálogo y las miniaturas a GitHub Pages. El archivo elegido solo se descarga al instalarlo. GitHub recibe tu dirección IP y detalles de la solicitud, incluida la ruta del archivo. Estas solicitudes omiten las cookies, la página de origen, los marcadores y los datos del perfil. Polka verifica la suma SHA-256 antes de importar las imágenes WebP. El catálogo y las imágenes se guardan en este navegador. Las copias de seguridad y la sincronización pueden incluir la selección, sin los archivos del paquete."
   ],
   "zh": [
     "Chrome 中的数据",
@@ -88,6 +100,8 @@
     "在线服务",
     "服务提供商可以看到你的 IP 地址和请求详情。搜索引擎会收到网页搜索词。图标和预览可能会向书签网站发出请求。Polka 会读取歌曲名称，并向播放器标签页发送指令。嵌入的网页和订阅源从相应服务商加载。经你允许，动态网页片段可以读取已登录标签页中的选定内容。移除卡片可停止更新。 提交自定义搜索时，模板中指定的网站会收到搜索词。RSS 和 Atom 订阅源直接从来源网站加载，可能需要该网站的访问权限。",
     "TradingView 会收到组件中的证券代码。Yahoo Finance 会收到请求的代码、货币对和时间范围。标签页共享行情缓存。Polka 在本地计算投资组合价值。持仓数量、交易和现金余额可能会备份和同步，但 Polka 不会将其发送给行情提供商。",
-    "Chrome 应用商店版本已停用 Google 日历登录。在支持的版本中，断开日历卡片连接并保存即可停止请求。备份和同步不包含令牌、日历 ID 或日程。"
+    "Chrome 应用商店版本已停用 Google 日历登录。在支持的版本中，断开日历卡片连接并保存即可停止请求。备份和同步不包含令牌、日历 ID 或日程。",
+    "封面包",
+    "打开封面包图库时，Polka 会向 GitHub Pages 请求目录和缩略图。只有点击安装后才会下载所选压缩包。GitHub 会收到你的 IP 地址和请求详情，包括文件路径。请求不包含 Cookie、来源页面、书签或个人资料。导入 WebP 图片前，Polka 会核对 SHA-256 校验值。目录和图片保存在当前浏览器中。备份和同步可能包含封面选择，但不含封面包文件。"
   ]
 }
