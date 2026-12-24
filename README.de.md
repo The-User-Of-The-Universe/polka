@@ -8,6 +8,8 @@
 
 Polka ist eine Startseite für den Browser. Lege eigene Profile für die Arbeit, das Zuhause und deine Reisen an. So hast du die passenden Lesezeichen gleich zur Hand, wenn du einen neuen Tab öffnest.
 
+**[Polka zu Firefox hinzufügen](https://addons.mozilla.org/firefox/addon/polka-new-tab-bookmarks/)**
+
 **[Polka herunterladen](https://github.com/The-User-Of-The-Universe/polka/releases/latest/download/polka.zip)** · [Als neuen Tab einrichten](#neuer-tab-in-chrome-und-edge) · [Versionshinweise](CHANGELOG.md) · [☕ Polka auf Ko-fi unterstützen](https://ko-fi.com/tuotu)
 
 Öffne `polka.html`, um loszulegen. Lesezeichen, Profile und die lokale Suche funktionieren offline, ohne Konto oder Server. **Polka Hub und die Linux-Komponenten sind optional.**

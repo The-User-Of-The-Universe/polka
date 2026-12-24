@@ -8,6 +8,8 @@
 
 Polka is a browser start page for the links you use every day. Keep work projects, household bills and a home lab in separate profiles. Search your bookmarks, open a favorite or save the current tab without leaving the browser.
 
+**[Add Polka to Firefox](https://addons.mozilla.org/firefox/addon/polka-new-tab-bookmarks/)**
+
 **[Download Polka](https://github.com/The-User-Of-The-Universe/polka/releases/latest/download/polka.zip)** · [Set up a new tab](#new-tab-in-chrome-and-edge) · [Release notes](CHANGELOG.md) · [☕ Support Polka on Ko-fi](https://ko-fi.com/tuotu)
 
 Open `polka.html` to start. Bookmarks, profiles and local search work offline without an account or server. **Polka Hub and its Linux collectors are optional.**
