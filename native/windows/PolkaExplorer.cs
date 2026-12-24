@@ -5,8 +5,8 @@ using System.Diagnostics;
 using System.Web.Script.Serialization;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
-[assembly: System.Reflection.AssemblyVersion("1.1.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.1.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.1.1.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.1.1.0")]
 [assembly: System.Reflection.AssemblyProduct("Polka Helper")]
 
 // One request per chrome.runtime.sendNativeMessage. No shell or user-supplied command.

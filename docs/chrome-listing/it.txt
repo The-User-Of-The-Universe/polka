@@ -9,7 +9,7 @@ Organizza e trova i link
 Apri file, cartelle e applicazioni
 • Salva percorsi di cartelle locali e link a RustDesk, AnyDesk, Telegram e VS Code. Polka aggiunge automaticamente l’icona delle app riconosciute.
 • Scrivi un’email o avvia una chiamata con l’app configurata sul dispositivo. Per aprire questi link occorre un’app compatibile installata.
-• Incolla il percorso di un file o di una cartella senza installare altro. Nelle versioni compatibili per Windows, Polka Helper 1.1.0 è facoltativo e apre cartelle e documenti supportati. Dopo aver dato il consenso, trascina gli elementi da Esplora file in un gruppo per creare link con nomi e icone. Se il percorso non viene riconosciuto, incollalo manualmente.
+• Incolla il percorso di un file o di una cartella senza installare altro. Nelle versioni compatibili per Windows, Polka Helper 1.1.1 è facoltativo e apre cartelle e documenti supportati. Dopo aver dato il consenso, trascina gli elementi da Esplora file in un gruppo per creare link con nomi e icone. Se il percorso non viene riconosciuto, incollalo manualmente.
 
 Personalizza la pagina
 • Seleziona una parte di una pagina web, ad esempio i titoli delle notizie, e imposta la frequenza di aggiornamento. Con il tuo consenso, la modalità dinamica può leggere una pagina in una scheda in cui hai effettuato l’accesso.

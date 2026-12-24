@@ -9,7 +9,7 @@ Links ordnen und finden
 Dateien, Ordner und Apps öffnen
 • Speichere lokale Ordnerpfade und Links zu RustDesk, AnyDesk, Telegram und VS Code. Polka erkennt unterstützte Links und ergänzt das passende Symbol.
 • Verfasse eine E-Mail oder starte einen Anruf mit der auf deinem Gerät eingerichteten App. Für App-Links muss eine passende Anwendung installiert sein.
-• Füge Datei- oder Ordnerpfade ohne Zusatzsoftware ein. In kompatiblen Windows-Versionen öffnet der optionale Polka Helper 1.1.0 Ordner und unterstützte Dokumente. Nach deiner Zustimmung kannst du Elemente aus dem Explorer in eine Gruppe ziehen. Polka erstellt Links mit Namen und Symbolen. Nicht erkannte Pfade kannst du manuell einfügen.
+• Füge Datei- oder Ordnerpfade ohne Zusatzsoftware ein. In kompatiblen Windows-Versionen öffnet der optionale Polka Helper 1.1.1 Ordner und unterstützte Dokumente. Nach deiner Zustimmung kannst du Elemente aus dem Explorer in eine Gruppe ziehen. Polka erstellt Links mit Namen und Symbolen. Nicht erkannte Pfade kannst du manuell einfügen.
 
 Die Übersicht gestalten
 • Wähle einen Bereich einer Webseite aus, etwa die Schlagzeilen, und lege das Aktualisierungsintervall fest. Mit deiner Erlaubnis kann der dynamische Modus einen Tab auslesen, in dem du angemeldet bist.

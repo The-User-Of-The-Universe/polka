@@ -9,7 +9,7 @@ Organiza y encuentra tus enlaces
 Abre archivos, carpetas y aplicaciones
 • Guarda rutas de carpetas locales y enlaces a RustDesk, AnyDesk, Telegram y VS Code. Polka añade automáticamente el icono de las aplicaciones reconocidas.
 • Redacta un correo o inicia una llamada con la aplicación configurada en tu dispositivo. Estos enlaces requieren una aplicación compatible instalada.
-• Pega la ruta de un archivo o una carpeta sin instalar nada más. En versiones compatibles para Windows, el asistente opcional Polka Helper 1.1.0 abre carpetas y documentos compatibles. Con tu permiso, arrastra elementos del Explorador de archivos a un grupo para crear enlaces con nombres e iconos. Si no se reconoce la ruta, pégala manualmente.
+• Pega la ruta de un archivo o una carpeta sin instalar nada más. En versiones compatibles para Windows, el asistente opcional Polka Helper 1.1.1 abre carpetas y documentos compatibles. Con tu permiso, arrastra elementos del Explorador de archivos a un grupo para crear enlaces con nombres e iconos. Si no se reconoce la ruta, pégala manualmente.
 
 Personaliza tu panel
 • Selecciona una parte de una página web, como los titulares de noticias, y elige cada cuánto se actualiza. Con tu permiso, el modo dinámico puede leer una página en una pestaña donde hayas iniciado sesión.

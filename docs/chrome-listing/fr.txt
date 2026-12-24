@@ -9,7 +9,7 @@ Classer et retrouver vos liens
 Ouvrir des fichiers, des dossiers et des applications
 • Enregistrez des chemins de dossiers locaux et des liens vers RustDesk, AnyDesk, Telegram et VS Code. Polka ajoute automatiquement l’icône des applications reconnues.
 • Rédigez un e-mail ou lancez un appel avec l’application configurée sur votre appareil. Les liens nécessitent une application compatible installée.
-• Collez un chemin de fichier ou de dossier sans logiciel supplémentaire. Sous Windows, les versions compatibles peuvent utiliser Polka Helper 1.1.0 pour ouvrir des dossiers et des documents pris en charge. Après autorisation, glissez des éléments de l’Explorateur dans un groupe pour créer des liens avec noms et icônes. Si le chemin est introuvable, collez-le manuellement.
+• Collez un chemin de fichier ou de dossier sans logiciel supplémentaire. Sous Windows, les versions compatibles peuvent utiliser Polka Helper 1.1.1 pour ouvrir des dossiers et des documents pris en charge. Après autorisation, glissez des éléments de l’Explorateur dans un groupe pour créer des liens avec noms et icônes. Si le chemin est introuvable, collez-le manuellement.
 
 Personnaliser votre tableau de bord
 • Sélectionnez une partie d’une page web, par exemple les titres de l’actualité, et réglez la fréquence d’actualisation. Avec votre accord, le mode dynamique peut lire une page dans un onglet où vous êtes connecté.

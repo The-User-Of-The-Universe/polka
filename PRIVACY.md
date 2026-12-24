@@ -24,7 +24,7 @@ The optional Polka password in the browser extension protects the local collecti
 
 Polka stores local paths with bookmarks. Paths may contain your username and can appear in exports, backups and optional sync. Delete the bookmark and remove existing copies separately.
 
-In compatible Windows builds, you can install [Polka Helper](https://github.com/The-User-Of-The-Universe/polka/releases/tag/helper-1.1.0) separately and enable local native messaging in Permissions. For a file icon it receives the extension. When you open a link it receives the path to open the folder or supported document in Windows.
+In compatible Windows builds, you can install [Polka Helper](https://github.com/The-User-Of-The-Universe/polka/releases/tag/helper-1.1.1) separately and enable local native messaging in Permissions. For a file icon it receives the extension. When you open a link it receives the path to open the folder or supported document in Windows.
 
 With your consent, after a drop the helper compares names, types, file sizes and modification times with selected items in open File Explorer windows. It returns matching paths to Polka locally. It does not read file contents to create links or send data to the publisher. Disable integration in Permissions to stop these requests.
 

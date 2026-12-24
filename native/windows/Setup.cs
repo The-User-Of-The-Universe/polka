@@ -6,8 +6,8 @@ using System.Text.RegularExpressions;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
 using Microsoft.Win32;
-[assembly: System.Reflection.AssemblyVersion("1.1.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.1.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.1.1.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.1.1.0")]
 [assembly: System.Reflection.AssemblyProduct("Polka Helper")]
 
 class Setup {
@@ -36,7 +36,7 @@ class Setup {
         } finally { File.Delete(tmp); }
     }
 
-    internal static void Install(string root, string registryPath) {
+    internal static void Install(string root, string registryPath, string mozillaKey) {
         string folder = Path.Combine(root, "Polka");
         Check(folder);
         Directory.CreateDirectory(folder);
@@ -45,6 +45,11 @@ class Setup {
         Directory.CreateDirectory(folder);
         string exe = Path.Combine(folder, "PolkaExplorer.exe");
         string file = Path.Combine(folder, Host + ".json");
+        string mozFile = Path.Combine(folder, Host + ".firefox.json");
+        Check(mozFile);
+        using (var existing = Registry.CurrentUser.OpenSubKey(mozillaKey))
+            if (existing != null && !String.Equals(existing.GetValue("") as string, mozFile, StringComparison.OrdinalIgnoreCase))
+                throw new IOException("Another Firefox installation is registered.");
         Check(file);
         Check(exe);
         using (var existing = Registry.CurrentUser.OpenSubKey(registryPath))
@@ -73,6 +78,11 @@ class Setup {
         var manifest = new Manifest { name=Host, type="stdio", path=exe,
             description="Open local folders and supported documents", allowed_origins=origins.ToArray() };
         Write(file, System.Text.Encoding.UTF8.GetBytes(json.Serialize(manifest)));
+        var firefox = new { name=Host, type="stdio", path=exe, description=manifest.description,
+            allowed_extensions=new [] { "polka@the-user-of-the-universe.github.io" } };
+        Write(mozFile, System.Text.Encoding.UTF8.GetBytes(json.Serialize(firefox)));
+        using (var key = Registry.CurrentUser.CreateSubKey(mozillaKey))
+            key.SetValue("", mozFile);
         using (var key = Registry.CurrentUser.CreateSubKey(registryPath))
             key.SetValue("", file);
     }
@@ -80,15 +90,16 @@ class Setup {
     [STAThread]
     static void Main() {
         bool ru = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ru";
-        string prompt = ru ? "Установить или обновить Polka Helper для работы с папками и документами из Полки в Chrome? При перетаскивании с вашего разрешения помощник сверяет выделенные объекты в Проводнике. Только для текущего пользователя."
-            : "Install or update Polka Helper for folders and documents in Polka for Chrome? With your permission it matches dropped items against selections in Explorer. Current user only.";
+        string prompt = ru ? "Установить или обновить Polka Helper для работы с папками и документами из Полки в Chrome и Firefox? При перетаскивании с вашего разрешения помощник сверяет выделенные объекты в Проводнике. Только для текущего пользователя."
+            : "Install or update Polka Helper for folders and documents in Polka for Chrome and Firefox? With your permission it matches dropped items against selections in Explorer. Current user only.";
 #if LOCAL
         prompt += ru ? "\nВключая локальную версию разработчика." : "\nIncludes the local developer build.";
 #endif
         if (MessageBox.Show(prompt, Title, MessageBoxButtons.OKCancel) != DialogResult.OK) return;
         try {
             Install(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                @"Software\Google\Chrome\NativeMessagingHosts\" + Host);
+                @"Software\Google\Chrome\NativeMessagingHosts\" + Host,
+                @"Software\Mozilla\NativeMessagingHosts\" + Host);
             MessageBox.Show(ru ? "Готово. Вернитесь в настройки Полки." : "Installed. Return to Polka settings.", Title);
         } catch (Exception e) {
             MessageBox.Show(e.Message, Title, MessageBoxButtons.OK, MessageBoxIcon.Error);
