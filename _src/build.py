@@ -27,6 +27,7 @@ privacy=json.loads((src/'privacy.json').read_text(encoding='utf8'))
 assert privacy.keys()==langs.keys()
 for i,lang in enumerate(langs):
     info=list(map(escape,privacy[lang]))
+    info[3]=info[3].replace("\n","</p><p>").replace("Polka Helper",'<a href="https://github.com/The-User-Of-The-Universe/polka/releases/tag/helper-1.1.0">Polka Helper</a>')
     assert len(info)==11
     name='Полка' if lang=='ru' else 'Polka'
     t=[escape(row[[1,0,2,3,4,5,6][i]]) for row in copy]
@@ -71,7 +72,7 @@ for i,lang in enumerate(langs):
 <h2>{info[2]}</h2><p>{info[3]}</p>
 <h2>{info[4]}</h2><p>{info[5]}</p><p>{info[6]}</p>
 <h2>{info[7]}</h2><p>{info[8]}</p><p>{info[9]}</p>
-<h2>Google Calendar</h2><p>{info[10]}</p><p>{t[31]}</p>
+<h2>Google Calendar</h2><p>{info[10]}</p><p>{t[31]}</p><p><a href="mailto:mactepflomactep2000@gmail.com">mactepflomactep2000@gmail.com</a></p>
 <p><a href="https://myaccount.google.com/connections">{t[32]} ↗</a> · <a href="https://developers.google.com/terms/api-services-user-data-policy">Google Limited Use ↗</a></p>
 <h2>{t[2]}</h2><p><a href="{git}/blob/main/docs/STORE-PRIVACY.md">Chrome Web Store (EN) ↗</a> · <a href="{git}/blob/main/PRIVACY.md">GitHub (EN) ↗</a></p>"""
             else:
