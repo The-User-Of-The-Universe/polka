@@ -21,3 +21,6 @@ Protect and move your data
 • Import browser bookmarks, HTML files or Speed Dial 2 backups. Export to browser bookmarks, JSON or a standalone HTML page.
 • Schedule daily JSON backups and choose how long to keep them. Compare conflicting versions and merge them without duplicating links within a group.
 • Sync through your own WebDAV or Nextcloud server. Online features contact their respective services.
+
+Cover packs
+Choose from 42 built-in covers or install more from the gallery in the extension. New collections appear when you open the catalog. Installed covers work offline. Choose from 64 outline icons in a scrolling grid for profiles and groups. Switzerland now includes Blausee and Limmernsee. The Add menu now groups links, groups and profiles at the top, widgets in the middle and bookmark tools at the bottom.

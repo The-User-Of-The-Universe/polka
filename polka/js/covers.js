@@ -9,17 +9,19 @@ function isCoverPath(src) {
   return /^covers\/[a-z0-9_-]{1,100}\.webp$/.test(src);
 }
 function coverUrl(src) {
+  if (packImages.has(src)) return packImages.get(src).full;
   return location.protocol === "chrome-extension:" && isCoverPath(src)
     ? chrome.runtime.getURL(src) : src;
 }
 function thumbnail(path) {
+  if (packImages.has(path)) return packImages.get(path).small;
   if (coverPreviews[path]) return coverPreviews[path];
   if (!artwork.has(path)) return "";
   const file = path.replace("covers/", "previews/");
   return location.protocol === "chrome-extension:" ? chrome.runtime.getURL(file) : file;
 }
 // Random picks are local to this tab. Only the preference is synced.
-const coverPicks=new WeakMap();
+let coverPicks=new WeakMap();
 const sharedPick={};
 // New collections use collectionXX and art_xx-... keys. Unprefixed art is Swiss.
 const collections=Object.keys(messages).filter(k=>/^collection[A-Z]{2}$/.test(k))
@@ -30,7 +32,7 @@ function collectionOf(path) {
 }
 function randomOptions(select,prefix="") {
   select.append(new Option(prefix ? tr("randomArt")+" · "+tr("allCollections") : tr("allCollections"),prefix));
-  for (const code of collections) select.append(new Option((prefix ? tr("randomArt")+" · " : "")+tr("collection"+code),prefix+code));
+  for (const code of collections) select.append(new Option((prefix ? tr("randomArt")+" · " : "")+collectionTitle(code),prefix+code));
 }
 function randomArtwork(owner,theme=owner.randomTheme,exclude) {
   const code=collections.includes(theme) ? theme : "";
@@ -149,10 +151,10 @@ function scenePicker(value, profile = false, random = false, theme) {
   }
   for (const region of collections) {
     const list = document.createElement("optgroup");
-    list.label = tr("collection"+region);
+    list.label = collectionTitle(region);
     for (const [path,key] of artwork) {
       if (collectionOf(path) === region) {
-        list.append(new Option(tr(key),path));
+        list.append(new Option(coverTitle(path,key),path));
       }
     }
     select.append(list);
@@ -257,7 +259,7 @@ function updateCover() {
     $("#scene canvas").hidden = !!src;
     applyTheme();
   }
-  if (!picture) return show("");
+  if (!picture || (knownPackPath(picture) && !packImages.has(picture))) return show("");
   image.onload = () => show(picture);
   image.onerror = () => {
     if (version !== coverVersion) return;
@@ -309,7 +311,7 @@ function heightControl() {
   preview(state.heroHeight);
   return row;
 }
-function coverGallery() {
+function coverGallery(initial) {
   const gallery = document.createElement("div");
   gallery.className = "coverGallery";
   const tabs = document.createElement("div");
@@ -322,7 +324,7 @@ function coverGallery() {
     }
   }
   function addTile(src, key) {
-    const tile = button(tr(key), () => {
+    const tile = button(coverTitle(src,key), () => {
       delete current().randomCover;
       current().cover = src;
       commit();
@@ -341,10 +343,10 @@ function coverGallery() {
     gallery.append(tile);
   }
   for (const code of collections) {
-    const tab=button(tr("collection"+code),()=>show(code));
+    const tab=button(collectionTitle(code),()=>show(code));
     tab.dataset.code=code;
     tabs.append(tab);
   }
   fields.append(randomCoverControls(),tabs, gallery);
-  show(collectionOf(activeCover()));
+  show(collections.includes(initial) ? initial : collectionOf(activeCover()));
 }

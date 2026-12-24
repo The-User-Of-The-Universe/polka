@@ -21,3 +21,6 @@ Protéger et transférer vos données
 • Importez des favoris du navigateur, des fichiers HTML ou des sauvegardes Speed Dial 2. Exportez vos liens vers le navigateur, en JSON ou sous forme de page HTML autonome.
 • Choisissez la durée de conservation des sauvegardes JSON quotidiennes. En cas de conflit, comparez et fusionnez les versions sans créer de doublons dans un même groupe.
 • Synchronisez vos données via votre serveur WebDAV ou Nextcloud. Les fonctions en ligne contactent les services concernés.
+
+Packs de couvertures
+Choisissez parmi 42 couvertures intégrées ou installez des packs dans l’extension. Les nouvelles collections apparaissent à l’ouverture du catalogue. Les images installées fonctionnent hors ligne. Choisissez parmi 64 icônes au trait dans une grille défilante pour les profils et les groupes. La Suisse accueille le Blausee et le Limmernsee. Le menu « Ajouter » regroupe les liens, les groupes et les profils en haut, les widgets au milieu et les outils de marque-pages en bas.

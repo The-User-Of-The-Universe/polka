@@ -1,5 +1,30 @@
 const $ = (s) => document.querySelector(s);
 const icons = {
+  chain: "M9 15l6-6M7 11l-2 2a4.25 4.25 0 0 0 6 6l2-2M11 7l2-2a4.25 4.25 0 0 1 6 6l-2 2",
+  importArrow: "M12 3v12m-5-5 5 5 5-5M3 15v5h18v-5",
+  exportArrow: "M12 15V3M7 8l5-5 5 5M3 15v5h18v-5",
+  camera: "M2 7h5l2-3h6l2 3h5v13H2zM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0",
+  headphones: "M3 15v-3a9 9 0 0 1 18 0v3M3 13h4v7H3zM17 13h4v7h-4z",
+  paper: "M5 2h9l5 5v15H5zM14 2v6h5M9 12h6m-6 4h5",
+  tasks: "M3 6l2 2 4-5M3 16l2 2 4-5M12 6h9M12 16h9",
+  archive: "M2 4h20v5H2zM4 9v11h16V9M10 13h4",
+  bookmark: "M6 3h12v18l-6-4-6 4z",
+  clockFace: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 2",
+  bell: "M4 17h16l-2-4V9a6 6 0 0 0-12 0v4zM10 20q2 3 4 0M12 2v1",
+  bank: "M2 8l10-6 10 6zM5 11v7m5-7v7m4-7v7m5-7v7M2 21h20",
+  car: "M3 10l3-6h12l3 6v8H3zM3 10h18M6 14h2m8 0h2M5 18v2m14-2v2",
+  plane: "M10 9V4a2 2 0 0 1 4 0v5l8 5v2l-8-2v4l2 2v2l-4-1-4 1v-2l2-2v-4l-8 2v-2z",
+  train: "M5 3h14v14H5zM5 10h14M8 14h.5m7 0h.5M8 17l-4 5m12-5 4 5M7 20h10",
+  compass: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M17 7l-3 7-7 3 3-7z",
+  peaks: "M2 20L10 4l8 16zM14 12l3-5 6 13h-5M7 10l3 2 3-2",
+  leaf: "M5 18C0 5 13 7 21 3c0 12-4 20-16 15zM3 21l11-10",
+  gift: "M2 8h20v4H2zM4 12v9h16v-9M12 8v13M12 8C1 8 5-4 12 8c11 0 7-12 0 0",
+  cap: "M2 9l10-5 10 5-10 5zM6 11v6q6 4 12 0v-6M22 9v7",
+  game: "M7 6h10q3 0 4 6l1 5q-1 5-7-1H9q-6 6-7 1l1-5q1-6 4-6zM6 11h4M8 9v4M15 12h.2M18 10h.2",
+  keyhole: "M13 13a6 6 0 1 0-2-2l-9 9v2h5v-3h3v-3zM17 7h.2",
+  team: "M12 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M2 21v-2a6 5 0 0 1 12 0v2M16 4a4 4 0 0 1 0 8m1 2q5 1 5 7",
+  bulb: "M9 17c0-4-4-4-4-8a7 7 0 0 1 14 0c0 4-4 4-4 8zM10 21h4",
+  rocket: "M6 13Q11 2 22 2q0 11-11 16zM9 8H5l-3 5h4m10 2v4l-5 3v-4M6 17l-3 4 4-2M17 9a2 2 0 1 1-4 0 2 2 0 1 1 4 0",
   branch: "M8 5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0zM8 19a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0zM21 5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0zM5.5 7.5v9M18.5 7.5c0 7-13 3-13 9",
   coffee: "M3 9h14v6a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5zM17 10h2a3 3 0 0 1 0 6h-2M6 3v2m4-2v2m4-2v2",
   chat: "M3 4h18v13H9l-6 4zM7 9h10M7 13h6",
@@ -78,6 +103,38 @@ const types = {
   chat: "icChat", heart: "icHeart", chart: "icChart", cart: "icCart",
   book: "icBook", pin: "icMap", lock: "icLock", wifi: "icWifi",
   film: "icFilm", terminal: "icTerminal",
+  branch: "glyphBranch",
+  prefKeys: "glyphPrefKeys",
+  grid: "glyphGrid",
+  prefUpdate: "glyphPrefUpdate",
+  edit: "glyphEdit",
+  prefPaint: "glyphPrefPaint",
+  camera: "glyphCamera",
+  headphones: "glyphHeadphones",
+  paper: "glyphPaper",
+  tasks: "glyphTasks",
+  archive: "glyphArchive",
+  bookmark: "glyphBookmark",
+  clockFace: "glyphClockFace",
+  bell: "glyphBell",
+  ticker: "glyphTicker",
+  bank: "glyphBank",
+  car: "glyphCar",
+  plane: "glyphPlane",
+  train: "glyphTrain",
+  compass: "glyphCompass",
+  peaks: "glyphPeaks",
+  leaf: "glyphLeaf",
+  prefSun: "glyphPrefSun",
+  moon: "glyphMoon",
+  coffee: "glyphCoffee",
+  gift: "glyphGift",
+  cap: "glyphCap",
+  game: "glyphGame",
+  keyhole: "glyphKeyhole",
+  team: "glyphTeam",
+  bulb: "glyphBulb",
+  rocket: "glyphRocket",
 };
 // System emoji are local text glyphs, including in the offline HTML export.
 const groupGlyphs = {
@@ -235,7 +292,7 @@ function checkProfile(data) {
     !Array.isArray(data.groups)
   ) throw Error(tr("badProfile"));
   for (const g of data.groups) {
-    if (!artwork.has(g.scene)) delete g.scene;
+    if (!artwork.has(g.scene) && !knownPackPath(g.scene)) delete g.scene;
     if (!linkGlyphs.has(g.emoji)) delete g.emoji;
     if (!Number.isSafeInteger(g.visibleRows) || g.visibleRows < 1) {
       delete g.visibleRows;

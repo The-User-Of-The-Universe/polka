@@ -14,6 +14,10 @@ The Chrome Web Store build does not include Google Calendar sign-in. In Chrome b
 
 Polka's use and transfer of information received from Google APIs adheres to the [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy), including the Limited Use requirements.
 
+## Optional cover packs in the extension
+
+Opening the pack gallery requests the catalog and previews from GitHub Pages. Only Install downloads the selected archive. GitHub receives your IP address and request details, including the requested path. These requests omit cookies, referrer, bookmarks and profile data. Polka checks the SHA-256 digest before importing WebP images. The catalog and installed images stay in this browser. Backups and sync can include the selection, without the pack files. Remove a collection in the pack gallery. The standalone HTML page does not fetch this catalog.
+
 ## Optional WebDAV sync
 
 When you connect, the extension requests access to the HTTPS origin you enter. It sends your username and app password to that server using HTTP Basic authentication over HTTPS. The extension periodically reads and writes polka-sync.json in your chosen folder. This includes all profiles, covers, bookmark titles and URLs, group settings, imported paths, plugin definitions and sync identifiers. The server sees your IP address and request metadata. By default, the file is readable by the server. When the Polka password protects the sync file, the server receives encrypted contents. Earlier versions may remain readable. Use a trusted server, a private folder and a separate revocable app password.

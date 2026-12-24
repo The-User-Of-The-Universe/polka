@@ -1,0 +1,12 @@
+Polka - Lesezeichen im neuen Tab
+
+Ordne deine Lesezeichen in Profilen und Gruppen. Finde Links im neuen Tab und greife offline auf deine Sammlung zu.
+
+Polka ersetzt die Seite für neue Tabs. Lege eigene Profile für Arbeit, Reisen und Lesestoff an. Speichere die aktuelle Seite über die Symbolleiste oder importiere einen Lesezeichenordner. Mehrere Links kannst du zusammen verschieben. Importiere Browser-Lesezeichen aus HTML oder Speed Dial 2 aus JSON.
+
+Schon beim Tippen findest du passende Lesezeichen. Nutze die Standardsuche oder wähle Google, Bing oder Yandex nur für diesen Tab. Wähle Titelbilder und Farben für jedes Profil. Auf Wunsch passt sich das Design dem Tageslicht an. Der optionale WebDAV-Abgleich führt Änderungen an Profilen und Lesezeichen zusammen.
+
+Deine Links bleiben ohne Polka-Konto im Browser. Erstelle eine JSON-Sicherung oder eine persönliche HTML-Seite. Beim Export in einen Browserordner kannst du Einträge zusammenführen oder nach Bestätigung ersetzen. Beim Laden von Symbolen können Websites kontaktiert werden. Vorschauen benötigen HTTPS-Zugriff, die Musiksteuerung Zugriff auf den Player in einem anderen Tab.
+
+Titelbildpakete
+Wähle eines von 42 integrierten Titelbildern oder installiere weitere Pakete in der Erweiterung. Neue Sammlungen erscheinen beim Öffnen des Katalogs. Installierte Bilder funktionieren offline. Für Profile und Gruppen stehen 64 Kontursymbole zum Scrollen bereit. Die Schweiz umfasst jetzt auch Blausee und Limmernsee. Im Menü „Hinzufügen“ stehen Links, Gruppen und Profile oben, Widgets in der Mitte und Lesezeichenwerkzeuge unten.

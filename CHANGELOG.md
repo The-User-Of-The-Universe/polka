@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.49
+
+[Русский](docs/0.1.49/ru.md) · [English](docs/0.1.49/en.md) · [Deutsch](docs/0.1.49/de.md) · [Français](docs/0.1.49/fr.md) · [Italiano](docs/0.1.49/it.md) · [Español](docs/0.1.49/es.md) · [简体中文](docs/0.1.49/zh.md)
+
+- The Add menu now groups links, groups and profiles at the top, widgets in the middle and bookmark tools at the bottom.
+- Choose from 64 outline icons in a scrolling grid for profiles and groups. Switzerland now includes Blausee and Limmernsee.
+- The extension checks for new cover packs when you open the gallery. The seven original collections are now joined by Russia · Quiet Landscapes. Each contains 20 panoramas.
+
 ## 0.1.48
 
 [Русский](docs/0.1.48/ru.md) · [English](docs/0.1.48/en.md) · [Deutsch](docs/0.1.48/de.md) · [Français](docs/0.1.48/fr.md) · [Italiano](docs/0.1.48/it.md) · [Español](docs/0.1.48/es.md) · [简体中文](docs/0.1.48/zh.md)

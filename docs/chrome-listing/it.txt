@@ -21,3 +21,6 @@ Proteggi e trasferisci i dati
 • Importa preferiti dal browser, file HTML o backup di Speed Dial 2. Esporta i link nel browser, in JSON o come pagina HTML autonoma.
 • Scegli per quanto tempo conservare i backup JSON giornalieri. In caso di conflitto, confronta e unisci le versioni senza duplicare i link nello stesso gruppo.
 • Sincronizza tramite il tuo server WebDAV o Nextcloud. Le funzioni online contattano i rispettivi servizi.
+
+Pacchetti di copertine
+Scegli tra 42 copertine integrate o installa altri pacchetti nell’estensione. Le nuove raccolte appaiono quando apri il catalogo. Le copertine installate funzionano offline. Scegli fra 64 icone a contorno in una griglia scorrevole per profili e gruppi. La Svizzera include ora Blausee e Limmernsee. Nel menu Aggiungi trovi link, gruppi e profili in alto, widget al centro e strumenti per i segnalibri in basso.

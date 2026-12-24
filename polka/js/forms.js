@@ -677,6 +677,7 @@ function iconPicker(group, address, profile = false) {
   const header = preferenceNode("div", "", "iconCategory");
   header.append(preview, categories);
   picker.before(header);
+  const grid = preferenceNode("div", "", "glyphGrid");
   const isGroup = !address;
   let emoji = group?.emoji;
   let type = profile ? group?.symbol || "" : group?.type || "folder";
@@ -689,7 +690,7 @@ function iconPicker(group, address, profile = false) {
     const current = emoji || (isGroup ? type : "");
     if (emoji) preview.textContent = emoji;
     else preview.innerHTML = isGroup && !type ? "" : icon(isGroup ? type : "globe");
-    for (const opt of picker.children) {
+    for (const opt of picker.querySelectorAll("button")) {
       opt.setAttribute("aria-pressed", opt.value === current && !address?.value.trim());
     }
   }
@@ -698,6 +699,7 @@ function iconPicker(group, address, profile = false) {
     const choices = lines ? Object.keys(types) : emojiCategories[categories.value].split(" ");
     if (address || profile) choices.unshift("");
     picker.replaceChildren();
+    grid.replaceChildren();
     for (const value of choices) {
       const option = button(!value ? tr(profile ? "noGlyph" : "auto") : lines ? tr(types[value]) : value, () => {
         if (lines || !value) type = value;
@@ -706,9 +708,12 @@ function iconPicker(group, address, profile = false) {
         sync();
       }, lines ? value : "", !lines && value ? "glyph" : "");
       option.value = value;
-      picker.append(option);
+      (value ? grid : picker).append(option);
     }
+    picker.append(grid);
     sync();
+    const active = grid.querySelector('[aria-pressed="true"]');
+    grid.scrollTop = active ? Math.max(0,active.offsetTop + active.offsetHeight - grid.clientHeight) : 0;
   }
   categories.onchange = draw;
   if (address) address.oninput = () => {
@@ -1028,7 +1033,7 @@ async function embedAssets(page) {
   if (!code.includes("function render()") || !css.includes(".coverGallery")) throw Error();
   const program = extension ? await window.polkaLocale.portable(code) : code;
   const favicon = await image("icons/32.png");
-  const previews = await Promise.all([...artwork.keys()].map(async path =>
+  const previews = await Promise.all([...artwork.keys()].filter(path=>!knownPackPath(path)).map(async path =>
     [path, await image(path.replace("covers/", "previews/"))]));
   const style = document.createElement("style");
   style.textContent = css.replaceAll("../icons/32.png", favicon);
@@ -1109,17 +1114,22 @@ async function portable() {
     "<!doctype html>\n" + page.outerHTML,
   );
 }
-function coverSettings() {
+function coverSettings(initial) {
   modal(
     tr("coverProfile"),
     tr("panorama", esc(displayName(current()))),
   );
+  if (window.polkaLocale) {
+    const packs = button(tr("packTitle"),coverPacks.open,"","primary");
+    packs.id = "coverPacks";
+    fields.append(packs);
+  }
   fields.append(button(tr("chooseImage"), () => $("#picture").click()));
   if (["file:", "chrome-extension:", "moz-extension:"].includes(location.protocol)) {
     fields.append(button(tr("coverPath"), chooseCoverPath));
   }
   fields.append(heightControl());
-  coverGallery();
+  coverGallery(initial);
   if (activeCover()) {
     fields.append(button(tr("mountains"), () => {
       delete current().randomCover;
@@ -1146,6 +1156,7 @@ function coverSettings() {
   }
 }
 $("#changeCover").onclick = coverSettings;
+if (!quickSave && window.polkaLocale) coverPacks.init();
 $("#picture").onchange = async (e) => {
   const file = e.target.files[0];
   e.target.value = "";
@@ -1961,7 +1972,7 @@ function startBookmarkExport() {
   location.assign(chrome.runtime.getURL("newtab/import.html?export"));
 }
 if (onlineHints.extension && !quickSave && !guard?.active) {
-  const exportButton = settingAction(tr("browserExport"), startBookmarkExport, "folder");
+  const exportButton = settingAction(tr("browserExport"), startBookmarkExport, "exportArrow");
   exportButton.dataset.text = "browserExport";
   exportButton.id = "exportBookmarks";
   $("#importBookmarks").after(exportButton);

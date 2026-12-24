@@ -1,0 +1,12 @@
+Polka - Marcadores en la nueva pestaña
+
+Organiza tus marcadores por perfiles y grupos. Busca enlaces en cada pestaña nueva y consulta tu colección sin conexión.
+
+Polka sustituye la página de nueva pestaña. Separa el trabajo, los viajes y las lecturas en perfiles. Guarda la página actual desde la barra de herramientas o importa una carpeta de marcadores. Mueve varios enlaces a la vez. Importa marcadores desde HTML o un archivo JSON de Speed Dial 2.
+
+Encuentra tus marcadores mientras escribes. Usa el buscador predeterminado o elige Google, Bing o Yandex para esta pestaña. Personaliza los colores y la portada de cada perfil. El tema puede adaptarse a la luz del día. La sincronización opcional por WebDAV combina los cambios de perfiles y marcadores.
+
+Tus enlaces se guardan en el navegador sin una cuenta de Polka. Crea una copia JSON o una página HTML personal. Exporta a una carpeta del navegador y combina o sustituye su contenido tras confirmar. Al cargar los iconos se puede contactar con los sitios guardados. Las vistas previas requieren acceso HTTPS y los controles de música necesitan acceso al reproductor abierto en otra pestaña.
+
+Paquetes de portadas
+Elige entre 42 portadas incluidas o instala más paquetes en la extensión. Las colecciones nuevas aparecen al abrir el catálogo. Las portadas instaladas funcionan sin conexión. Elige entre 64 iconos de contorno en una cuadrícula desplazable para perfiles y grupos. Suiza incorpora Blausee y Limmernsee. En el menú Añadir, los enlaces, grupos y perfiles aparecen arriba, los widgets en el centro y las herramientas de marcadores abajo.

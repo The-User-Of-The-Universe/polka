@@ -1,4 +1,36 @@
 {
+  "0.1.49": {
+    "features": [
+      [
+        "В меню «Добавить» теперь три раздела. Ссылки, группы и профили находятся вверху, виджеты посередине, а команды для закладок внизу.",
+        "The Add menu now groups links, groups and profiles at the top, widgets in the middle and bookmark tools at the bottom.",
+        "Im Menü „Hinzufügen“ stehen Links, Gruppen und Profile oben, Widgets in der Mitte und Lesezeichenwerkzeuge unten.",
+        "Le menu « Ajouter » regroupe les liens, les groupes et les profils en haut, les widgets au milieu et les outils de marque-pages en bas.",
+        "Nel menu Aggiungi trovi link, gruppi e profili in alto, widget al centro e strumenti per i segnalibri in basso.",
+        "En el menú Añadir, los enlaces, grupos y perfiles aparecen arriba, los widgets en el centro y las herramientas de marcadores abajo.",
+        "“添加”菜单分为三部分。顶部是链接、分组和个人资料，中间是小组件，底部是书签工具。"
+      ],
+      [
+        "В настройках обложки теперь можно установить семь наборов по 20 панорам. Россия, Япония, Венеция, Москва, Санкт-Петербург, Барнаул и Геометрия доступны офлайн после установки.",
+        "Install seven packs of 20 covers each in cover settings. Russia, Japan, Venice, Moscow, Saint Petersburg, Barnaul and Geometry work offline after installation.",
+        "In den Titelbildeinstellungen gibt es sieben Pakete mit je 20 Panoramen. Russland, Japan, Venedig, Moskau, Sankt Petersburg, Barnaul und Geometrie sind nach der Installation offline verfügbar.",
+        "Installez sept packs de 20 panoramas dans les réglages de couverture. Russie, Japon, Venise, Moscou, Saint-Pétersbourg, Barnaoul et Géométrie sont ensuite disponibles hors ligne.",
+        "Installa sette pacchetti da 20 panorami nelle impostazioni della copertina. Russia, Giappone, Venezia, Mosca, San Pietroburgo, Barnaul e Geometria funzionano anche offline dopo l’installazione.",
+        "Instala siete paquetes de 20 panorámicas en los ajustes de portada. Rusia, Japón, Venecia, Moscú, San Petersburgo, Barnaúl y Geometría funcionan sin conexión después de instalarlos.",
+        "在封面设置中安装七个封面包，每包 20 张。俄罗斯、日本、威尼斯、莫斯科、圣彼得堡、巴尔瑙尔和几何均可在安装后离线使用。"
+      ],
+      [
+        "Для профилей и групп доступны 64 контурные иконки с прокруткой. В Швейцарии появились два новых вида озёр Блаузе и Лиммернзе.",
+        "Choose from 64 outline icons in a scrolling grid for profiles and groups. Switzerland now includes Blausee and Limmernsee.",
+        "Für Profile und Gruppen stehen 64 Kontursymbole zum Scrollen bereit. Die Schweiz umfasst jetzt auch Blausee und Limmernsee.",
+        "Choisissez parmi 64 icônes au trait dans une grille défilante pour les profils et les groupes. La Suisse accueille le Blausee et le Limmernsee.",
+        "Scegli fra 64 icone a contorno in una griglia scorrevole per profili e gruppi. La Svizzera include ora Blausee e Limmernsee.",
+        "Elige entre 64 iconos de contorno en una cuadrícula desplazable para perfiles y grupos. Suiza incorpora Blausee y Limmernsee.",
+        "个人资料和分组可在滚动网格中选择 64 个线条图标。瑞士系列新增布劳湖和利默恩湖。"
+      ]
+    ],
+    "fixes": []
+  },
   "0.1.48": {
     "features": [
       [

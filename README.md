@@ -2,6 +2,10 @@
 
 [Overview](#overview) · [Features](#features) · [Install](#installation) · [Search](#search) · [Backups](#backups) · [Covers](#covers) · [Plugins](#plugins) · [Hub](#optional-components) · [Updates](#updates) · [Русский](README.ru.md) · [Deutsch](README.de.md)
 
+**[0.1.49 · Cover packs](docs/0.1.49/en.md)** · [Русский](docs/0.1.49/ru.md) · [English](docs/0.1.49/en.md) · [Deutsch](docs/0.1.49/de.md) · [Français](docs/0.1.49/fr.md) · [Italiano](docs/0.1.49/it.md) · [Español](docs/0.1.49/es.md) · [简体中文](docs/0.1.49/zh.md)
+
+Choose from 42 built-in covers or install more from the gallery in the extension. New collections appear when you open the catalog. Installed covers work offline.
+
 **[0.1.48 · Files and folders](docs/0.1.48/en.md)** · [Русский](docs/0.1.48/ru.md) · [English](docs/0.1.48/en.md) · [Deutsch](docs/0.1.48/de.md) · [Français](docs/0.1.48/fr.md) · [Italiano](docs/0.1.48/it.md) · [Español](docs/0.1.48/es.md) · [简体中文](docs/0.1.48/zh.md)
 
 Drag files or folders from File Explorer into a group to create links with names and icons. Paste the path if Polka cannot identify it. On Windows, Polka Helper 1.1.1 lets you open folders and supported documents from Polka in Chrome and Firefox.
@@ -141,7 +145,7 @@ JSON backups and autosave include themes, profile colors, text sizes, the greeti
 
 ## Covers
 
-Click the picture icon on the banner. Choose from **40 built-in covers, 20 each from Switzerland and Canada**, apply one to all profiles or give each its own. Switching profiles fades between covers where supported. Polka respects reduced motion.
+Click the picture icon on the banner. Choose from **42 built-in covers, 22 from Switzerland and 20 from Canada**, apply one to all profiles or give each its own. Switching profiles fades between covers where supported. Polka respects reduced motion.
 
 Choose a symbol, emoji and cover in the profile editor. Use the picture button on the banner to adjust its height for all profiles. Each group can have its own picture from either collection, independent of the profile cover.
 

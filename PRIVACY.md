@@ -4,6 +4,10 @@ For the Chrome Web Store and Microsoft Edge Add-ons editions, see the [store pri
 
 Standalone Polka runs in the browser. The optional self-hosted Hub provides monitoring. Neither edition includes analytics.
 
+## Optional cover packs in the extension
+
+Opening the pack gallery requests the catalog and previews from GitHub Pages. Only Install downloads the selected archive. GitHub receives your IP address and request details, including the requested path. These requests omit cookies, referrer, bookmarks and profile data. Polka checks the SHA-256 digest before importing WebP images. The catalog and installed images stay in this browser. Backups and sync can include the selection, without the pack files. Remove a collection in the pack gallery. The standalone HTML page does not fetch this catalog.
+
 ## Optional WebDAV sync
 
 When you connect, the extension requests access to the HTTPS origin you enter. It sends your username and app password to that server using HTTP Basic authentication over HTTPS. The extension periodically reads and writes polka-sync.json in your chosen folder. This includes all profiles, covers, bookmark titles and URLs, group settings, imported paths, plugin definitions and sync identifiers. The server sees your IP address and request metadata. Without a Polka password, only the bookmarks inside password-protected groups are encrypted. Other data, including group names and settings, remains readable. Use a trusted server, a private folder and a separate revocable app password.

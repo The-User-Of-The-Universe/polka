@@ -35,7 +35,8 @@ async function test(engine){
  assert.equal(await p.evaluate(()=>current().groups[0].links[0].name),'RustDesk [33]');
  await p.locator('.top').first().hover();
  await p.locator('.top .editGroup').first().click();
- assert.equal(await p.locator('#glyphs button').count(),32);
+ assert.equal(await p.locator('#glyphs button').count(),64);
+ assert.deepEqual(await p.locator('.glyphGrid').evaluate(el=>[el.clientHeight,el.scrollHeight]),[148,300]);
  await p.fill('#name','Servers [.33]');
  await p.selectOption('#iconCategory','icTech');
  await p.locator('#glyphs button').filter({hasText:'💻'}).click();
@@ -46,10 +47,10 @@ async function test(engine){
  await p.locator('.top').first().hover();
  await p.locator('.top .editGroup').first().click();
  await p.selectOption('#iconCategory','icLines');
- await p.click('#glyphs button[value="terminal"]');
+ await p.click('#glyphs button[value="rocket"]');
  await submit();
  await p.reload();
- assert.equal(await p.evaluate(()=>current().groups[0].type),'terminal');
+ assert.equal(await p.evaluate(()=>current().groups[0].type),'rocket');
  assert.equal(await p.locator('.top > .glyph').first().locator('svg').count(),1);
  await p.setViewportSize({width:1136,height:938});
  await p.click('#settings');

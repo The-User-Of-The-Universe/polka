@@ -1,0 +1,12 @@
+Polka - New Tab Bookmarks
+
+Turn every new tab into a personal bookmark dashboard with profiles, quick search and offline access.
+
+Keep your work tools, travel plans and favorite reads on separate shelves. Polka replaces the new tab page. Save the current page from the toolbar, pick a profile and group, or import a bookmark folder. Select several links and move them together. Import browser bookmarks from HTML or Speed Dial 2 from JSON.
+
+Find a saved page as you type. Choose Google, Bing or Yandex. Choose a cover, adjust colors and switch between light, dark and daylight themes. Optional two-way WebDAV sync merges profile and bookmark edits across devices.
+
+Your links stay in this browser without a Polka account. Back up profiles to JSON or export a personal HTML page. Import from an HTML bookmark file. Site icons may contact bookmarked sites. Optional previews request HTTPS access. Music controls need permission for a supported player open in another tab.
+
+Cover packs
+Choose from 42 built-in covers or install more from the gallery in the extension. New collections appear when you open the catalog. Installed covers work offline. Choose from 64 outline icons in a scrolling grid for profiles and groups. Switzerland now includes Blausee and Limmernsee. The Add menu now groups links, groups and profiles at the top, widgets in the middle and bookmark tools at the bottom.

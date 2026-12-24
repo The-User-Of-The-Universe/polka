@@ -21,3 +21,6 @@ Daten schützen und übertragen
 • Importiere Browser-Lesezeichen, HTML-Dateien oder Sicherungen von Speed Dial 2. Exportiere deine Links in den Browser, als JSON oder als eigenständige HTML-Seite.
 • Lege fest, wie lange tägliche JSON-Kopien aufbewahrt werden. Vergleiche bei Konflikten beide Versionen und führe sie ohne doppelte Links innerhalb einer Gruppe zusammen.
 • Synchronisiere über deinen eigenen WebDAV- oder Nextcloud-Server. Online-Funktionen stellen eine Verbindung zum jeweiligen Dienst her.
+
+Titelbildpakete
+Wähle eines von 42 integrierten Titelbildern oder installiere weitere Pakete in der Erweiterung. Neue Sammlungen erscheinen beim Öffnen des Katalogs. Installierte Bilder funktionieren offline. Für Profile und Gruppen stehen 64 Kontursymbole zum Scrollen bereit. Die Schweiz umfasst jetzt auch Blausee und Limmernsee. Im Menü „Hinzufügen“ stehen Links, Gruppen und Profile oben, Widgets in der Mitte und Lesezeichenwerkzeuge unten.

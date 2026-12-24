@@ -532,6 +532,7 @@ nav > button {
   max-width:calc(100vw - 40px);
   max-height:calc(100dvh - 92px);
 }
+#create hr {border:0;border-top:1px solid var(--line);margin:5px 10px}
 #create button {padding:9px 12px}
 #create button svg {flex:none}
 #finance::after {content:"";width:7px;height:7px;margin-left:auto;transform:rotate(45deg);border-left:2px solid;border-bottom:2px solid}
@@ -1019,7 +1020,14 @@ em {
 .glyph {
   font: 18px/1 "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;
 }
-#glyphs {display:grid;grid-template-columns:repeat(auto-fit,minmax(32px,1fr));gap:4px;margin:10px 0}
+#glyphs {display:grid;grid-template-columns:minmax(0,1fr);gap:4px;margin:10px 0}
+#glyphs .glyphGrid {
+  position:relative; display:grid; grid-template-columns:repeat(8,minmax(0,1fr));
+  grid-auto-rows:34px; gap:4px; max-height:148px; overflow-y:auto;
+  overscroll-behavior:contain; scrollbar-width:thin; scroll-snap-type:y proximity;
+}
+#fields #glyphs .glyphGrid button {min-width:0;scroll-snap-align:start;padding-inline:0}
+#fields #glyphs .glyphGrid button:focus-visible {outline-offset:-3px}
 #fields #glyphs button {padding:4px;min-height:34px;border-radius:8px}
 #fields #glyphs button[value=""] {grid-column:1/-1}
 .iconCategory {display:flex;align-items:center;gap:10px;margin-top:8px}
@@ -1027,9 +1035,6 @@ em {
 .iconCategory .glyph {display:grid;place-items:center;width:42px;height:42px;background:var(--wash);color:var(--green);border-radius:11px;font-size:22px}
 .groupIcons .iconCategory,.groupIcons #glyphs {margin-block-start:0}
 .groupIcons #glyphs {margin:8px 0 0}
-@media (min-width:390px) {
-  .groupIcons #glyphs {grid-template-columns:repeat(8,minmax(0,1fr))}
-}
 .top .glyph {font-size:21px}
 #fields #glyphs button[aria-pressed="true"] {background:var(--wash);border-color:var(--green);color:var(--green)}
 .badge > * {
@@ -2512,3 +2517,9 @@ dialog:not(.preferences):has(#pfBase) {width:min(560px,94vw)}
 
 #fields a.gcHelp,.gcBody a.gcHelp {color:var(--green);font-size:13px;padding:0;text-decoration:underline;text-underline-offset:3px;flex:0 1 auto}
 .gcFoot a.gcHelp {text-align:right;font-size:12px}
+
+#packList .packRow { display:flex; align-items:center; gap:9px; flex-wrap:wrap; padding:12px 0; border-bottom:1px solid var(--line) }
+#packList img { width:82px; height:48px; object-fit:cover; border-radius:8px }
+#packList .packRow div { flex:1 1 104px; font-weight:600; overflow-wrap:anywhere }
+#packList small { display:block; opacity:.78; font-weight:400; margin-top:4px }
+#packList button { width:auto; padding:8px; font-size:13px }

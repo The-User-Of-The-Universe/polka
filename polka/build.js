@@ -41,11 +41,11 @@ const program = [
   "const bundledChanges = " + JSON.stringify(changes) + ";",
   "const polkaVersion = " + JSON.stringify(buildVersion) + ";",
   "const messages = " + JSON.stringify(messages) + ";",
-  ...["js/locale-choice.js", "js/i18n.js", "js/hills.js", "js/plugins.js", "js/plugin-examples.js", "js/covers.js", "js/web-clip.js", "js/dashboard.js", "js/market-map.js", "js/agenda.js", "js/portfolio.js", "js/market-tape.js", "js/app-links.js", "js/app.js", "js/vault.js", "js/autosave.js", "js/daily.js", "js/dav-tree.js", "js/webdav.js", "js/solar-cities.js", "js/banner.js", "js/search.js", "js/link-previews.js", "js/bookmark-review.js", "js/bookmarks.js", "js/updates.js", "js/music.js", "js/forms.js", "../hub/static/hub.js"].map(read),
+  ...["js/locale-choice.js", "js/i18n.js", "js/hills.js", "js/plugins.js", "js/plugin-examples.js", "js/covers.js", "js/cover-packs.js", "js/web-clip.js", "js/dashboard.js", "js/market-map.js", "js/agenda.js", "js/portfolio.js", "js/market-tape.js", "js/app-links.js", "js/app.js", "js/vault.js", "js/autosave.js", "js/daily.js", "js/dav-tree.js", "js/webdav.js", "js/solar-cities.js", "js/banner.js", "js/search.js", "js/link-previews.js", "js/bookmark-review.js", "js/bookmarks.js", "js/updates.js", "js/music.js", "js/forms.js", "../hub/static/hub.js"].map(read),
 ].join("\n;\n");
 const doc = read("template.html")
   .replace("<title>", '<link rel="icon" href="icons/32.png">\n<title>')
-  .replace("default-src 'self';", "default-src 'none'; script-src 'self'; img-src 'self' data: https: http:;")
+  .replace("default-src 'self';", "default-src 'none'; script-src 'self'; img-src 'self' blob: data: https: http:;")
   .replace("connect-src https:", "connect-src 'self' https:")
   .replace(/<script src="js\/hills.js".*<\/script>/, () =>
     '<script id="snapshot" type="application/json">' + snapshot +

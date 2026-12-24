@@ -15,7 +15,7 @@ git push origin "$tag"
 
 GitHub Actions repeats the tests before publishing the [release](https://github.com/The-User-Of-The-Universe/polka/releases/latest). Verify the README links and the hashes in sha256sums.txt.
 
-- `python3 polka/package.py` creates release/polka.zip with the page, quick start and 40 covers.
+- `python3 polka/package.py` creates release/polka.zip with the page, quick start and 42 covers.
 - bootstrap-hub.sh contains the Hub and collectors. Server installation is separate.
 
 For static hosting deploy the entire dist/ folder, including css/, js/, icons/, covers/ and previews/. The development build at build/polka.html includes sample data.

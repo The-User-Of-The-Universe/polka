@@ -1,0 +1,12 @@
+Polka - Favoris dans un nouvel onglet
+
+Retrouvez vos favoris dans chaque nouvel onglet. Créez des profils et consultez vos liens hors connexion.
+
+Polka remplace la page de nouvel onglet. Séparez travail, voyages et lectures dans des profils. Enregistrez la page active depuis la barre d’outils ou importez un dossier de favoris. Déplacez plusieurs liens à la fois. Importez vos favoris au format HTML ou un export JSON de Speed Dial 2.
+
+Retrouvez vos favoris au fil de la saisie. Utilisez le moteur par défaut ou choisissez Google, Bing ou Yandex pour cet onglet. Personnalisez les couleurs et l’image de chaque profil. Le thème peut suivre la lumière du jour. La synchronisation WebDAV facultative fusionne les modifications de vos profils et favoris.
+
+Vos liens restent dans le navigateur, sans compte Polka. Créez une sauvegarde JSON ou une page HTML personnelle. Exportez vers un dossier du navigateur en fusionnant ou en remplaçant son contenu après confirmation. Le chargement des icônes peut contacter les sites des favoris. Les aperçus nécessitent un accès HTTPS et les commandes musicales un accès au lecteur ouvert dans un autre onglet.
+
+Packs de couvertures
+Choisissez parmi 42 couvertures intégrées ou installez des packs dans l’extension. Les nouvelles collections apparaissent à l’ouverture du catalogue. Les images installées fonctionnent hors ligne. Choisissez parmi 64 icônes au trait dans une grille défilante pour les profils et les groupes. La Suisse accueille le Blausee et le Limmernsee. Le menu « Ajouter » regroupe les liens, les groupes et les profils en haut, les widgets au milieu et les outils de marque-pages en bas.

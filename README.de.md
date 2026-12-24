@@ -2,6 +2,10 @@
 
 [Überblick](#überblick) · [Funktionen](#funktionen) · [Installation](#installation) · [Lesezeichen](#lesezeichen) · [Suche](#suche) · [Sicherung](#sicherung) · [Titelbilder](#titelbilder) · [Plugins](#plugins) · [Hub](#polka-hub) · [Updates](#updates) · [English](README.md) · [Русский](README.ru.md)
 
+**[0.1.49 · Titelbildpakete](docs/0.1.49/de.md)** · [Русский](docs/0.1.49/ru.md) · [English](docs/0.1.49/en.md) · [Deutsch](docs/0.1.49/de.md) · [Français](docs/0.1.49/fr.md) · [Italiano](docs/0.1.49/it.md) · [Español](docs/0.1.49/es.md) · [简体中文](docs/0.1.49/zh.md)
+
+Wähle eines von 42 integrierten Titelbildern oder installiere weitere Pakete in der Erweiterung. Neue Sammlungen erscheinen beim Öffnen des Katalogs. Installierte Bilder funktionieren offline.
+
 **[0.1.48 · Dateien und Ordner](docs/0.1.48/de.md)** · [Русский](docs/0.1.48/ru.md) · [English](docs/0.1.48/en.md) · [Deutsch](docs/0.1.48/de.md) · [Français](docs/0.1.48/fr.md) · [Italiano](docs/0.1.48/it.md) · [Español](docs/0.1.48/es.md) · [简体中文](docs/0.1.48/zh.md)
 
 Ziehe Dateien oder Ordner aus dem Explorer in eine Gruppe. Polka erstellt Links mit Namen und Symbolen. Füge den Pfad manuell ein, falls Polka ihn nicht erkennt. Mit Polka Helper 1.1.1 kannst du unter Windows in Chrome und Firefox Ordner und unterstützte Dokumente aus Polka öffnen.
@@ -149,7 +153,7 @@ JSON-Sicherungen enthalten Design, Profilfarben, Schriftgrößen, Begrüßung, N
 
 ## Titelbilder
 
-Klicke auf das Bildsymbol im Titelbild. Wähle eines von **40 Motiven, je 20 aus der Schweiz und Kanada** für alle Profile oder je ein eigenes Bild. Beim Profilwechsel blendet Polka zwischen den Bildern über, sofern der Browser dies unterstützt. Die Systemeinstellung für reduzierte Bewegung wird berücksichtigt.
+Klicke auf das Bildsymbol im Titelbild. Wähle eines von **42 Motiven, 22 aus der Schweiz und 20 aus Kanada** für alle Profile oder je ein eigenes Bild. Beim Profilwechsel blendet Polka zwischen den Bildern über, sofern der Browser dies unterstützt. Die Systemeinstellung für reduzierte Bewegung wird berücksichtigt.
 
 Im Profil kannst du ein Symbol, ein Emoji und ein Titelbild auswählen. Über das Bildsymbol im Banner stellst du die Höhe für alle Profile ein. Jede Gruppe kann unabhängig vom Titelbild des Profils ein eigenes Bild aus einer der beiden Sammlungen verwenden.
 

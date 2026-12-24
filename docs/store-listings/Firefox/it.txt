@@ -1,0 +1,12 @@
+Polka - Preferiti nella nuova scheda
+
+Organizza i preferiti in profili e gruppi. Cerca i link in ogni nuova scheda e consulta la raccolta anche offline.
+
+Polka sostituisce la pagina della nuova scheda. Crea profili distinti per lavoro, viaggi e letture. Salva la pagina corrente dalla barra degli strumenti o importa una cartella di preferiti. Sposta più link insieme. Importa i preferiti da HTML o da un file JSON di Speed Dial 2.
+
+Trova i preferiti mentre scrivi. Scegli un motore installato in Firefox. Scegli colori e copertine per ogni profilo. Il tema può adattarsi alla luce del giorno. La sincronizzazione WebDAV facoltativa unisce le modifiche ai profili e ai preferiti.
+
+I link restano nel browser senza un account Polka. Crea una copia JSON o una pagina HTML personale. Esporta in una cartella del browser unendo i dati o sostituendoli dopo conferma. Il caricamento delle icone può contattare i siti salvati. Le anteprime richiedono accesso HTTPS e i comandi musicali richiedono accesso al lettore aperto in un’altra scheda.
+
+Pacchetti di copertine
+Scegli tra 42 copertine integrate o installa altri pacchetti nell’estensione. Le nuove raccolte appaiono quando apri il catalogo. Le copertine installate funzionano offline. Scegli fra 64 icone a contorno in una griglia scorrevole per profili e gruppi. La Svizzera include ora Blausee e Limmernsee. Nel menu Aggiungi trovi link, gruppi e profili in alto, widget al centro e strumenti per i segnalibri in basso.

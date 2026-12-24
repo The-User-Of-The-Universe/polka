@@ -21,3 +21,6 @@ Protege y transfiere tus datos
 • Importa marcadores del navegador, archivos HTML o copias de Speed Dial 2. Exporta tus enlaces al navegador, a JSON o a una página HTML independiente.
 • Elige cuánto tiempo conservar las copias JSON diarias. Si hay un conflicto, compara y combina las versiones sin duplicar enlaces dentro de un mismo grupo.
 • Sincroniza con tu propio servidor WebDAV o Nextcloud. Las funciones en línea se conectan a sus respectivos servicios.
+
+Paquetes de portadas
+Elige entre 42 portadas incluidas o instala más paquetes en la extensión. Las colecciones nuevas aparecen al abrir el catálogo. Las portadas instaladas funcionan sin conexión. Elige entre 64 iconos de contorno en una cuadrícula desplazable para perfiles y grupos. Suiza incorpora Blausee y Limmernsee. En el menú Añadir, los enlaces, grupos y perfiles aparecen arriba, los widgets en el centro y las herramientas de marcadores abajo.
