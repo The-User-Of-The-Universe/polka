@@ -28,7 +28,7 @@ assert privacy.keys()==langs.keys()
 for i,lang in enumerate(langs):
     info=list(map(escape,privacy[lang]))
     info[3]=info[3].replace("\n","</p><p>").replace("Polka Helper",'<a href="https://the-user-of-the-universe.github.io/polka/helper/">Polka Helper</a>')
-    assert len(info)==13
+    assert len(info)==17
     name='Полка' if lang=='ru' else 'Polka'
     t=[escape(row[[1,0,2,3,4,5,6][i]]) for row in copy]
     b='' if lang=='en' else '../'
@@ -71,6 +71,7 @@ for i,lang in enumerate(langs):
             elif page=='privacy':
                 html+=f"""<p>{t[30]}</p>
 <h2>{info[0]}</h2><p>{info[1]}</p><p><a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub Pages ↗</a></p>
+<h2>{info[13]}</h2><p>{info[14]}</p><p>{info[15]}</p><p>{info[16]}</p>
 <h2>{info[11]}</h2><p>{info[12]}</p>
 <h2>{info[2]}</h2><p>{info[3]}</p>
 <h2>{info[4]}</h2><p>{info[5]}</p><p>{info[6]}</p>
