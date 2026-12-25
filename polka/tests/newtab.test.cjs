@@ -85,7 +85,7 @@ async function run() {
     assert.equal(png.readUInt32BE(16), size);
     assert.equal(png.readUInt32BE(20), size);
   }
-  assert.deepEqual(manifest.optional_permissions, ["bookmarks", "scripting", "nativeMessaging"]);
+  assert.deepEqual(manifest.optional_permissions, ["bookmarks", "scripting", "nativeMessaging", "tabs"]);
   assert.equal(manifest.optional_host_permissions.length, 4);
   assert(manifest.optional_host_permissions.includes("https://*/*"));
   const context = await chromium.launchPersistentContext("", {
@@ -160,7 +160,8 @@ async function run() {
     await page.waitForSelector("#error:not(:empty)");
     await page.fill("#coverFilename", "ski.webp");
     await page.click("#actions .primary");
-    await page.waitForSelector('#cover[src$="/covers/ski.webp"]');
+    await page.waitForSelector('#cover[src$="/covers/ski.webp"]', {state:"attached"});
+    await page.waitForSelector("#scene .panorama:visible");
     assert.equal(await page.evaluate(() => current().cover), "covers/ski.webp");
     await page.click("#changeCover");
     await page.click(".coverGallery button[title=Office]");
@@ -477,7 +478,7 @@ async function testMusic(context, p) {
     state.cover = "covers/ski.webp";
     commit();
   });
-  await p.waitForSelector("#cover:visible");
+  await p.waitForSelector("#scene .panorama:visible");
   await p.waitForTimeout(700);
   await p.mouse.move(2, 2);
   await p.waitForTimeout(200);
