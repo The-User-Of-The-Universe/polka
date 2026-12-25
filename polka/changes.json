@@ -1,4 +1,37 @@
 {
+  "0.1.50": {
+    "features": [
+      [
+        "Добавляйте теги, проверяйте ссылки и сохраняйте вкладки в группу. Для чатов ИИ можно задать свой шаблон запроса.",
+        "Tag bookmarks, check links and save tabs as a group. Create your own prompt templates for AI chats.",
+        "Lesezeichen markieren, Links prüfen und Tabs als Gruppe speichern. Eigene Vorlagen für KI-Chats erstellen.",
+        "Ajoutez des étiquettes, vérifiez les liens et regroupez les onglets. Créez vos modèles de requêtes pour les chats IA.",
+        "Aggiungi tag, verifica i link e salva le schede in un gruppo. Crea modelli per le chat con IA.",
+        "Añade etiquetas, comprueba enlaces y guarda pestañas en un grupo. Crea plantillas para chats de IA.",
+        "为书签添加标签、检查链接并将标签页保存为一组。为 AI 对话创建提示词模板。"
+      ],
+      [
+        "Закрепляйте группы перетаскиванием, ищите настройки и выбирайте несколько коллекций для смены обложек. Обложку можно отключить.",
+        "Drag groups to pin them, search settings and rotate covers from multiple collections. You can also hide the cover.",
+        "Gruppen durch Ziehen anheften, Einstellungen durchsuchen und Titelbilder aus mehreren Sammlungen wechseln oder ausblenden.",
+        "Épinglez les groupes par glisser-déposer, recherchez un réglage et alternez entre plusieurs collections ou masquez la couverture.",
+        "Fissa i gruppi trascinandoli, cerca nelle impostazioni e alterna più raccolte o nascondi la copertina.",
+        "Fija grupos arrastrándolos, busca ajustes y alterna varias colecciones u oculta la portada.",
+        "拖动固定分组、搜索设置、轮换多个合集的封面，也可以隐藏封面。"
+      ]
+    ],
+    "fixes": [
+      [
+        "Изображения из наборов получают адреса по мере надобности. При установке проверяется разрешение изображений.",
+        "Pack images now get URLs on demand. Installation checks image dimensions.",
+        "Bild-URLs werden bei Bedarf erzeugt. Die Installation prüft die Bildmaße.",
+        "Les URL sont créées à la demande. Les dimensions des images sont vérifiées à l’installation.",
+        "Gli URL sono creati su richiesta. L’installazione verifica le dimensioni delle immagini.",
+        "Las URL se crean bajo demanda. Al instalar se comprueban las dimensiones de las imágenes.",
+        "按需创建图片网址，安装时检查图片尺寸。"
+      ]
+    ]
+  },
   "0.1.49": {
     "features": [
       [
@@ -144,7 +177,15 @@
   },
   "0.1.46": {
     "features": [
-      ["Назначайте сочетания профилям, ссылкам и поисковым строкам. В настройках есть инструкция для Ctrl+T.", "Assign shortcuts to profiles, links and search boxes. Settings now include a Ctrl+T guide.", "Weise Profilen, Links und Suchfeldern Tastenkürzel zu. Die Einstellungen erklären Strg+T.", "Attribuez des raccourcis aux profils, liens et champs de recherche. Consultez le guide Ctrl+T dans les paramètres.", "Assegna scorciatoie a profili, link e campi di ricerca. Nelle impostazioni trovi la guida per Ctrl+T.", "Asigna atajos a perfiles, enlaces y campos de búsqueda. Consulta la guía de Ctrl+T en los ajustes.", "为个人资料、链接和搜索框设置快捷键。在设置中查看 Ctrl+T 指南。"]
+      [
+        "Назначайте сочетания профилям, ссылкам и поисковым строкам. В настройках есть инструкция для Ctrl+T.",
+        "Assign shortcuts to profiles, links and search boxes. Settings now include a Ctrl+T guide.",
+        "Weise Profilen, Links und Suchfeldern Tastenkürzel zu. Die Einstellungen erklären Strg+T.",
+        "Attribuez des raccourcis aux profils, liens et champs de recherche. Consultez le guide Ctrl+T dans les paramètres.",
+        "Assegna scorciatoie a profili, link e campi di ricerca. Nelle impostazioni trovi la guida per Ctrl+T.",
+        "Asigna atajos a perfiles, enlaces y campos de búsqueda. Consulta la guía de Ctrl+T en los ajustes.",
+        "为个人资料、链接和搜索框设置快捷键。在设置中查看 Ctrl+T 指南。"
+      ]
     ]
   },
   "0.1.45": {
@@ -200,10 +241,42 @@
   },
   "0.1.44": {
     "features": [
-      ["Для случайной обложки выберите Швейцарию, Канаду или все темы. У общей обложки и каждого профиля свой выбор.", "Choose Switzerland, Canada or all themes for random covers. Shared and individual covers have independent settings.", "Wähle für zufällige Titelbilder die Schweiz, Kanada oder alle Themen. Gemeinsame und individuelle Titelbilder lassen sich getrennt einstellen.", "Choisissez la Suisse, le Canada ou tous les thèmes pour les images aléatoires, séparément pour la couverture commune et chaque profil.", "Scegli Svizzera, Canada o tutti i temi per le copertine casuali, separatamente per la copertina comune e ogni profilo.", "Elige Suiza, Canadá o todos los temas para las portadas aleatorias, por separado para la portada común y cada perfil.", "随机封面可选瑞士、加拿大或全部主题。共享封面和各配置可分别设置。"],
-      ["Мастер объясняет каждое разрешение. Любой шаг можно пропустить.", "The guide explains each permission. You can skip any step.", "Der Assistent erklärt jede Berechtigung. Jeder Schritt lässt sich überspringen.", "L’assistant explique chaque autorisation. Vous pouvez passer chaque étape.", "La procedura guidata spiega ogni permesso. Puoi saltare qualsiasi passaggio.", "El asistente explica cada permiso. Puedes omitir cualquier paso.", "向导会说明每项权限，任何步骤都可以跳过。"],
-      ["Общий пароль защищает Полку и её копии. При конфликте JSON можно сравнить и объединить версии или выбрать одну.", "Protect Polka and its backups with a password. Compare conflicting JSON files, merge them or keep either version.", "Schütze Polka und Sicherungen mit einem Passwort. Vergleiche JSON-Versionen, führe sie zusammen oder behalte eine davon.", "Protégez Polka et ses sauvegardes par mot de passe. Comparez les versions JSON en conflit, fusionnez-les ou gardez-en une.", "Proteggi Polka e i backup con una password. Confronta le versioni JSON in conflitto, uniscile o scegline una.", "Protege Polka y sus copias con contraseña. Compara las versiones JSON en conflicto, combínalas o conserva una.", "可用密码保护 Polka 和备份。出现 JSON 冲突时，可比较、合并或保留任一版本。"],
-      ["Ежедневные копии JSON", "Daily JSON backups", "Tägliche JSON-Sicherungen", "Sauvegardes JSON quotidiennes", "Copie JSON giornaliere", "Copias JSON diarias", "每日 JSON 备份"],
+      [
+        "Для случайной обложки выберите Швейцарию, Канаду или все темы. У общей обложки и каждого профиля свой выбор.",
+        "Choose Switzerland, Canada or all themes for random covers. Shared and individual covers have independent settings.",
+        "Wähle für zufällige Titelbilder die Schweiz, Kanada oder alle Themen. Gemeinsame und individuelle Titelbilder lassen sich getrennt einstellen.",
+        "Choisissez la Suisse, le Canada ou tous les thèmes pour les images aléatoires, séparément pour la couverture commune et chaque profil.",
+        "Scegli Svizzera, Canada o tutti i temi per le copertine casuali, separatamente per la copertina comune e ogni profilo.",
+        "Elige Suiza, Canadá o todos los temas para las portadas aleatorias, por separado para la portada común y cada perfil.",
+        "随机封面可选瑞士、加拿大或全部主题。共享封面和各配置可分别设置。"
+      ],
+      [
+        "Мастер объясняет каждое разрешение. Любой шаг можно пропустить.",
+        "The guide explains each permission. You can skip any step.",
+        "Der Assistent erklärt jede Berechtigung. Jeder Schritt lässt sich überspringen.",
+        "L’assistant explique chaque autorisation. Vous pouvez passer chaque étape.",
+        "La procedura guidata spiega ogni permesso. Puoi saltare qualsiasi passaggio.",
+        "El asistente explica cada permiso. Puedes omitir cualquier paso.",
+        "向导会说明每项权限，任何步骤都可以跳过。"
+      ],
+      [
+        "Общий пароль защищает Полку и её копии. При конфликте JSON можно сравнить и объединить версии или выбрать одну.",
+        "Protect Polka and its backups with a password. Compare conflicting JSON files, merge them or keep either version.",
+        "Schütze Polka und Sicherungen mit einem Passwort. Vergleiche JSON-Versionen, führe sie zusammen oder behalte eine davon.",
+        "Protégez Polka et ses sauvegardes par mot de passe. Comparez les versions JSON en conflit, fusionnez-les ou gardez-en une.",
+        "Proteggi Polka e i backup con una password. Confronta le versioni JSON in conflitto, uniscile o scegline una.",
+        "Protege Polka y sus copias con contraseña. Compara las versiones JSON en conflicto, combínalas o conserva una.",
+        "可用密码保护 Polka 和备份。出现 JSON 冲突时，可比较、合并或保留任一版本。"
+      ],
+      [
+        "Ежедневные копии JSON",
+        "Daily JSON backups",
+        "Tägliche JSON-Sicherungen",
+        "Sauvegardes JSON quotidiennes",
+        "Copie JSON giornaliere",
+        "Copias JSON diarias",
+        "每日 JSON 备份"
+      ],
       [
         "Добавлены настройки разрешений, ссылки на локальные папки и плитки с HTML или iframe.",
         "Manage permissions, save local folders and add HTML or iframe tiles.",
@@ -224,7 +297,15 @@
       ]
     ],
     "fixes": [
-      ["Кнопки мастера остаются на месте. После настройки JSON мастер переходит к следующему шагу. Исправлена прокрутка на небольших экранах.", "Wizard buttons stay aligned. The guide continues after JSON setup. Fixed unwanted scrolling on smaller screens.", "Die Schaltflächen bleiben an derselben Stelle. Nach der JSON-Einrichtung geht der Assistent weiter. Unnötiges Scrollen auf kleinen Bildschirmen wurde behoben.", "Les boutons restent en place. L’assistant continue après la configuration JSON. Le défilement inutile sur les petits écrans a été corrigé.", "I pulsanti restano in posizione. La procedura continua dopo la configurazione JSON. Corretto lo scorrimento sugli schermi piccoli.", "Los botones mantienen su posición. El asistente continúa tras configurar JSON. Se corrigió el desplazamiento innecesario en pantallas pequeñas.", "向导按钮位置固定，设置 JSON 后继续下一步。修复了小屏幕上多余的滚动。"]
+      [
+        "Кнопки мастера остаются на месте. После настройки JSON мастер переходит к следующему шагу. Исправлена прокрутка на небольших экранах.",
+        "Wizard buttons stay aligned. The guide continues after JSON setup. Fixed unwanted scrolling on smaller screens.",
+        "Die Schaltflächen bleiben an derselben Stelle. Nach der JSON-Einrichtung geht der Assistent weiter. Unnötiges Scrollen auf kleinen Bildschirmen wurde behoben.",
+        "Les boutons restent en place. L’assistant continue après la configuration JSON. Le défilement inutile sur les petits écrans a été corrigé.",
+        "I pulsanti restano in posizione. La procedura continua dopo la configurazione JSON. Corretto lo scorrimento sugli schermi piccoli.",
+        "Los botones mantienen su posición. El asistente continúa tras configurar JSON. Se corrigió el desplazamiento innecesario en pantallas pequeñas.",
+        "向导按钮位置固定，设置 JSON 后继续下一步。修复了小屏幕上多余的滚动。"
+      ]
     ]
   },
   "0.1.42": {

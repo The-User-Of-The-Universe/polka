@@ -247,6 +247,58 @@ const marketTape=(()=>{
     input.oninput=sync;
     sync();
   }
+  const knownTickers=new Map([...choices,...rubPairs,...world].map(s=>[s.split(":")[1],s]));
+  function quickTickers(t){
+    const box=preferenceNode("div","","tvQuick");
+    const input=document.createElement("input");
+    input.id="tickerInput";
+    input.autocomplete="off";
+    input.spellcheck=false;
+    input.placeholder="TSLA NVDA, MSFT";
+    input.title=tr("tickerQuick");
+    input.setAttribute("aria-label",input.title);
+    const feedback=preferenceNode("small");
+    feedback.setAttribute("role","status");
+    const submit=button(tr("tickerQuick"),add,"plus");
+    const canonical=s=>normalize(knownTickers.get(s) || s);
+    function draft(){
+      const seen=new Set(t.symbols.map(canonical));
+      const extra=[];
+      for(const word of input.value.toUpperCase().split(/[,;\s]+/).filter(Boolean)){
+        const symbol=canonical(word);
+        if(!seen.has(symbol))extra.push(symbol);
+        seen.add(symbol);
+      }
+      return extra;
+    }
+    function count(){
+      const extra=draft();
+      const total=t.symbols.length+extra.length;
+      const bad=extra.find(s=>!valid(s));
+      const duplicate=input.value.trim() && !extra.length;
+      feedback.textContent=bad ? tr("tvInvalid") : duplicate ? tr("tickerExists") : total+" / 10";
+      submit.disabled=!!bad || !extra.length || total>10;
+      input.setAttribute("aria-invalid",String(!!bad || total>10));
+    }
+    function add(){
+      count();
+      if(submit.disabled || !box.isConnected || current().tape!==t)return;
+      t.symbols.push(...draft());
+      permission(t.symbols,true);
+      expanded=true;
+      commit();
+      $("#tickerInput")?.focus();
+    }
+    input.oninput=count;
+    input.onkeydown=e=>{
+      e.stopPropagation();
+      if(e.key==="Enter" && !e.isComposing){e.preventDefault();add()}
+      if(e.key==="Escape"){input.value="";count()}
+    };
+    box.append(input,feedback,submit);
+    count();
+    return box;
+  }
   let rendered="",shownTape,expanded=false;
   function show(night){
     const t=current()?.tape;
@@ -271,7 +323,8 @@ const marketTape=(()=>{
       if(!slot.isConnected)return;
       acceptMoves(bar,bar,t);
       if(!t.symbols.length){
-        slot.replaceChildren(preferenceNode("span",tr("tvTitle")+" · "+tr("tvMove")));
+        bar.classList.add("arrange");
+        slot.replaceChildren(preferenceNode("span",tr("tvTitle")),quickTickers(t));
         return;
       }
       const toggle=button(tr("tvMove"),()=>{expanded=!expanded;draw()}, "grid");
@@ -285,7 +338,7 @@ const marketTape=(()=>{
             const chip=grip(t,symbol);
             chip.textContent="⠿ "+symbol.split(":").pop();
             return chip;
-          }));
+          }),quickTickers(t));
         }else slot.replaceChildren(frame);
       }
       const config={

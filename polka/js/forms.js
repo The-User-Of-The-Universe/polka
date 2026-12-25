@@ -30,7 +30,15 @@ function permissionPage(feature,values={}) {
   url.search=new URLSearchParams({feature,...values});
   location.assign(url.href);
 }
+// A settings pane may be replaced many times before the dialog itself closes.
+let paneCleanup;
+function disposePane(){
+  const cleanup=paneCleanup;
+  paneCleanup=undefined;
+  cleanup?.();
+}
 function modal(title, html, save, label = tr("save"), remove) {
+  disposePane();
   vault.clearDialog();
   closeMenus();
   if (dialog.open && dialog.dataset.section) {
@@ -96,11 +104,115 @@ function closeMenus() {
       true;
   }
 }
-function switchProfile(index) {
+// Browser-only preferences are local to this installation, not part of a backup.
+const tabOptions=(()=>{
+  const dashboardTab=onlineHints.extension && !quickSave && location.pathname==="/newtab/index.html";
+  const idleKey=key+".idleMinutes", separateKey=key+".separateProfiles", tabKey=key+".profileIndex";
+  const independent=()=>dashboardTab && localStorage.getItem(separateKey)==="1";
+  function minutes(){
+    const n=Number(localStorage.getItem(idleKey));
+    return Number.isInteger(n) && n>=1 && n<=1440 ? n : 0;
+  }
+  function remember(){
+    if(!dashboardTab)return;
+    try{
+      if(independent())sessionStorage.setItem(tabKey,String(state.active));
+      else sessionStorage.removeItem(tabKey);
+    }catch{}
+  }
+  function preserve(data){
+    if(!independent())return;
+    const p=current();
+    let i=p.syncId ? data.profiles.findIndex(next=>next.syncId===p.syncId) : -1;
+    if(i<0)i=data.profiles.findIndex(next=>next.name===p.name);
+    if(i<0 && data.profiles.length===state.profiles.length)i=state.active;
+    if(i>=0 && data.profiles[i])data.active=i;
+  }
+  let timer,revision=0,observedTab;
+  async function schedule(){
+    clearTimeout(timer);
+    const id=++revision;
+    const delay=minutes();
+    if(!dashboardTab || !delay || !chrome.tabs?.getCurrent)return;
+    try{
+      const tab=await chrome.tabs.getCurrent();
+      if(id!==revision || !tab)return;
+      observedTab=tab;
+      if(tab.active)return;
+    }catch{return}
+    timer=setTimeout(async()=>{
+      try{
+        if(id!==revision)return;
+        await pendingLocal;
+        const tab=await chrome.tabs.getCurrent();
+        if(id!==revision || minutes()!==delay || !tab || tab.active || tab.pinned || tab.audible ||
+           !Number.isInteger(tab.id) || dialog.open || drag || storageInvalid || $("#warning").textContent.trim() ||
+           [...document.querySelectorAll("#query,.linkSearch input,.aiRow textarea,.padAdd input,#tickerInput")].some(el=>el.value.trim()))return;
+        await chrome.tabs.remove(tab.id);
+      }catch{}finally{
+        if(id===revision)schedule();
+      }
+    },delay*60000);
+  }
+  function settingsPanel(){
+    const separate=document.createElement("input");
+    separate.type="checkbox";
+    separate.id="separateProfiles";
+    const label=preferenceNode("label",tr("tabSeparate"),"searchSwitch");
+    label.prepend(separate);
+    const idle=document.createElement("input");
+    Object.assign(idle,{type:"number",min:"0",max:"1440",step:"1",id:"idleMinutes",required:true});
+    const timeout=preferenceNode("label",tr("tabIdle"));
+    timeout.append(idle);
+    const sync=()=>{
+      separate.checked=independent();
+      idle.value=String(minutes());
+    };
+    sync();
+    separate.onchange=()=>{
+      localStorage.setItem(separateKey,separate.checked?"1":"0");
+      remember();
+      if(!separate.checked)persistDashboard();
+    };
+    idle.onchange=()=>{
+      if(!idle.reportValidity())return;
+      localStorage.setItem(idleKey,String(idle.valueAsNumber));
+      schedule();
+    };
+    fields.append(label,preferenceNode("small",tr("tabSeparateHelp")),timeout,preferenceNode("small",tr("tabIdleHelp")));
+  }
+  if(dashboardTab){
+    try{
+      const saved=sessionStorage.getItem(tabKey);
+      if(independent() && saved!==null && Number.isInteger(+saved) && state.profiles[+saved])state.active=+saved;
+    }catch{}
+    document.addEventListener("visibilitychange",schedule);
+    chrome.tabs?.onActivated?.addListener(({tabId,windowId})=>{
+      if(observedTab?.windowId===windowId && observedTab.active!==(tabId===observedTab.id))schedule();
+    });
+    window.addEventListener("pagehide",()=>{clearTimeout(timer);++revision});
+    window.addEventListener("pageshow",schedule);
+    window.addEventListener("storage",e=>{
+      if(e.key===idleKey){
+        schedule();
+        const field=$("#idleMinutes");
+        if(field && document.activeElement!==field)field.value=String(minutes());
+      }
+      if(e.key===separateKey){
+        remember();
+        if($("#separateProfiles"))$("#separateProfiles").checked=independent();
+      }
+    });
+    schedule();
+  }
+  return {dashboardTab,independent,remember,preserve,settingsPanel};
+})();
+function switchProfile(index,edit=false) {
   closeMenus();
   state.active = index;
   resetView();
-  commit();
+  if(!edit && tabOptions.independent())render();
+  else commit();
   $("#activeName").focus();
 }
 // Keep the selected profile by identity when its index changes.
@@ -121,8 +233,46 @@ function transfer(source, item, target, index = target.length) {
 }
 function sendGroup(group, profile, owner = current()) {
   transfer(owner.groups, group, profile.groups);
-  switchProfile(state.profiles.indexOf(profile));
+  switchProfile(state.profiles.indexOf(profile),true);
 }
+function groupColumns() {
+  const capacity=Number(getComputedStyle($("#groups")).getPropertyValue("--capacity")) || 6;
+  return Math.min(state.columns || 3, capacity);
+}
+// Column zero follows the right edge. Reserve exact positions first so
+// narrowing the window never overwrites a saved cell or overlaps two cards.
+function placePinnedGroups() {
+  const pinned=document.querySelectorAll("#groups > article[data-pin-row]");
+  if (!pinned.length) return;
+  const count=groupColumns(), taken=new Set(), displaced=[];
+  function place(card,row,column) {
+    card.style.gridRow=String(row);
+    card.style.gridColumn=String(column);
+    taken.add(row+":"+column);
+  }
+  // An explicit right-edge anchor wins over a numbered column on resize.
+  const ordered=Array.from(pinned).sort((a,b)=>Number(a.dataset.pinColumn)-Number(b.dataset.pinColumn));
+  for (const card of ordered) {
+    const row=Number(card.dataset.pinRow), column=Number(card.dataset.pinColumn) || count;
+    if (column>count || taken.has(row+":"+column)) displaced.push(card);
+    else place(card,row,column);
+  }
+  for (const card of displaced) {
+    let row=Number(card.dataset.pinRow);
+    const column=Math.min(count,Number(card.dataset.pinColumn) || count);
+    while (taken.has(row+":"+column)) row++;
+    place(card,row,column);
+  }
+}
+window.addEventListener("resize",()=>{
+  placePinnedGroups();
+  if (drag?.kind==="group") {
+    clearTarget();
+    removePinTargets();
+    showPinTargets(drag);
+  }
+});
+
 // Selection belongs to the visible dashboard, never to a saved profile.
 const selection = (() => {
   const selected = new Set();
@@ -131,6 +281,62 @@ const selection = (() => {
     selected.clear();
     anchor = null;
     paint();
+  }
+  function savePin(owner,group,pin) {
+    if (!owner.groups.includes(group) || current()!==owner) return dialog.close();
+    const previous=group.pin;
+    if (pin) group.pin=pin;
+    else delete group.pin;
+    try { saveLocal(state); }
+    catch (error) {
+      if (previous) group.pin=previous;
+      else delete group.pin;
+      if (dialog.open) $("#error").textContent=error.message;
+      else warn(error.message);
+      return;
+    }
+    jsonSync.changed();
+    clear();
+    dialog.close();
+    render();
+  }
+  function pinDialog(group) {
+    const owner=current(), columns=groupColumns();
+    let choice=group.pin;
+    const save=pin=>savePin(owner,group,pin);
+    modal(tr("pinGroup"),"",()=>save(choice));
+    const submit=actions.querySelector(".primary");
+    submit.disabled=!choice;
+    fields.append(preferenceNode("b",displayName(group)),preferenceNode("small",tr("pinHint")));
+    const board=preferenceNode("div");
+    board.id="pinBoard";
+    board.style.gridTemplateColumns="repeat("+columns+",minmax(0,1fr))";
+    fields.append(board);
+    const occupied=new Map();
+    for (const [other,card] of cards) {
+      if (other!==group && other.pin) occupied.set(card.style.gridRowStart+":"+card.style.gridColumnStart,other);
+    }
+    const rows=Math.min(100,Math.max(4,Math.ceil(owner.groups.length/columns)+1,choice?.row || 0));
+    for (let row=1;row<=rows;row++) for (let col=1;col<=columns;col++) {
+      const other=occupied.get(row+":"+col);
+      const column=col===columns && columns>1 ? 0 : col;
+      const cell=button(row+" · "+col,()=>{
+        board.querySelector('[aria-pressed="true"]')?.setAttribute("aria-pressed","false");
+        cell.setAttribute("aria-pressed","true");
+        choice={row,column};
+        submit.disabled=false;
+      });
+      cell.disabled=!!other;
+      if (other) cell.title=displayName(other);
+      cell.setAttribute("aria-pressed",String(choice?.row===row && (choice.column || columns)===col));
+      board.append(cell);
+    }
+    if (group.pin) {
+      const remove=button(tr("unpinGroup"),()=>save(null));
+      remove.id="unpinGroup";
+      actions.prepend(remove);
+    }
+    (board.querySelector('[aria-pressed="true"]:enabled') || board.querySelector(":enabled"))?.focus();
   }
   function batchOptions(bar) {
     const groups = links ? [] : [...selected].filter(group => !group.plugin && !group.vault);
@@ -192,6 +398,12 @@ const selection = (() => {
     count.setAttribute("aria-live", "polite");
     bar.append(count);
     batchOptions(bar);
+    if (!links && selected.size===1 && !onlyFav && !$("#query").value.trim()) {
+      const [group]=selected;
+      const pin=settingAction(tr("pinGroup"),()=>pinDialog(group),"grid");
+      pin.id="pinGroup";
+      bar.append(pin);
+    }
     if (links || state.profiles.length > 1) {
       bar.append(settingAction(tr("moveGroups"), links ? () => moveLinks(ordered()) : move, "folder"));
     }
@@ -309,7 +521,17 @@ const selection = (() => {
       }
       return {...profile, groups};
     });
-    saveBatch(profiles, active, active !== state.active);
+    // Dropping on a card returns the moved groups to normal flow. Keep
+    // group identities for unlocked vaults and restore pins if saving fails.
+    const pins=new Map();
+    if (before) for (const group of batch) {
+      if (!group.pin) continue;
+      pins.set(group,group.pin);
+      delete group.pin;
+    }
+    if (!saveBatch(profiles, active, active !== state.active)) {
+      for (const [group,pin] of pins) group.pin=pin;
+    }
   }
   function moveLinks(batch, initial = current()) {
     const target = document.createElement("select"), group = document.createElement("select");
@@ -387,16 +609,71 @@ const selection = (() => {
     dialog.close();
     render();
     if (switchView) $("#activeName").focus();
+    return true;
   }
-  return { bind, bindLink, sync, clear, apply, applyLinks, moveLinks, batch: group => selected.has(group) ? ordered() : null };
+  return { bind, bindLink, sync, clear, savePin, apply, applyLinks, moveLinks, saveBatch, batch: group => selected.has(group) ? ordered() : null };
 })();
 let drag = null;
 function clearTarget() {
   drag?.target?.classList.remove("dropTarget", "insertBefore", "insertAfter", "stackedInsert");
   if (drag) drag.target = null;
 }
+// CSS grid places pinned cards first and fills remaining cells in DOM order.
+// Only add targets to empty cells so the cards stay still during a drag.
+function showPinTargets(source) {
+  const grid=$("#groups");
+  if (source.batch?.length>1 || onlyFav || $("#query").value.trim() ||
+      grid.classList.contains("keyFilter") || source.owner!==current()) return;
+  const columns=groupColumns(), occupied=new Set();
+  let auto=0, last=0;
+  for (const card of grid.children) {
+    if (!card.dataset.pinRow) { auto++; continue; }
+    const index=(Number(card.style.gridRowStart)-1)*columns+Number(card.style.gridColumnStart)-1;
+    occupied.add(index);
+    last=Math.max(last,index);
+  }
+  for (let i=0;auto>0;i++) {
+    if (occupied.has(i)) continue;
+    occupied.add(i);
+    last=Math.max(last,i);
+    auto--;
+  }
+  const rows=Math.min(100,Math.floor(last/columns)+2);
+  const targets=document.createDocumentFragment();
+  for (let i=0;i<rows*columns;i++) {
+    if (occupied.has(i)) continue;
+    const row=Math.floor(i/columns)+1, col=i%columns+1;
+    const cell=preferenceNode("div",tr("pinGroup"),"pinDrop");
+    cell.style.gridRow=String(row);
+    cell.style.gridColumn=String(col);
+    cell.ondragover=e=>{
+      if (drag!==source) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect="move";
+      if (drag.target!==cell) {
+        clearTarget();
+        drag.target=cell;
+        cell.classList.add("dropTarget");
+      }
+    };
+    cell.ondragleave=()=>{ if (drag?.target===cell) clearTarget(); };
+    cell.ondrop=e=>{
+      if (drag!==source) return;
+      e.preventDefault();
+      e.stopPropagation();
+      endDrag();
+      selection.savePin(source.owner,source.item,{row,column:columns>1 && col===columns ? 0 : col});
+    };
+    targets.append(cell);
+  }
+  grid.append(targets);
+}
+function removePinTargets() {
+  for (const cell of document.querySelectorAll("#groups > .pinDrop")) cell.remove();
+}
 function endDrag() {
   clearTarget();
+  if (drag?.kind==="group") removePinTargets();
   drag?.container.classList.remove("dragging");
   drag = null;
 }
@@ -416,6 +693,7 @@ function sortable(kind, handle, container, list, item, owner = current()) {
     e.dataTransfer.effectAllowed = "move";
     e.dataTransfer.setData("text/plain", item.name);
     container.classList.add("dragging");
+    if (kind==="group") showPinTargets(drag);
   };
   handle.ondragend = endDrag;
   // Group drags over a link bubble to its card. Link drops belong to the row.
@@ -427,6 +705,9 @@ function sortable(kind, handle, container, list, item, owner = current()) {
         if (drag.list === list && owner.groups.some(g => g.links === list && g.sortByUsage)) return;
       }
       if (drag.item === item || drag.batch?.includes(item)) return;
+      // Only visible pins on the same grid can trade positions.
+      if (kind === "group" && drag.list === list && !(drag.batch?.length > 1) &&
+          drag.container.hasAttribute("data-pin-row") && container.hasAttribute("data-pin-row")) return "dropTarget";
       // The active tab has an extra pencil button after its label.
       const rect = (kind === "profile" ? handle : container).getBoundingClientRect();
       const vertical = kind === "link" ||
@@ -476,11 +757,17 @@ function sortable(kind, handle, container, list, item, owner = current()) {
       const group = kind === "group" ? item : owner.groups.find(g => g.links === list);
       return selection.applyLinks(source.batch, owner, group, kind === "link" ? item : null, mark === "insertAfter");
     }
-    if (source.batch) {
-      if (kind === "profile") return selection.apply(source.batch, item);
-      return selection.apply(source.batch, owner, item, mark === "insertAfter");
-    }
-    if (source.kind === "group" && kind === "profile") {
+    if (source.kind === "group") {
+      if (kind === "group" && mark === "dropTarget") {
+        const from = source.item;
+        [from.pin, item.pin] = [item.pin, from.pin];
+        if (!selection.saveBatch(state.profiles, state.active, false)) {
+          [from.pin, item.pin] = [item.pin, from.pin];
+        }
+        return;
+      }
+      if (kind === "group") return selection.apply(source.batch || [source.item], owner, item, mark === "insertAfter");
+      if (source.batch) return selection.apply(source.batch, item);
       return sendGroup(source.item, item, source.owner);
     }
     const appendLink = source.kind === "link" && kind === "group";
@@ -527,7 +814,7 @@ function profileForm(profile) {
         commit();
       } else {
         state.profiles.push({ name, ...settings, groups: [] });
-        switchProfile(state.profiles.length - 1);
+        switchProfile(state.profiles.length - 1,true);
       }
     },
     profile ? tr("save") : tr("create"),
@@ -538,7 +825,7 @@ function profileForm(profile) {
           tr("loseProfile", displayName(profile)),
           () => {
             state.profiles.splice(state.active, 1);
-            switchProfile(0);
+            switchProfile(0,true);
           },
         );
       }
@@ -723,6 +1010,100 @@ function iconPicker(group, address, profile = false) {
   draw();
   return () => ({ type, emoji });
 }
+function sessionSites(links) {
+  const sites=new Map();
+  for (const link of links) {
+    if (link.searchBox || link.folder || !/^https?:\/\//i.test(link.url)) continue;
+    try {
+      const url=urlOf(link.url);
+      if(!sites.has(url)) sites.set(url,{url,name:(link.name || link.title || new URL(url).host).slice(0,100)});
+    } catch { /* Omit inaccessible or credential-bearing addresses. */ }
+  }
+  return [...sites.values()];
+}
+function sessionDialog(group) {
+  const saving=!group;
+  const title=tr(saving?"sessionSave":"sessionOpen");
+  const owner=current();
+  if(saving && !chrome.runtime.getManifest().optional_permissions?.includes("tabs"))return;
+  const list=preferenceNode("div","","sessionItems");
+  let sites=[];
+  modal(title,saving ? nameField({name:new Date().toLocaleString(language)})+"<small>"+tr("sessionHint")+"</small>" : esc(displayName(group)),()=>{
+    const selected=sites.filter((_,i)=>list.children[i].firstChild.checked);
+    if(!selected.length)throw Error(tr("sessionPick"));
+    if(saving) {
+      const color=owner.groups.length % palette.length;
+      owner.groups.push({name:titleValue(),color,type:"folder",links:selected.map(l=>({...l,color}))});
+      resetView();
+      commit();
+    } else {
+      dialog.close();
+      for(const {url} of selected) chrome.tabs.create({url,active:false}).catch(()=>warn(tr("sessionDenied")));
+    }
+  },saving?tr("save"):title);
+  const submit=actions.querySelector(".primary");
+  fields.append(list);
+  function show(links) {
+    sites=sessionSites(links);
+    if(saving && sites.some(s=>new URL(s.url).search || new URL(s.url).hash)){
+      const clean=document.createElement("input");
+      clean.type="checkbox";
+      const label=preferenceNode("label",tr("sessionClean"));
+      label.prepend(clean);
+      list.before(label);
+      const original=sites.map(s=>s.url);
+      clean.onchange=()=>sites.forEach((s,i)=>{
+        const u=new URL(original[i]);
+        if(clean.checked){u.search="";u.hash=""}
+        s.url=u.href;
+        list.children[i].querySelector("small").textContent=s.url;
+      });
+    }
+    for(const site of sites) {
+      const label=preferenceNode("label");
+      const box=document.createElement("input");
+      box.type="checkbox";
+      box.checked=true;
+      const text=preferenceNode("span",site.name);
+      text.append(preferenceNode("small",site.url));
+      label.append(box,text);
+      list.append(label);
+    }
+    submit.disabled=!sites.length;
+    if(!sites.length) $("#error").textContent=tr("sessionEmpty");
+    const update=()=>submit.textContent=(saving?tr("save"):title)+" · "+list.querySelectorAll(":checked").length;
+    list.onchange=update;
+    update();
+  }
+  if(!saving) return show(group.links);
+  submit.disabled=true;
+  const readTabs=button(title,async()=>{
+    readTabs.disabled=true;
+    const permission={permissions:["tabs"]};
+    let temporary=false;
+    try {
+      const already=await chrome.permissions.contains(permission);
+      if(!already) {
+        if(!await chrome.permissions.request(permission))throw Error();
+        temporary=true;
+      }
+      const tabs=await chrome.tabs.query({currentWindow:true});
+      if(!dialog.open || !list.isConnected || owner!==current())return;
+      readTabs.remove();
+      $("#error").textContent="";
+      show(tabs.filter(t=>!t.incognito));
+    } catch {
+      if(list.isConnected) $("#error").textContent=tr("sessionDenied");
+      readTabs.disabled=false;
+    } finally {
+      if(temporary)try{
+        if(!await chrome.permissions.remove(permission))warn(tr("auditRevoke"));
+      }catch{warn(tr("auditRevoke"))}
+    }
+  });
+  readTabs.textContent=tr("sessionRead");
+  list.before(readTabs);
+}
 function groupForm(g, after, owner = current()) {
   modal(
     g ? tr("editGroup") : tr("newGroup"),
@@ -847,6 +1228,10 @@ function linkForm(g, l, owner = current()) {
       '<input required id="url" placeholder="https://example.org · C:\\Projects · /home/alex" value="' +
       esc(address) + '"></div>' +
       '<label class="searchSwitch"><input type="checkbox" id="searchBox">'+tr("searchRow")+'</label>'+
+      '<label class="searchSwitch"><input type="checkbox" id="aiBox">'+tr("aiInput")+'</label>'+
+      '<div id="aiSettings" hidden><label>'+tr("aiExamples")+'<select id="aiService"></select></label>'+
+      '<label>'+tr("aiPrompt")+'<textarea id="aiPrompt" maxlength="4000" rows="3" placeholder="{query}"></textarea></label>'+
+      '<small>'+tr("aiHint")+'</small><small id="aiPolicy"></small></div>'+
       '<div id="searchTemplateHelp" hidden>'+tr("searchTemplateHelp")+'</div>'+
       '<div id="appHint" hidden></div>' +
       '<label id="asFolderLabel" class="searchSwitch" hidden><input type="checkbox" id="asFolder">'+tr("asFolder")+'</label>'+
@@ -869,7 +1254,10 @@ function linkForm(g, l, owner = current()) {
     () => {
       const target = destinations.length ? destinations[$("#group").selectedIndex] : null;
       const { emoji } = selectedIcon();
-      const search=$("#searchBox").checked;
+      const tags=bookmarkTags($("#linkTags").value.split(/[,;#]/));
+      const ai=$("#aiBox").checked;
+      const search=$("#searchBox").checked || ai;
+      const aiPrompt=ai ? $("#aiPrompt").value.trim() || "{query}" : undefined;
       const local = isFolder();
       const app=appLinks.parse($("#url").value);
       const keepFile = l?.localFile === true && $("#url").value === address && !$("#asFolder").checked;
@@ -879,7 +1267,9 @@ function linkForm(g, l, owner = current()) {
         name: automaticName && !$("#name").value.trim() ? automaticName : titleValue(),
         shortcut: linkKeys.read(owner,l),
         searchBox: search || undefined,
-        url: search ? searchBookmarks.template($("#url").value) : local ? folderUrl($("#url").value, $("#asFolder").checked, keepFile) : app?.url || urlOf($("#url").value),
+        aiPrompt,
+        tags:tags.length ? tags : undefined,
+        url: ai ? searchBookmarks.aiAddress($("#url").value,aiPrompt) : search ? searchBookmarks.template($("#url").value) : local ? folderUrl($("#url").value, $("#asFolder").checked, keepFile) : app?.url || urlOf($("#url").value),
         folder: local || undefined,
         localFile: local && keepFile || undefined,
         directory: local && $("#asFolder").checked || undefined,
@@ -922,11 +1312,79 @@ function linkForm(g, l, owner = current()) {
     l ? () => removeLink(g, l) : null,
   );
   appLinks.bindHelp($("#appInfo"),$("#appExamples"),$("#url"));
+  const tagsLabel=preferenceNode("label",tr("tagLabel"));
+  const tags=document.createElement("input");
+  tags.id="linkTags";
+  tags.autocomplete="off";
+  tags.value=(l?.tags || []).join(", ");
+  tags.placeholder=tr("tagExample");
+  tagsLabel.append(tags);
+  const choices=preferenceNode("div","","aiSamples tagChoices");
+  const catalog=availableTags();
+  tags.oninput=()=>{
+    const existing=tags.value.split(/[,;#]/).map(t=>t.trim().toLowerCase());
+    const last=existing.at(-1);
+    const matches=catalog.filter(t=>!existing.includes(t.toLowerCase()));
+    matches.sort((a,b)=>Number(b.toLowerCase().startsWith(last))-Number(a.toLowerCase().startsWith(last)));
+    choices.replaceChildren();
+    for(const tag of matches.slice(0,8)){
+      choices.append(button("#"+tag,()=>{
+        const parts=tags.value.split(/[,;#]/).map(t=>t.trim());
+        if(!last || tag.toLowerCase().startsWith(last)) parts.pop();
+        tags.value=[...parts,tag].join(", ")+", ";
+        tags.oninput();
+        tags.focus();
+      }));
+    }
+    choices.hidden=!choices.childElementCount;
+  };
+  tags.oninput();
+  tagsLabel.append(preferenceNode("small",tr("tagHint")));
+  ($("#group") || $("#firstGroup")).closest("label").after(tagsLabel,choices);
   linkKeys.editor(l);
   const selectedIcon = iconPicker(l, $("#iconUrl"));
   const mode=$("#searchBox"), addressField=$("#url"), initialPlaceholder=addressField.placeholder;
-  mode.checked=l?.searchBox===true;
-  mode.onchange=showAddressOptions;
+  const ai=$("#aiBox"), service=$("#aiService"), prompt=$("#aiPrompt");
+  const examples=[
+    [tr("aiCustom"),""],["ChatGPT","https://chatgpt.com/?q={query}"],
+    ["Claude","https://claude.ai/new"],["Gemini","https://gemini.google.com/app"],
+    ["DeepSeek","https://chat.deepseek.com/"],["Copilot","https://copilot.microsoft.com/"],
+    ["Perplexity","https://www.perplexity.ai/search?q={query}"]
+  ];
+  for(const [name,url] of examples) service.add(new Option(name,url));
+  ai.checked=l?.searchBox===true && typeof l.aiPrompt==="string";
+  prompt.value=l?.aiPrompt ?? "";
+  const samples=preferenceNode("div","","aiSamples");
+  prompt.parentElement.after(samples);
+  let previous="";
+  const updateSamples=()=>samples.hidden=!!prompt.value.trim() && prompt.value!==previous && prompt.value!=="{query}";
+  for(const key of ["aiTranslate","aiShort","aiFix"]){
+    samples.append(button(tr(key),()=>{
+      previous=tr(key)+"\n\n{query}";
+      prompt.value=previous;
+      prompt.focus();
+    }));
+  }
+  prompt.oninput=updateSamples;
+  updateSamples();
+  mode.checked=l?.searchBox===true && !ai.checked;
+  mode.onchange=()=>{if(mode.checked) ai.checked=false;showAddressOptions()};
+  ai.onchange=()=>{
+    if(ai.checked){
+      mode.checked=false;
+      if(!l) $("#newWindow").checked=true;
+    }
+    showAddressOptions();
+    if(ai.checked) service.focus();
+  };
+  service.onchange=()=>{
+    const name=$("#name");
+    if(!name.value || examples.slice(1).some(([n])=>n===name.value))
+      name.value=service.value ? service.selectedOptions[0].text : "";
+    addressField.value=service.value;
+    showAddressOptions();
+    (service.value ? prompt : addressField).focus();
+  };
   $("#asFolder").checked=l?.directory===true;
   $("#asFolder").onchange=showAddressOptions;
   function showAddressOptions() {
@@ -940,11 +1398,15 @@ function linkForm(g, l, owner = current()) {
     $(".folderHint").textContent=tr(file && ext==="file"?"dropReveal":file?"documentHelp":"folderHelp");
     const special=appLinks.matches(value);
     mode.closest("label").hidden=local || special;
-    if(local || special)mode.checked=false;
+    ai.closest("label").hidden=local || special;
+    if(local || special)mode.checked=ai.checked=false;
+    $("#aiSettings").hidden=!ai.checked;
+    service.value=examples.some(([,u])=>u===value) ? value : "";
+    $("#aiPolicy").textContent=tr(/\{query\}|%7Bquery%7D|%s/i.test(value)?"aiUrl":"aiPaste");
     $("#searchTemplateHelp").hidden=!mode.checked;
-    $("#hideUrl").closest("label").hidden=mode.checked;
-    $("#appInfo").hidden=mode.checked;
-    $("#iconUrl").closest("details").hidden=mode.checked;
+    $("#hideUrl").closest("label").hidden=mode.checked || ai.checked;
+    $("#appInfo").hidden=mode.checked || ai.checked;
+    $("#iconUrl").closest("details").hidden=mode.checked || ai.checked;
     addressField.placeholder=mode.checked ? "https://example.org/search?q={query}" : initialPlaceholder;
     $("#iconUrl").closest("label").hidden = local || special;
     $("#newWindow").closest("label").hidden = special || !!file;
@@ -1033,7 +1495,7 @@ async function embedAssets(page) {
   if (!code.includes("function render()") || !css.includes(".coverGallery")) throw Error();
   const program = extension ? await window.polkaLocale.portable(code) : code;
   const favicon = await image("icons/32.png");
-  const previews = await Promise.all([...artwork.keys()].filter(path=>!knownPackPath(path)).map(async path =>
+  const previews = await Promise.all([...bundledArt.keys()].map(async path =>
     [path, await image(path.replace("covers/", "previews/"))]));
   const style = document.createElement("style");
   style.textContent = css.replaceAll("../icons/32.png", favicon);
@@ -1076,6 +1538,7 @@ async function portable() {
   page.querySelector("body").classList.remove("profileFade", "samePhoto");
   page.querySelector("#clock").hidden = true;
   page.querySelector(".oldScene")?.remove();
+  page.querySelector(".panorama")?.remove();
   page.querySelector("#cover").removeAttribute("src");
   page.querySelector("#suggestions").replaceChildren();
   page.querySelector("#suggestions").hidden = true;
@@ -1117,18 +1580,42 @@ async function portable() {
 function coverSettings(initial) {
   modal(
     tr("coverProfile"),
-    tr("panorama", esc(displayName(current()))),
+    state.hideCover ? "" : tr("panorama", esc(displayName(current()))),
   );
+  const label=preferenceNode("label",tr("showCover"),"coverVisibility");
+  const toggle=Object.assign(document.createElement("input"),{
+    type:"checkbox",id:"showCover",checked:!state.hideCover
+  });
+  toggle.onchange=()=>{
+    const next={...state};
+    if (toggle.checked) delete next.hideCover;
+    else next.hideCover=true;
+    try { savePreference(next); }
+    catch (error) {
+      toggle.checked=!state.hideCover;
+      $("#error").textContent=error.message;
+      return;
+    }
+    coverSettings(initial);
+    $("#showCover").focus({preventScroll:true});
+  };
+  label.append(toggle);
+  fields.append(label);
   if (window.polkaLocale) {
     const packs = button(tr("packTitle"),coverPacks.open,"","primary");
     packs.id = "coverPacks";
     fields.append(packs);
+  }
+  if (state.hideCover) {
+    fields.append(heightControl());
+    return;
   }
   fields.append(button(tr("chooseImage"), () => $("#picture").click()));
   if (["file:", "chrome-extension:", "moz-extension:"].includes(location.protocol)) {
     fields.append(button(tr("coverPath"), chooseCoverPath));
   }
   fields.append(heightControl());
+  fields.append(coverEffectControl());
   coverGallery(initial);
   if (activeCover()) {
     fields.append(button(tr("mountains"), () => {
@@ -1146,7 +1633,7 @@ function coverSettings(initial) {
     if (state.randomCover) fields.querySelector(".randomCovers").append(useShared);
     else fields.append(useShared);
   }
-  if (current().cover && !current().randomCover) {
+  if (current().cover && !current().randomCover && !hiddenCover(current().cover)) {
     fields.append(button(tr("makeCommon"), () => {
       delete state.randomCover;
       state.cover = current().cover;
@@ -1408,7 +1895,15 @@ function resetPreferences() {
 }
 
 dialog.addEventListener("close", () => {
-  if (!dialog.open) resetPreferences();
+  if (!dialog.open) {
+    disposePane();
+    resetPreferences();
+    if(fields.querySelector(".auditPanel,.sceneGallery,.dupeSet,.sessionItems")){
+      fields.replaceChildren();
+      actions.replaceChildren();
+      $("form").onsubmit=null;
+    }
+  }
 });
 
 function preferenceNode(tag, text = "", className = "") {
@@ -1559,7 +2054,7 @@ function coverSample() {
   const backdrop = $("#scene canvas");
   const canvas = backdrop.cloneNode(false);
   canvas.removeAttribute("id");
-  canvas.hidden = false;
+  canvas.hidden = !!state.hideCover || !collections.length;
   canvas.getContext("2d").drawImage(backdrop, 0, 0);
   panel.append(canvas);
   const picture = activeCover();
@@ -1682,7 +2177,7 @@ function searchPreferences() {
   caption.prepend(toggle);
   focus.append(caption,preferenceNode("p",tr("focusBlankHelp")));
   toggle.onchange=()=>commit({...state,focusBlank:toggle.checked});
-  fields.append(label, focus, shortcutSetting(), hints, linkPreviews.settingsControl());
+  fields.append(label, focus, shortcutSetting(), hints, linkPreviews.settingsControl(dialog.dataset.section==="results"));
 }
 
 async function refreshBrowserKey(){
@@ -1866,21 +2361,310 @@ function shortcutPreferences(){
   }
   draw();
 }
+function reviewLinks(){
+  const sites=new Map(), owner=current();
+  let skipped=0;
+  for(const g of owner.groups){
+    if(g.plugin || g.vault) continue;
+    for(const l of g.links){
+      if(l.folder || l.searchBox || appLinks.matches(l.url)){skipped++;continue}
+      const u=new URL(l.url);
+      if(!publicPageUrl(u) || /(?:token|secret|passw|signature|api.key|session|auth)/i.test([...u.searchParams.keys()].join(" "))){
+        skipped++;continue;
+      }
+      u.hash="";
+      if(!sites.has(u.href))sites.set(u.href,{url:u.href,origin:u.origin+"/*",refs:[]});
+      sites.get(u.href).refs.push({g,l});
+    }
+  }
+  modal(tr("auditTitle"),"");
+  const panel=preferenceNode("div","","auditPanel");
+  const rows=preferenceNode("div","","sessionItems auditRows");
+  const status=preferenceNode("small");
+  status.setAttribute("role","status");
+  const all=document.createElement("input");
+  all.type="checkbox";
+  all.checked=true;
+  const label=preferenceNode("label",tr("auditSelect"));
+  label.prepend(all);
+  const start=button(tr("auditStart"),run,"","primary");
+  const stop=button(tr("cancel"),()=>controller?.abort());
+  stop.hidden=true;
+  actions.append(stop,start);
+  let controller;
+  const live=()=>dialog.open && panel.isConnected && current()===owner;
+  paneCleanup=()=>controller?.abort();
+  panel.append(preferenceNode("b",displayName(owner)),preferenceNode("p",tr("auditHint")),label,status,rows);
+  fields.append(panel);
+  for(const s of sites.values()){
+    const line=preferenceNode("label");
+    s.box=document.createElement("input");
+    s.box.type="checkbox";
+    s.box.checked=!new URL(s.url).search;
+    const title=preferenceNode("span",s.refs.map(({g,l})=>displayName(g)+" / "+displayName(l)).join(" · "));
+    title.title=title.textContent+"\n"+s.url;
+    title.append(preferenceNode("small",s.url));
+    s.result=preferenceNode("strong");
+    line.append(s.box,title,s.result);
+    rows.append(line);
+    s.line=line;
+  }
+  function selection(){
+    return [...sites.values()].filter(s=>s.box.checked);
+  }
+  function update(){
+    const n=selection().length;
+    all.indeterminate=n>0 && n<sites.size;
+    all.checked=n>0 && n===sites.size;
+    start.disabled=!n;
+    status.textContent=tr("auditCount",n,skipped);
+  }
+  all.onchange=()=>{for(const s of sites.values())s.box.checked=all.checked;update()};
+  rows.onchange=update;
+  update();
+  async function run(){
+    const queue=selection();
+    if(controller || !queue.length)return;
+    controller=new AbortController();
+    const signal=controller.signal;
+    const origins=[...new Set(queue.map(s=>s.origin))];
+    const temporary=[];
+    const release=async()=>{
+      if(!temporary.length)return;
+      try{
+        if(!await chrome.permissions.remove({origins:temporary.splice(0)}))warn(tr("auditRevoke"));
+      }catch{warn(tr("auditRevoke"))}
+    };
+    const leave=()=>{controller?.abort();void release()};
+    window.addEventListener("pagehide",leave,{once:true});
+    let done=0,missing=0,uncertain=0,index=0;
+    start.disabled=true;
+    all.disabled=true;
+    stop.hidden=false;
+    $("#error").textContent="";
+    for(const s of sites.values()){
+      s.box.disabled=true;
+      s.result.textContent="";
+      s.line.removeAttribute("data-state");
+    }
+    function progress(){
+      status.textContent=tr("auditProgress",done,queue.length,missing,uncertain);
+    }
+    async function worker(){
+      while(live() && !signal.aborted && index<queue.length){
+        const s=queue[index++];
+        const job=new AbortController();
+        const abort=()=>job.abort();
+        signal.addEventListener("abort",abort,{once:true});
+        const timer=setTimeout(abort,8500);
+        let code=0;
+        try{
+          const response=await fetch(s.url,{method:"HEAD",credentials:"omit",redirect:"manual",
+            referrerPolicy:"no-referrer",cache:"no-store",signal:job.signal});
+          code=response.type==="opaqueredirect"?302:response.status;
+        }catch{}finally{
+          clearTimeout(timer);
+          signal.removeEventListener("abort",abort);
+        }
+        if(!live() || signal.aborted)return;
+        const state=code===404 || code===410 ? "missing" : code>=200 && code<300 ? "ok" : "unknown";
+        if(state==="missing")missing++;
+        if(state==="unknown")uncertain++;
+        const message=state==="missing"?"auditMissing":state==="ok"?"auditOk":
+          code>=300 && code<400?"auditRedirect":"auditUnknown";
+        s.line.dataset.state=state;
+        s.result.textContent=tr(message)+(code && message!=="auditRedirect" ? " "+code:"");
+        done++;
+        progress();
+      }
+    }
+    try {
+      if(onlineHints.extension){
+        const grants=await Promise.all(origins.map(origin=>chrome.permissions.contains({origins:[origin]})));
+        const need=origins.filter((_,i)=>!grants[i]);
+        if(!live() || signal.aborted)return;
+        if(need.length){
+          if(!await chrome.permissions.request({origins:need}))throw Error();
+          temporary.push(...need);
+        }
+      }
+      progress();
+      await Promise.all(Array.from({length:Math.min(4,queue.length)},worker));
+      if(live()){
+        for(const state of ["missing","unknown","ok"])
+          for(const s of queue) if(s.line.dataset.state===state)rows.append(s.line);
+        for(const s of sites.values())if(!s.line.dataset.state)rows.append(s.line);
+        rows.scrollTop=0;
+      }
+    }catch{
+      if(live()) $("#error").textContent=tr("auditDenied");
+    }finally{
+      window.removeEventListener("pagehide",leave);
+      await release();
+      controller=null;
+      if(live()){
+        stop.hidden=true;
+        all.disabled=false;
+        start.disabled=false;
+        for(const s of sites.values())s.box.disabled=false;
+      }
+    }
+  }
+}
+function duplicateReview(){
+  const byUrl=new Map();
+  for(const profile of state.profiles) for(const group of profile.groups){
+    if(group.vault || group.plugin) continue;
+    for(const link of group.links){
+      if(link.searchBox || link.folder || !/^https?:\/\//i.test(link.url)) continue;
+      if(!byUrl.has(link.url)) byUrl.set(link.url,[]);
+      byUrl.get(link.url).push({profile,group,link});
+    }
+  }
+  const sets=[...byUrl.values()].filter(items=>items.length>1);
+  const marked=new Set();
+  modal(tr("dupeTitle"),"<p>"+tr(sets.length?"dupeHelp":"dupeNone")+"</p>",sets.length ? ()=>{
+    if(!marked.size || sets.some(items=>items.every(i=>marked.has(i))))return;
+    const title=tr("delete")+" · "+marked.size;
+    const list=[...marked].map(({profile,group,link})=>[profile,group,link].map(displayName).join(" / ")).join("\n");
+    confirmChange(title,list,()=>{
+      if([...marked].some(({profile,group,link})=>!state.profiles.includes(profile) ||
+          !profile.groups.includes(group) || !group.links.includes(link)))throw Error(tr("otherTab"));
+      const remove=new Set(Array.from(marked,i=>i.link));
+      const profiles=state.profiles.map(profile=>({...profile,groups:profile.groups.map(g=>{
+        const links=g.links.filter(l=>!remove.has(l));
+        return links.length===g.links.length ? g : {...g,links};
+      })}));
+      selection.saveBatch(profiles,state.active,false);
+    });
+
+    fields.replaceChildren(preferenceNode("div",list,"padNote"));
+  } : null,tr("delete"));
+  if(!sets.length)return;
+  const submit=actions.querySelector(".primary");
+  submit.disabled=true;
+  submit.classList.add("danger");
+  for(const items of sets){
+    const block=preferenceNode("div","","sessionItems dupeSet");
+    block.append(preferenceNode("b",items[0].link.url));
+    const boxes=[];
+    for(const entry of items){
+      const {profile,group,link}=entry;
+      const label=preferenceNode("label");
+      const box=document.createElement("input");
+      boxes.push(box);
+      box.type="checkbox";
+      box.onchange=()=>{
+        if(box.checked) marked.add(entry);
+        else marked.delete(entry);
+        const last=items.filter(i=>!marked.has(i)).length===1;
+        for(const b of boxes)b.disabled=last && !b.checked;
+        submit.disabled=!marked.size;
+        submit.textContent=tr("delete")+" · "+marked.size;
+      };
+      const text=preferenceNode("span",(link.fav?"★ ":"")+displayName(link));
+      text.append(preferenceNode("small",displayName(profile)+" / "+displayName(group)));
+      label.append(box,text);
+      block.append(label);
+    }
+    fields.append(block);
+  }
+}
+// Build the ordinary controls once per search session. Complex panels stay
+// behind their own buttons so typing cannot start a scan or open a form.
+function preferenceFilter(pages) {
+  const normalize = value => value.toLowerCase().replace(/ё/g,"е").trim();
+  const aliases = {
+    idleMinutes:"timeout idle auto close таймаут время ожидания бездействие простой автозакрытие",
+    separateProfiles:"independent separate profiles sync синхронизация независимые профили",
+    previewDelay:"timeout delay hover preview таймаут задержка превью",
+    prefBanner:"clock time greeting solar часы время приветствие",
+    language:"language язык", columns:"columns колонки столбцы",
+    themeMode:"theme light dark тема светлая темная",
+    prefEngine:"search engine поисковик", focusBlank:"focus фокус",
+    prefHints:"suggestions hints подсказки", jsonMenu:"backup import export sync резервная копия импорт экспорт",
+    auditLinks:"broken links битые ссылки", findDuplicates:"duplicates дубли",
+    profileColors:"colors transparency blur цвета прозрачность размытие",
+    textSizes:"font size шрифт размер", prefPreview:"cover wallpaper blur effect orton dream обложка фон размытие эффект ортон "+tr("showCover")+" "+tr("coverEffect")+" "+tr("effectBlur")+" "+tr("effectIntensity"),
+    shortcuts:"hotkeys shortcuts горячие клавиши", permissions:"permissions access разрешения доступ helper",
+    updates:"updates version обновления версия", music:"music музыка", help:"help помощь"
+  };
+  const groups = [];
+  for (const [id,{tab,draw}] of pages) {
+    const title = tab.textContent.trim();
+    const heading = preferenceNode("h3",title,"prefMatch");
+    fields.append(heading);
+    const rows = [];
+    if (["appearance","tabs","search","data"].includes(id)) draw();
+    else fields.append(button(title,()=>tab.click()));
+    for (let node=heading.nextElementSibling; node; node=node.nextElementSibling) {
+      if (node.matches("small") && rows.length) {
+        const row=rows.at(-1);
+        row.nodes.push(node);
+        row.text+=" "+normalize(node.textContent);
+        continue;
+      }
+      if (node.matches("p")) { node.hidden=true; continue; }
+      const terms=[title,aliases[id],node.textContent];
+      for (const part of [node,...node.querySelectorAll("[id]")]) {
+        terms.push(part.id,aliases[part.id]);
+        for (const name of part.classList) terms.push(aliases[name]);
+      }
+      const controls = Array.from(node.querySelectorAll(":scope:is(.profileColors,.textSizes) > label"), label=>({
+        label, text:normalize(label.textContent+" "+label.querySelector("input").id)
+      }));
+      rows.push({nodes:[node],text:normalize(terms.join(" ")),controls});
+    }
+    groups.push({heading,rows});
+  }
+  const empty=preferenceNode("p",tr("prefNoMatches"));
+  empty.setAttribute("role","status");
+  fields.append(empty);
+  return value=>{
+    const words=normalize(value).split(/\s+/);
+    let found=false;
+    for (const {heading,rows} of groups) {
+      let visible=false;
+      for (const {nodes,text,controls} of rows) {
+        const match=words.every(word=>text.includes(word));
+        if (match && controls.length) {
+          const specific=words.filter(word=>controls.some(control=>control.text.includes(word)));
+          for (const control of controls) control.label.hidden=!specific.every(word=>control.text.includes(word));
+        }
+        for (const node of nodes) node.hidden=!match;
+        visible ||= match;
+      }
+      heading.hidden=!visible;
+      found ||= visible;
+    }
+    empty.hidden=found;
+    fields.scrollTop=0;
+  };
+}
+
 function settings(start = "appearance", guideStep) {
+  const previousQuery=start==="results" ? $("#prefFilter")?.value : "";
   resetPreferences();
   modal(tr("settings"), "");
   const nav = preferenceNode("div");
   const sidebar = preferenceNode("aside", "", "prefRail");
   const title = preferenceNode("div", tr("settings"));
   title.prepend($("main header strong svg").cloneNode(true));
-  sidebar.append(title, nav, preferenceNode("small", "Polka · v" + polkaVersion));
+  const filter = document.createElement("input");
+  Object.assign(filter,{id:"prefFilter",type:"search",placeholder:tr("prefFilter"),autocomplete:"off"});
+  filter.setAttribute("aria-label",tr("prefFilter"));
+  filter.setAttribute("aria-controls","fields");
+  sidebar.append(title, filter, nav, preferenceNode("small", "Polka · v" + polkaVersion));
   dialog.classList.add("preferences");
   dialog.querySelector("form").prepend(sidebar);
-  const actions = new Map();
+  const actions = new Map(), pages = new Map();
+  let applyFilter, restoreTab;
   const submitDefault = $("form").onsubmit;
   function page(id, key, glyph, draw, customTab) {
     const tab = customTab || settingAction(tr(key), null, glyph);
     tab.onclick = () => {
+      applyFilter=null;
+      if(id!=="results") filter.value="";
       if(dialog.dataset.section==="shortcuts")vault.clearDialog();
       // Tear down the previous pane's form before installing its replacement.
       $("form").onsubmit = submitDefault;
@@ -1892,17 +2676,21 @@ function settings(start = "appearance", guideStep) {
       dialog.dataset.section = id;
       $("h2").textContent = customTab ? tab.textContent : tr(key);
       $("#error").replaceChildren();
+      disposePane();
       fields.replaceChildren();
       draw();
       fields.scrollTop = 0;
       updates.notice();
       if (nav.scrollWidth > nav.clientWidth) tab.scrollIntoView({ inline: "nearest", block: "nearest" });
     };
+    if (id==="results") return tab.onclick;
+    pages.set(id,{tab,draw});
     if (!customTab) tab.id = "pref-" + id;
     actions.set(id, tab);
     nav.append(tab);
   }
   page("appearance", "prefLook", "prefPaint", prefAppearance);
+  if(tabOptions.dashboardTab)page("tabs","tabTitle","monitor",tabOptions.settingsPanel);
   page("search", "prefSearch", "search", searchPreferences);
   page("shortcuts","prefKeys","prefKeys",shortcutPreferences);
   if (musicRemote.enabled) page("music", "music", "prefMusic", () => musicRemote.setting());
@@ -1914,6 +2702,11 @@ function settings(start = "appearance", guideStep) {
       fields.append(button(tr("download"), portable));
     }
     if (guard && chrome.storage?.session) fields.append(settingAction(tr("masterTitle"),passwordSettings,"lock"));
+    const duplicates=settingAction(tr("dupeTitle"),duplicateReview,"search");
+    duplicates.id="findDuplicates";
+    const audit=settingAction(tr("auditTitle"),reviewLinks,"globe");
+    audit.id="auditLinks";
+    fields.append(duplicates,audit);
     if (dailyCopies.supported) fields.append(button(tr("dailyTitle"), dailyCopies.settings));
     if (webDav.enabled) fields.append(settingAction("WebDAV · Nextcloud", webDav.showSettings, "cloud"));
   });
@@ -1936,6 +2729,36 @@ function settings(start = "appearance", guideStep) {
     link.rel = "noopener noreferrer";
     link.insertAdjacentHTML("afterbegin", icon(glyph, 17));
     nav.append(link);
+  }
+  const showResults=page("results","prefResults","search",()=>{
+    applyFilter=preferenceFilter(pages);
+  });
+  filter.oninput=()=>{
+    if (!filter.value.trim()) {
+      if (applyFilter) restoreTab.click();
+      return;
+    }
+    if (!applyFilter) {
+      restoreTab=actions.get(dialog.dataset.section) ?? nav.firstElementChild;
+      showResults();
+    }
+    applyFilter(filter.value);
+  };
+  filter.onkeydown=event=>{
+    if (event.isComposing) return;
+    if (event.key==="Enter") event.preventDefault();
+    if (event.key==="Escape" && filter.value) {
+      event.preventDefault();
+      event.stopPropagation();
+      filter.value="";
+      filter.oninput();
+    }
+  };
+  if (previousQuery) {
+    filter.value=previousQuery;
+    filter.oninput();
+    filter.focus();
+    return;
   }
   const selected = actions.get(start) ?? nav.firstElementChild;
   selected.click();
@@ -1968,6 +2791,8 @@ for (const b of document.querySelectorAll("[data-icon]")) {
 $("#newlink").onclick = $("#add").onclick = () => linkForm();
 $("#newgroup").onclick = () => groupForm();
 $("#importBookmarks").onclick = startBookmarkImport;
+if(onlineHints.extension && !quickSave && chrome.runtime.getManifest().optional_permissions?.includes("tabs"))
+  addCommand("#newprofile","saveTabs","sessionSave",()=>sessionDialog(),"monitor");
 function startBookmarkExport() {
   location.assign(chrome.runtime.getURL("newtab/import.html?export"));
 }
@@ -2018,6 +2843,13 @@ $("#newtile").onclick = () => dashboard.editor();
 $("#newclip").hidden=!onlineHints.extension;
 $("#newclip").onclick=()=>dashboard.editor(undefined,true);
 $("#newplugin").onclick = () => plugins.editor();
+function addCommand(after,id,key,run,glyph){
+  const action=settingAction(tr(key),run,glyph);
+  action.id=id;
+  action.dataset.text=key;
+  $(after).after(action);
+}
+addCommand("#newgroup","newPad","padTitle",()=>plugins.padEditor(),"book");
 $("#close").onclick = () => dialog.close();
 $("#settings").onclick = () => settings();
 function setTheme(mode) {
@@ -2048,6 +2880,7 @@ $("#engine").onchange = (event) => {
 };
 function searchWeb() {
   const query = $("#query").value.trim();
+  if(query.startsWith("#"))return;
   if (!query) return;
   const [base, param] = engines.get($("#engine").value);
   const url = new URL(base);
@@ -2100,6 +2933,7 @@ if (!quickSave) {
       try {
         const data=check(await readBackup(event.newValue));
         if (event.oldValue!==raw || event.newValue!==localStorage.getItem(key) || dialog.open || drag) return;
+        tabOptions.preserve(data);
         state=data;
         raw = event.newValue;
         render();

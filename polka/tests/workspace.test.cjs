@@ -1,0 +1,72 @@
+const { chromium }=require("playwright");
+const assert=require("node:assert/strict");
+const dir=require("node:path").resolve(process.argv[2]);
+(async()=>{
+ const ctx=await chromium.launchPersistentContext("",{channel:"chromium",headless:true,args:["--disable-extensions-except="+dir,"--load-extension="+dir]});
+ try {
+ const p=await ctx.newPage(),errors=[];
+ p.on("pageerror",e=>{errors.push(e.message);console.log(e.message)});
+ p.setDefaultTimeout(3600);
+ await ctx.route(/^https?:/,r=>r.abort());
+ await p.goto("chrome://newtab/");
+ await p.waitForSelector("#query");
+ const click=x=>p.click(x),fill=(x,v)=>p.fill(x,v),save=()=>click("#actions .primary");
+ await p.evaluate(()=>{current().groups=[];commit()});
+ await click("#add");await click("#aiBox");await p.selectOption("#aiService",{label:"ChatGPT"});
+ await click(".aiSamples button");assert.match(await p.inputValue("#aiPrompt"),/\{query\}/);
+ await fill("#aiPrompt","{query} {query}");await save();assert(await p.isVisible("#error"));
+ await fill("#aiPrompt","Review {query} please");await save();
+ await p.waitForSelector(".aiRow textarea");
+ await p.evaluate(()=>{window.open=url=>{window.testURL=url}});
+ await fill(".aiRow textarea","abc $& + & #?");await p.press(".aiRow textarea","Shift+Enter");
+ await p.keyboard.type("second");await p.press(".aiRow textarea","Enter");
+ assert.equal(new URL(await p.evaluate(()=>window.testURL)).searchParams.get("q"),"Review abc $& + & #?\nsecond please");
+ await p.reload();await p.waitForSelector(".aiRow textarea");
+ await p.hover(".aiRow");await click(".row .edit");assert.equal(await p.inputValue("#aiPrompt"),"Review {query} please");
+ await p.selectOption("#aiService",{label:"Claude"});await save();
+ await p.evaluate(()=>{navigator.clipboard.writeText=async v=>{window.copiedText=v};chrome.tabs.create=async x=>{window.newURL=x.url}});
+ await fill(".aiRow textarea","test");await click(".aiGo");
+ assert.equal(await p.evaluate(()=>window.copiedText),"Review test please");
+ assert.equal(await p.evaluate(()=>window.newURL),"https://claude.ai/new");
+ console.log("AI templates, URL encoding, clipboard and reload PASS");
+ await click("#expand");await click("#newPad");await fill("#padText","<h2>plain text</h2>");await fill("#padTasks","one\ntwo");await save();
+ await click(".padTask input");await fill(".padAdd input","third");await p.press(".padAdd input","Enter");await p.reload();
+ await p.waitForSelector(".padTask");assert.equal(await p.locator(".padTask").count(),3);
+ assert(await p.locator(".padTask input").first().isChecked());
+ assert.equal(await p.innerText(".padNote"),"<h2>plain text</h2>");
+ console.log("Notes and tasks PASS");
+ await p.evaluate(()=>{
+ window.access=[];
+ chrome.permissions.contains=async()=>false;
+ chrome.permissions.request=async({permissions})=>{access.push(permissions[0]);return true};
+ chrome.permissions.remove=async()=>{access.push("removed");return true};
+ chrome.tabs.query=async()=>[{title:"First",url:"https://one.example/?id=42#part"},{url:"chrome://settings/"},{url:"https://one.example/?id=42#part"},{url:"https://two.example/"},{url:"https://private.example/",incognito:true}];
+ window.opened=[];chrome.tabs.create=async x=>opened.push(x.url);
+ });
+ await click("#expand");await click("#saveTabs");await fill("#name","Test session");
+ await click("#fields > button");await p.waitForSelector(".sessionItems input");
+ assert.deepEqual(await p.evaluate(()=>access),["tabs","removed"]);
+ assert.equal(await p.locator(".sessionItems input").count(),2);
+ await p.check("#fields label:has-text('Remove URL') input");
+ assert.equal(await p.locator('.sessionItems small').first().innerText(),'https://one.example/');
+ await save();
+ await p.locator("article:has(.sessionLaunch) .top").hover();await click(".sessionLaunch");await click(".sessionItems input");await save();
+ assert.deepEqual(await p.evaluate(()=>opened),["https://two.example/"]);
+ await p.evaluate(()=>{
+   const g=current().groups.at(-1);
+   g.links.push({...g.links[0],name:"Dupe"});
+   g.links.push({...g.links[0],name:"Anchor",url:g.links[0].url+"#part"});
+   commit();settings("data");
+ });
+ await click("#findDuplicates");
+ assert.equal(await p.locator(".dupeSet input").count(),2);
+ await p.locator(".dupeSet input").last().check();
+ assert(await p.locator(".dupeSet input").first().isDisabled());
+ await save();
+ assert.equal(await p.evaluate(()=>current().groups.at(-1).links.length),4);
+ await save();await p.reload();await p.waitForSelector(".aiRow");
+ assert.deepEqual(await p.evaluate(()=>current().groups.at(-1).links.map(l=>l.name)),["First","two.example","Anchor"]);
+ console.log("Duplicate selection and confirmation PASS");
+ assert.deepEqual(errors,[]);console.log("Session permissions, filtering and launch PASS");
+ } finally {await ctx.close()}
+})()

@@ -16,7 +16,8 @@ const dir=require("node:path").resolve(process.argv[2]);
   });
   await p.click("#changeCover");
   await p.check("#randomShared");
-  await p.selectOption("#randomSharedTheme","CA");
+  await p.click("#randomSharedTheme");
+  await p.click('#themeChoices input[value="CA"]');
   const setIntervalSeconds=async seconds=>p.locator("#coverInterval").evaluate((el,n)=>{
     el.value=n;el.dispatchEvent(new Event("input"));el.dispatchEvent(new Event("change"));
   },seconds);

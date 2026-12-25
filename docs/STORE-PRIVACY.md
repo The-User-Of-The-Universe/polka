@@ -1,6 +1,6 @@
 # Polka - New Tab Bookmarks | Privacy policy
 
-Chrome Web Store and Microsoft Edge Add-ons editions. Published by The-User-Of-The-Universe. Last revised 24 December 2026.
+Chrome Web Store and Microsoft Edge Add-ons editions. Published by The-User-Of-The-Universe. Revision 0.1.50.
 
 Polka replaces the new tab page with a personal bookmark dashboard. It works without a Polka account. The publisher operates no collection server for these editions and receives no analytics, ads, tracking data or automatic reports. Polka does not sell personal information or use it for advertising, credit decisions or unrelated profiling.
 
@@ -13,6 +13,14 @@ Polka limits use of data obtained through browser APIs to providing the features
 The Chrome Web Store build does not include Google Calendar sign-in. In Chrome builds with Google Calendar enabled, you can authorize read-only access to your calendar list and events. Polka requests the list from Google so you can choose calendars. It fetches upcoming events for the selected time range directly from Google and displays event titles, times and available meeting links. Chrome manages authorization tokens. Polka processes events in memory and stores selected calendar IDs locally in the browser profile until you disconnect the tile and save, delete it, or clear its local data. Tile settings such as the name, height and date range may be backed up or synced. The calendar IDs, tokens and event responses are excluded. The publisher receives no calendar contents. To stop the tile, choose Disconnect tile and save. To revoke the Google grant, visit [Google Account connections](https://myaccount.google.com/connections).
 
 Polka's use and transfer of information received from Google APIs adheres to the [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy), including the Limited Use requirements.
+
+## Sessions, AI and link checks
+
+Saving a session requests temporary access to tabs in this window. Private tabs are skipped. Review titles and URLs and optionally strip parameters and fragments. Saved links, tags, notes and AI templates may enter exports, backups and optional WebDAV sync. Local positions and trades can also be synced to your server.
+
+When you submit an AI prompt, the selected service receives it in the URL or Polka copies it to the system clipboard for you to paste. History, logs or clipboard sync can retain text. Avoid secrets. Checking links sends HEAD requests to selected HTTPS sites without cookies or referrers. Sites see paths and parameters. Parameterized links start unchecked. Temporary grants are requested for missing access and released after the check. Existing grants remain.
+
+With your consent, Polka Helper also checks the items selected on the Windows desktop after a drop.
 
 ## Optional cover packs in the extension
 
@@ -39,7 +47,7 @@ The browser stores the server address, username, app password, merge state and u
 
 - App links store the destination like other bookmarks. Opening one passes its target to the browser and, if allowed, the registered app. Targets can include remote desktop IDs, addresses, phone numbers or file paths. The icons are bundled. Polka does not launch remote sessions in the background.
 - Polka stores local paths with bookmarks. Paths may contain your username and can appear in exports, backups and optional sync. Delete the bookmark and remove existing copies separately.
-- In compatible Windows builds, you can install [Polka Helper](https://github.com/The-User-Of-The-Universe/polka/releases/tag/helper-1.1.1) separately and enable local native messaging in Permissions. For a file icon it receives the extension. When you open a link it receives the path to open the folder or supported document in Windows.
+- In compatible Windows builds, you can install [Polka Helper](https://the-user-of-the-universe.github.io/polka/helper/) separately and enable local native messaging in Permissions. For a file icon it receives the extension. When you open a link it receives the path to open the folder or supported document in Windows.
 - With your consent, after a drop the helper compares names, types, file sizes and modification times with selected items in open File Explorer windows. It returns matching paths to Polka locally. It does not read file contents to create links or send data to the publisher. Disable integration in Permissions to stop these requests.
 - When you submit a custom search, the site in your template receives the query. RSS and Atom feeds contact the source directly and may require access to that site.
 - When enabled, the Polka password encrypts the local collection, connected writable JSON, managed daily copies, new JSON exports, WebDAV sync data and local WebDAV credentials and recovery history. Group passwords leave group names visible. Caches and file metadata remain outside this protection. Session storage shares temporary unlock information between tabs. An alarm clears expired access even after the last tab closes. Earlier downloads and cloud file histories may remain readable. Daily backups use the selected folder and retention period.

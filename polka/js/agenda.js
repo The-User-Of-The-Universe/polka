@@ -193,7 +193,7 @@ const agenda=(()=>{
     const selectedScene=scenePicker(g?.scene);
     const sceneLabel=$("#groupTheme").closest("label");
     sceneLabel.classList.add("gcScene");
-    bar.before(sceneLabel);
+    bar.before(sceneLabel,sceneLabel.nextElementSibling);
     if(!sharedClient()){
       if(globalThis.chrome?.runtime?.id)bar.before(guide());
       updateClient=clientSetup(bar);

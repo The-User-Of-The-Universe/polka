@@ -36,14 +36,15 @@ const dir = require("node:path").resolve(process.argv[2]);
   assert(!await box.isChecked());
   assert.deepEqual(await read(),[{permissions:["nativeMessaging"]},["io.polka.explorer",{action:"ping"}]]);
   assert(await p.isVisible("#helperInfo"));
-  assert.equal(await p.getAttribute("#helperInfo a","href"),"https://github.com/The-User-Of-The-Universe/polka/releases/tag/helper-1.1.1");
+  assert.equal(await p.getAttribute("#helperInfo a","href"),"https://the-user-of-the-universe.github.io/polka/helper/");
+  if(await p.evaluate(()=>chrome.runtime.id==="ddehfnejjmnjlnkchaghichgfbjejbap")) assert.equal(await p.locator("#installHelper").count(),0);
   if(await p.locator("#installHelper").count()){
     const [file]=await Promise.all([p.waitForEvent("download"),p.click("#installHelper")]);
     assert.equal(file.suggestedFilename(),"PolkaHelperSetup.exe");
     const fs=require("node:fs");
     assert.deepEqual(fs.readFileSync(await file.path()),fs.readFileSync(dir+"/newtab/PolkaHelperSetup.exe"));
   }else{
-    assert.equal(await p.getAttribute(".helperActions a","href"),"https://github.com/The-User-Of-The-Universe/polka/releases/download/helper-1.1.1/PolkaHelperSetup.exe");
+    assert.equal(await p.getAttribute(".helperActions a","href"),"https://the-user-of-the-universe.github.io/polka/helper/#download");
   }
   await p.evaluate(()=>{window.failure="Access to the specified native messaging host is forbidden.";window.dispatchEvent(new Event("focus"))});
   await p.waitForSelector('[data-helper="helperRepair"]');

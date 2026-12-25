@@ -247,7 +247,10 @@ const vault = (() => {
     const lock = button(tr("vaultLock"),()=>{ sessions.delete(g);sync();render(); },"lock","vaultLock");
     top.insertBefore(lock,top.querySelector(".editGroup"));
     if(g.vault.portfolio)return portfolio.mount(card,g,session.list);
-    for (const link of session.list) {
+    const filter=$("#query").value.trim().toLowerCase();
+    const shown=filter.startsWith("#") ? session.list.filter(l=>tagMatch(l,filter)) : session.list;
+    count.textContent=shown.length;
+    for (const link of shown) {
       const row = preferenceNode("div","","row privateRow");
       const a = document.createElement("a");
       a.href = link.url;
@@ -263,6 +266,7 @@ const vault = (() => {
       if (link.folder === true) bindFolder(a,link);
       row.append(link.searchBox===true ? searchBookmarks.mount(link) : a,button(tr("edit"),()=>linkForm(g,link),"edit","edit"),
         button(tr("delete"),()=>removeLink(g,link),"trash","removeLink"));
+      showLinkTags(row.firstElementChild,link);
       linkKeys.bind(row,link);
       card.append(row);
     }

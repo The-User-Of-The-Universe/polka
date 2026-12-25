@@ -188,12 +188,26 @@ const searchBookmarks=(()=>{
     if(url.protocol!=="https:" || !/(?:\{query\}|%7Bquery%7D)/i.test(url.pathname+url.search))invalid();
     return url.href.replace(/%7Bquery%7D/gi,"{query}");
   }
+  function aiAddress(value,prompt){
+    if (typeof prompt!=="string" || !prompt.trim() || prompt.length>4000 ||
+        prompt.split("{query}").length>2) throw Error(tr("aiOnce"));
+    if (/\{query\}|%7Bquery%7D|%s/i.test(value)) return template(value);
+    const url=urlOf(value);
+    if (!url.startsWith("https://")) throw Error(tr("aiAddress"));
+    return url;
+  }
   function mount(link,group){
     const wrap=preferenceNode("div","","linkSearch");
     wrap.dataset.template=link.url;
     wrap.setAttribute("role","search");
-    const field=document.createElement("input");
-    field.type="search";
+    const ai=typeof link.aiPrompt==="string";
+    const copy=ai && !link.url.includes("{query}");
+    const field=document.createElement(ai?"textarea":"input");
+    if (ai) {
+      field.rows=1;
+      wrap.classList.add("aiRow");
+      field.title=new URL(link.url).hostname+" · "+tr(copy?"aiPaste":"aiUrl");
+    } else field.type="search";
     field.placeholder=displayName(link);
     field.setAttribute("aria-label",field.placeholder);
     field.autocomplete="off";
@@ -201,8 +215,37 @@ const searchBookmarks=(()=>{
     const run=()=>{
       const query=field.value.trim();
       if(!query){field.focus();return;}
+      const prompt=!ai ? query : link.aiPrompt.includes("{query}")
+        ? link.aiPrompt.replace("{query}",()=>query) : link.aiPrompt+"\n\n"+query;
+      if (copy) {
+        if (field.readOnly) return;
+        field.readOnly=true;
+        (async()=>{
+          try {
+            await navigator.clipboard.writeText(prompt);
+            if (!wrap.isConnected) return;
+            if (!link.newWindow) location.assign(link.url);
+            else if (onlineHints.extension) await chrome.tabs.create({url:link.url});
+            else window.open(link.url,"_blank","noopener,noreferrer");
+            field.value="";
+            if(group) recordOpen(wrap,group,link.url);
+          } catch {
+            if (!wrap.isConnected) return;
+            modal(tr("aiPaste"),'<textarea id="copyPrompt" readonly rows="6"></textarea>');
+            const output=$("#copyPrompt");
+            output.value=prompt;
+            output.select();
+            const open=preferenceNode("a",new URL(link.url).hostname+" ↗");
+            open.href=link.url;
+            open.target="_blank";
+            open.rel="noopener noreferrer";
+            fields.append(open);
+          } finally {field.readOnly=false}
+        })();
+        return;
+      }
       const base=template(link.url);
-      const url=new URL(base.replace("{query}",encodeURIComponent(query)));
+      const url=new URL(base.replace("{query}",encodeURIComponent(prompt)));
       if(url.origin!==new URL(base).origin)return;
       if(group)recordOpen(wrap,group,link.url);
       field.value="";
@@ -211,6 +254,7 @@ const searchBookmarks=(()=>{
     };
     field.onkeydown=e=>{
       e.stopPropagation();
+      if(ai && e.shiftKey) return;
       if(e.key==="Enter" && !e.isComposing){
         e.preventDefault();
         if(!e.repeat)run();
@@ -219,11 +263,51 @@ const searchBookmarks=(()=>{
     const title=preferenceNode("b",field.placeholder);
     title.hidden=true;
     wrap.append(title,field);
+    if (ai) {
+      const go=button(field.title,run,"bolt","aiGo");
+      wrap.append(go);
+    }
     wrap.onclick=e=>{if(e.target===wrap)field.focus();};
     return wrap;
   }
-  return {template,mount};
+  return {template,mount,aiAddress};
 })();
+function bookmarkTags(value) {
+  const names=new Map();
+  for(const raw of value) {
+    if(typeof raw!=="string") throw Error(tr("tagHint"));
+    const name=raw.trim().replace(/^#+/,"").trim().replace(/\s+/g," ").normalize();
+    if(!name)continue;
+    if(name.length>48 || /[,;#]/.test(name)) throw Error(tr("tagHint"));
+    const key=name.toLowerCase();
+    if(!names.has(key)) names.set(key,name);
+  }
+  if(names.size>30)throw Error(tr("tagHint"));
+  return [...names.values()];
+}
+function availableTags(){
+  const names=new Map();
+  for(const p of state.profiles) for(const g of p.groups){
+    if(g.vault || g.plugin) continue;
+    for(const l of g.links) for(const tag of l.tags || []) names.set(tag.toLowerCase(),tag);
+  }
+  return [...names.values()].sort((a,b)=>a.localeCompare(b,language));
+}
+function tagMatch(l,q){
+  const tags=(l.tags || []).map(tag=>tag.toLowerCase());
+  const terms=q.split("#").map(s=>s.trim().normalize()).filter(Boolean);
+  return tags.length>0 && terms.every(term=>tags.some(tag=>tag.startsWith(term)));
+}
+function showLinkTags(target,link){
+  if(!link.tags?.length)return;
+  const text=link.tags.map(tag=>"#"+tag).join(" ");
+  target.title=[target.title,text].filter(Boolean).join("\n");
+  if(target.tagName!=="A")return;
+  const title=target.querySelector("b");
+  const line=title.querySelector("em") || title.appendChild(document.createElement("em"));
+  if(line.textContent) line.append(" · ");
+  line.append(preferenceNode("span",text,"linkTags"));
+}
 function check(data) {
   if (data.version === 1) {
     data = {
@@ -258,7 +342,18 @@ function check(data) {
     const size = data[key];
     if (!Number.isInteger(size) || size < 80 || size > 150) delete data[key];
   }
+  if (data.hideCover !== true) delete data.hideCover;
   if (!Number.isInteger(data.heroHeight) || data.heroHeight < 300 || data.heroHeight > 480) delete data.heroHeight;
+  if (!data.coverEffect && Number.isFinite(data.coverBlur) && data.coverBlur >= .05) {
+    data.coverEffect = "blur";
+    data.coverIntensity = Math.round(Math.min(data.coverBlur,maxCoverBlur) * 100 / maxCoverBlur);
+  }
+  delete data.coverBlur;
+  if (!["blur","orton","dream"].includes(data.coverEffect) ||
+      !Number.isInteger(data.coverIntensity) || data.coverIntensity < 0 || data.coverIntensity > 100) {
+    delete data.coverEffect;
+    delete data.coverIntensity;
+  }
   for (const profile of data.profiles) checkProfile(profile);
   // Missing in old backups means preserve this browser's greeting. An
   // explicit empty object in new backups resets it to the defaults.
@@ -292,8 +387,10 @@ function checkProfile(data) {
     !Array.isArray(data.groups)
   ) throw Error(tr("badProfile"));
   for (const g of data.groups) {
-    if (!artwork.has(g.scene) && !knownPackPath(g.scene)) delete g.scene;
+    if (!bundledArt.has(g.scene) && !knownPackPath(g.scene)) delete g.scene;
     if (!linkGlyphs.has(g.emoji)) delete g.emoji;
+    if (!Number.isInteger(g.pin?.row) || g.pin.row<1 || g.pin.row>100 ||
+        !Number.isInteger(g.pin.column) || g.pin.column<0 || g.pin.column>6) delete g.pin;
     if (!Number.isSafeInteger(g.visibleRows) || g.visibleRows < 1) {
       delete g.visibleRows;
     }
@@ -318,9 +415,12 @@ function checkProfile(data) {
         throw Error(tr("badLink"));
       }
       if (typeof l.sourcePath !== "string") delete l.sourcePath;
+      if(Array.isArray(l.tags)) l.tags=bookmarkTags(l.tags);
+      else delete l.tags;
       if(l.searchBox===true){
         if(l.folder)throw Error(tr("searchTemplateError"));
-        l.url=searchBookmarks.template(l.url);
+        l.url=l.aiPrompt===undefined ? searchBookmarks.template(l.url)
+          : searchBookmarks.aiAddress(l.url,l.aiPrompt);
       }else l.url = l.folder === true ? folderUrl(l.url, l.directory === true, l.localFile === true) : bookmarkUrl(l.url);
       if (!linkGlyphs.has(l.emoji)) delete l.emoji;
       if (l.iconUrl) l.iconUrl = urlOf(l.iconUrl);
@@ -483,8 +583,7 @@ function saveLocal(next, restore = false) {
   });
   return write;
 }
-function commit(next = state, restore = false) {
-  state = next;
+function persistDashboard(restore = false) {
   try {
     saveLocal(state, restore);
     jsonSync.changed();
@@ -492,6 +591,10 @@ function commit(next = state, restore = false) {
     jsonSync.pause();
     warn(tr("notSaved", err.message));
   }
+}
+function commit(next = state, restore = false) {
+  state = next;
+  persistDashboard(restore);
   dialog.close();
   render();
 }
@@ -750,10 +853,14 @@ window.addEventListener("online", () => {
   render();
 });
 function activeCover() {
+  if (state.hideCover) return null;
   const owner=current();
   if (owner.randomCover===true) return randomArtwork(owner);
-  if (owner.cover!==undefined) return owner.cover;
-  return state.randomCover===true ? randomArtwork(sharedPick,state.randomTheme) : state.cover;
+  if (!usesSharedCover(owner)) return owner.cover;
+  if (state.randomCover===true) return randomArtwork(sharedPick,state.randomTheme);
+  if (state.cover && !hiddenCover(state.cover)) return state.cover;
+  if (hiddenCover(owner.cover) || hiddenCover(state.cover)) return artwork.keys().next().value || null;
+  return state.cover;
 }
 const engines = new Map([
   ["google", ["https://www.google.com/search", "q"]],
@@ -788,7 +895,7 @@ function applyTheme() {
   marketTape.show(night);
   // Blend the two cached landscapes without regenerating the grain each minute.
   const dusk = $("#dusk");
-  dusk.hidden = !twilight || !!displayedPicture;
+  dusk.hidden = state.hideCover || !collections.length || !twilight || !!displayedPicture;
   if (!displayedPicture && paintedNight !== (mix === 1)) {
     paint($("canvas"), mix === 1);
     paintedNight = mix === 1;
@@ -828,7 +935,7 @@ function applyProfileColor(hue = 0, saturation = 100, tintCover = false, backgro
     tone: hue, chroma: saturation * 0.01, "page-chroma": backgroundSaturation / 100, "image-tone": tint,
   })) style.setProperty("--" + property, value);
   // A pending cover swap needs the outgoing layer's original tint.
-  if (!quickSave && requestedPicture === (activeCover() || "")) $("#scene").style.filter = tint;
+  if (!quickSave && requestedPicture === (activeCover() || "")) applyCoverFilter($("#scene"), tint);
 }
 
 let lastProfile;
@@ -922,7 +1029,7 @@ const linkKeys=(()=>{
     const tab=row.matches('[role="tab"]');
     if(tab)row.prepend(key);
     else row.firstElementChild.after(key);
-    const target=tab ? row : row.querySelector("a,input");
+    const target=tab ? row : row.querySelector("a,input,textarea");
     target?.setAttribute("aria-keyshortcuts",link.shortcut.replace("Ctrl","Control"));
   }
   let timer,tabOffset;
@@ -960,8 +1067,8 @@ const linkKeys=(()=>{
       if(matches.length!==1)return;
       e.preventDefault();
       if(matches[0].matches('[role="tab"]'))return matches[0].click();
-      const target=matches[0].querySelector("a,input");
-      if(target.matches("input"))target.focus();
+      const target=matches[0].querySelector("a,input,textarea");
+      if(target.matches("input,textarea"))target.focus();
       else activateBookmark(target,e);
       return;
     }
@@ -1019,18 +1126,21 @@ function render() {
   $("#favorites").classList.toggle("selected", onlyFav);
   $("#favorites").setAttribute("aria-pressed", onlyFav);
   $("#favorites").title = onlyFav ? tr("all") : tr("favOnly");
+  tabOptions.remember();
   profileTabs();
   const q = $("#query").value.trim().toLowerCase(), grid = $("#groups");
   const engine = $("#engine");
   engine.value = engines.has(state.engine) ? state.engine : "google";
   const provider = engine.selectedOptions[0].textContent;
-  $("#webSearch").hidden = !q;
+  const tagging=q.startsWith("#");
+  $("#webSearch").hidden = !q || tagging;
   $("#webSearch").title = tr("search") + " · " + provider + " (Enter)";
   // WebKit can defer the scroll event until after a search redraw.
   for (const list of grid.querySelectorAll(".scrollLinks")) {
     const owner = scrollOwners.get(list);
     if (owner) groupScroll.set(owner, list.scrollTop);
   }
+  if (drag?.kind==="group") endDrag();
   grid.replaceChildren();
   const visibleGroups = new Map(), visibleLinks = new Map();
   const owners = q ? [current(), ...state.profiles.filter(p => p !== current())] : [current()];
@@ -1039,12 +1149,12 @@ function render() {
     if ((g.plugin || g.vault) && owner !== current()) continue;
     const links = g.links.filter((l) =>
       (!onlyFav || l.fav) &&
-      [displayName(g), displayName(l), l.url, l.sourcePath || ""].some((v) =>
+      (tagging ? tagMatch(l,q) : [displayName(g), displayName(l), l.url, l.sourcePath || "", ...(l.tags || [])].some((v) =>
         v.toLowerCase().includes(q)
-      )
+      ))
     );
     if (
-      !links.length && (onlyFav || !displayName(g).toLowerCase().includes(q))
+      !links.length && (tagging ? !g.vault || !vault.openLinks(g).some(l=>tagMatch(l,q)) : onlyFav || !displayName(g).toLowerCase().includes(q))
     ) {
       continue;
     }
@@ -1068,9 +1178,16 @@ function render() {
       card.prepend(label);
     }
     sortable("group", top, card, owner.groups, g, owner);
+    if (g.pin && !q && !onlyFav) {
+      card.dataset.pinRow=g.pin.row;
+      card.dataset.pinColumn=g.pin.column;
+      top.title+=" · "+tr("pinGroup");
+    }
     visibleGroups.set(g, card);
     if (owner === current() && !g.plugin && !g.vault) localDrop.groups.set(card, g);
     selection.bind(g, card, top);
+    if (onlineHints.extension && !g.vault && !g.plugin && g.links.some(l=>!l.searchBox && /^https?:/.test(l.url)))
+      top.append(button(tr("sessionOpen"),()=>sessionDialog(g),"monitor","sessionLaunch"));
     tint(top.firstChild, g.color);
     if (!g.plugin && (!g.vault || (!g.vault.portfolio && vault.open(g)))) {
       top.append(button(
@@ -1151,6 +1268,7 @@ function render() {
         if(!app && !folder)linkPreviews.bind(row,a,l,url);
         target=a;
       }
+      showLinkTags(target,l);
       selection.bindLink(l,row,target);
       row.append(
         target,
@@ -1184,6 +1302,7 @@ function render() {
     if (remember && groupScroll.has(g)) list.scrollTop = groupScroll.get(g);
   }
   dashboard.schedule();
+  placePinnedGroups();
   selection.sync(visibleGroups, visibleLinks);
   if (!grid.children.length) {
     grid.innerHTML = '<div class="empty">' +

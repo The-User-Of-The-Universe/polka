@@ -243,6 +243,23 @@ const suggest = (() => {
       };
       list.append(item);
     };
+    if(q.startsWith("#")){
+      const parts=q.split("#");
+      const prefix=parts.pop().trim().toLowerCase();
+      for(const tag of availableTags().filter(t=>t.toLowerCase().startsWith(prefix)).slice(0,7)){
+        const value=parts.join("#")+"#"+tag;
+        add("#"+tag,tr("tagLabel"),"search");
+        list.lastElementChild.onclick=()=>{
+          field.value=value;
+          render();
+          close();
+          field.focus();
+        };
+      }
+      list.hidden=!list.childElementCount;
+      field.setAttribute("aria-expanded",String(!list.hidden));
+      return;
+    }
     const links = document.querySelectorAll("#groups .row > :is(a,.linkSearch)");
     const single = uniqueLink(links);
     for (const link of links) {
@@ -290,6 +307,7 @@ const suggest = (() => {
       e.preventDefault();
       if (selected >= 0) return activateBookmark(list.children[selected],e);
       if (!field.value.trim()) return;
+      if(field.value.trim().startsWith("#"))return close();
       if (state.ctrlOpen === true && !e.ctrlKey) return searchWeb();
       const single = uniqueLink(document.querySelectorAll("#groups .row > :is(a,.linkSearch)"));
       if (single) {

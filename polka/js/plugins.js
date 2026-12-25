@@ -27,7 +27,86 @@ const plugins = (() => {
   };
   const endpoint = (p) =>
     p.source.replaceAll("{symbols}", (p.symbols || []).join(","));
+  function padData(p) {
+    if (typeof p.note!=="string" || p.note.length>20000 || !Array.isArray(p.tasks) ||
+        p.tasks.some(t=>typeof t?.text!=="string" || !t.text.trim() || /[\r\n]/.test(t.text) ||
+          typeof t.done!=="boolean") || p.tasks.map(t=>t.text).join("\n").length>20000)
+      throw Error(tr("badGroup"));
+    return {view:"pad",note:p.note,tasks:p.tasks.map(({text,done})=>({text,done}))};
+  }
+  function padEditor(g) {
+    const old=g?.plugin || {note:"",tasks:[]};
+    modal(tr("padTitle"),nameField(g || {name:tr("padTitle")})+
+      '<label>'+tr("padNote")+'<textarea id="padText" rows="4" maxlength="20000"></textarea></label>'+
+      '<label>'+tr("padList")+'<textarea id="padTasks" rows="5" maxlength="20000"></textarea></label>',()=>{
+        const pending=old.tasks.slice();
+        const tasks=$("#padTasks").value.split("\n").map(s=>s.trim()).filter(Boolean).map(text=>{
+          const i=pending.findIndex(t=>t.text===text);
+          return i<0 ? {text,done:false} : pending.splice(i,1)[0];
+        });
+        const item=g || {type:"book",color:1,links:[]};
+        const plugin=padData({note:$("#padText").value,tasks});
+        Object.assign(item,{name:titleValue(),scene:selectedScene(),plugin});
+        if(!g) current().groups.push(item);
+        resetView();
+        commit();
+      },tr("save"),g ? ()=>confirmChange(tr("delGroup"),g.name,()=>{
+        const index=current().groups.indexOf(g);
+        if(index>=0) current().groups.splice(index,1);
+        commit();
+      }) : null);
+    const selectedScene=scenePicker(g?.scene);
+    $("#padText").value=old.note;
+    $("#padTasks").value=old.tasks.map(t=>t.text).join("\n");
+  }
+  function mountPad(card,g){
+    const p=g.plugin;
+    const count=card.querySelector("small");
+    function updateCount(){
+      count.textContent=p.tasks.filter(t=>t.done).length+"/"+p.tasks.length;
+      count.hidden=!p.tasks.length;
+    }
+    updateCount();
+    const pad=element(card,"div","","taskPad");
+    if(p.note) element(pad,"div","","padNote").textContent=p.note;
+    for(const task of p.tasks){
+      const row=element(pad,"label","","padTask");
+      const box=document.createElement("input");
+      box.type="checkbox";
+      box.checked=task.done;
+      box.onchange=()=>{
+        task.done=box.checked;
+        persistDashboard();
+        updateCount();
+      };
+      row.append(box,preferenceNode("span",task.text));
+    }
+    const editor=element(card,"div","","padAdd");
+    const input=document.createElement("input");
+    input.placeholder=tr("padAdd");
+    input.setAttribute("aria-label",input.placeholder);
+    input.maxLength=20000;
+    const add=()=>{
+      const text=input.value.trim();
+      if(!text)return input.focus();
+      try {g.plugin=padData({...p,tasks:[...p.tasks,{text,done:false}]})}
+      catch(e){warn(e.message);return}
+      persistDashboard();
+      pad.remove();
+      editor.remove();
+      mountPad(card,g);
+      const next=card.querySelector(".taskPad");
+      next.scrollTop=next.scrollHeight;
+      card.querySelector(".padAdd input").focus();
+    };
+    input.onkeydown=e=>{
+      e.stopPropagation();
+      if(e.key==="Enter" && !e.isComposing){e.preventDefault();add()}
+    };
+    editor.append(input,button(tr("padAdd"),add,"plus"));
+  }
   function validate(p) {
+    if (p?.view==="pad") return padData(p);
     if (p?.view === "agenda") return agenda.validate(p);
     if (p?.view === "portfolio") return portfolio.validate(p);
     if (p?.view === "tradingview") return marketTape.validate(p);
@@ -50,6 +129,8 @@ const plugins = (() => {
           typeof s !== "string" || !/^(?:[A-Z][A-Z0-9.-]{0,11})$/.test(s)
         ))
     ) fail();
+    if (p.view === "news" && p.seconds !== undefined && !dashboard.validInterval(p.seconds))
+      throw Error(tr("refreshHint"));
     if (p.mode === "local" && !Array.isArray(p.items)) fail();
     if (
       p.mode === "sample" &&
@@ -92,6 +173,7 @@ const plugins = (() => {
     };
   }
   function editor(g, dropped) {
+    if (g?.plugin?.view==="pad") return padEditor(g);
     if (g?.plugin?.view === "agenda") return agenda.editor(g);
     if (g?.plugin?.view === "portfolio") return portfolio.editor(g);
     if (g?.plugin?.view === "tradingview") return marketTape.editor(g);
@@ -118,6 +200,9 @@ const plugins = (() => {
       <label>${
           tr("rows")
         }<input id="pluginRows" type="number" min="1" max="20" step="1" required></label>
+      <label id="feedTimerLabel">${tr("tileTimer")}
+        <input id="feedTimer" type="number" min="0" max="86400" step="1" required>
+        <small>${tr("refreshHint")}</small></label>
       <small>${tr("pluginHelp")}</small>
       <div class="pTools"><input hidden type="file" accept=".json,application/json" id="pluginFile"></div>`,
       () => {
@@ -163,6 +248,8 @@ const plugins = (() => {
       : "newsFeed";
     mode.value = old?.mode === "local" ? "sample" : old?.mode || "browser";
     symbols.value = old?.symbols?.join(", ") || "AAPL, MSFT";
+    const timer = $("#feedTimer");
+    timer.value = old?.seconds ?? 300;
     rows.value = g?.visibleRows || 5;
     json.value = JSON.stringify(
       kind.value === "ownPlugin" ? old : example(),
@@ -175,6 +262,7 @@ const plugins = (() => {
       const anyFeed = kind.value === "newsFeed";
       mode.querySelector('[value="sample"]').disabled = anyFeed;
       if (anyFeed && mode.value === "sample") mode.value = "browser";
+      timer.disabled = $("#feedTimerLabel").hidden = custom || stock || mode.value === "sample";
       $("#pluginOptions").hidden = custom;
       $("#pluginJsonLabel").hidden = !custom;
       $("#symbolLabel").hidden = !stock;
@@ -221,6 +309,7 @@ const plugins = (() => {
           mode: mode.value,
           view: stock ? "quotes" : "news",
         };
+        if (!timer.disabled) p.seconds = timer.valueAsNumber;
         if (mode.value !== "sample") p.source = src.value.trim();
         if (stock) {
           p.symbols = Array.from(
@@ -399,6 +488,7 @@ const plugins = (() => {
     try {
       async function readFeed(target, allowDiscovery) {
         const r = await fetch(target, {
+          cache: "no-cache",
           credentials: "omit",
           referrerPolicy: "no-referrer",
           redirect: "error",
@@ -591,6 +681,7 @@ const plugins = (() => {
     }
   }
   function mount(card, g) {
+    if(g.plugin.view==="pad") return mountPad(card,g);
     if (g.plugin.view === "agenda") return agenda.mount(card,g);
     if (g.plugin.view === "portfolio") return portfolio.mount(card,g);
     if (g.plugin.view === "tradingview") return marketTape.mount(card,g);
@@ -689,19 +780,23 @@ const plugins = (() => {
       }
     });
     foot.append(reload);
+    const seconds = p.view === "news" ? (p.seconds ?? 300) : 300;
+    const lifetime = seconds ? seconds * 1000 : Infinity;
+    function schedule(from) {
+      if (seconds && !allow.isConnected && card.isConnected && approved(id))
+        container.dataset.next = String(from + lifetime);
+      dashboard.schedule();
+    }
     async function update(force = false) {
+      delete container.dataset.next;
       const previous = cache.get(id);
       if (previous) {
-        if (
-          !force && list.childElementCount &&
-          Date.now() - previous.received < 300000
-        ) return;
         try {
           draw(previous);
         } catch (e) {
           error(e);
         }
-        if (!force && Date.now() - previous.received < 300000) return;
+        if (!force && Date.now() - previous.received < lifetime) return schedule(previous.received);
       }
       reload.disabled = true;
       allow.remove();
@@ -750,22 +845,15 @@ const plugins = (() => {
         }
       } finally {
         reload.disabled = false;
+        if (card.isConnected) schedule(Date.now());
       }
     }
-    container.refresh = () => {
-      if (!reload.disabled && !allow.isConnected) update();
+    container.tick = () => {
+      if (!reload.disabled && !allow.isConnected && approved(id) &&
+          Date.now() >= Number(container.dataset.next)) update();
     };
     update();
   }
-  function refresh() {
-    if (!document.hidden) {
-      for (const el of document.querySelectorAll(".pContent")) {
-        el.refresh?.();
-      }
-    }
-  }
-  setInterval(refresh, 60000);
-  document.addEventListener("visibilitychange", refresh);
   function clearHub() {
     for (const map of [cache, active]) {
       for (const id of map.keys()) {
@@ -780,5 +868,5 @@ const plugins = (() => {
     ) fail();
     adapters.set(name, transform);
   }
-  return { register, editor, validate, mount, clearHub };
+  return { register, editor, validate, mount, clearHub, padEditor };
 })();

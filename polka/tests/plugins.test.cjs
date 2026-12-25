@@ -103,12 +103,24 @@ async function run(engine) {
     await p.fill("#url", "https://example.org");
     await save();
     await add("politics");
+    assert.equal(await p.inputValue("#feedTimer"), "300");
+    await p.fill("#feedTimer", "10");
     await p.fill("#pluginSource", "https://data.example/news.xml");
     await save();
     assert(!calls.includes("/news.xml"));
     await p.getByText("Allow requests").click();
     await p.getByText("Test headline").waitFor();
     assert.equal(await p.locator("a.pLine").count(), 2);
+    const feed = p.locator(".pContent[data-next]").first();
+    await feed.waitFor();
+    const delay = await feed.evaluate(n => Number(n.dataset.next) - Date.now());
+    assert(delay > 0 && delay <= 10000);
+    await feed.evaluate(n => { n.dataset.next = "1"; });
+    // A premature tick must respect the per-feed cache lifetime.
+    await feed.evaluate(n => n.tick());
+    assert.equal(calls.filter(x => x === "/news.xml").length, 1);
+    assert(await p.evaluate(() => [0,10,86400].every(dashboard.validInterval)));
+    assert(await p.evaluate(() => [-1,1,9,10.5,86401].every(n => !dashboard.validInterval(n))));
     await add("stocks");
     await p.fill("#symbols", "msft, AAPL");
     await p.fill(

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.50
+
+[Русский](docs/0.1.50/ru.md) · [English](docs/0.1.50/en.md) · [Deutsch](docs/0.1.50/de.md) · [Français](docs/0.1.50/fr.md) · [Italiano](docs/0.1.50/it.md) · [Español](docs/0.1.50/es.md) · [简体中文](docs/0.1.50/zh.md)
+
+- Tag bookmarks, check links and save tabs as a group. Create your own prompt templates for AI chats.
+- Drag groups to pin them, search settings and rotate covers from multiple collections. You can also hide the cover.
+- Pack images now get URLs on demand. Installation checks image dimensions.
+
 ## 0.1.49
 
 [Русский](docs/0.1.49/ru.md) · [English](docs/0.1.49/en.md) · [Deutsch](docs/0.1.49/de.md) · [Français](docs/0.1.49/fr.md) · [Italiano](docs/0.1.49/it.md) · [Español](docs/0.1.49/es.md) · [简体中文](docs/0.1.49/zh.md)

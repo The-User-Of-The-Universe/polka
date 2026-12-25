@@ -158,7 +158,7 @@ const marketMap=(()=>{
     footer.append(title);
     container.replaceChildren(map,footer);
     const notice=tr(g.plugin.heat?"heatNotice":"chartCache");
-    let period=g.plugin.history?ranges.get(g)||"1D":"1D",run=0,timer;
+    let period=g.plugin.history?ranges.get(g)||"1D":"1D",run=0;
     const bar=preferenceNode("div","","pfPeriods tvPeriods");
     function select(value){
       period=value;
@@ -180,7 +180,7 @@ const marketMap=(()=>{
     const access={origins:[origin+"/*"]};
     async function refresh(){
       if(!container.isConnected)return;
-      clearTimeout(timer);
+      delete container.dataset.next;
       const revision=++run;
       const permitted=await chrome.permissions.contains(access);
       if(!container.isConnected||revision!==run)return;
@@ -215,7 +215,8 @@ const marketMap=(()=>{
           title.textContent="Yahoo Finance · Δ % · "+new Date().toLocaleTimeString(language,{hour:"2-digit",minute:"2-digit"});
         }
       }
-      timer=setTimeout(refresh,60000);
+      container.dataset.next=String(Date.now()+60000);
+      dashboard.schedule();
     }
     async function enable(){
       try{
@@ -223,6 +224,9 @@ const marketMap=(()=>{
         if(container.isConnected){map.replaceChildren();refresh();}
       }catch{title.textContent=tr("permDenied");}
     }
+    container.tick=()=>{
+      if(Date.now()>=Number(container.dataset.next)) refresh();
+    };
     let allowed=false;
     try {allowed=await chrome.permissions.contains(access)}catch{}
     if(!container.isConnected)return;

@@ -118,8 +118,8 @@ const davTree = (() => {
   // Keep the upgraded format after deletion so peers can distinguish a real
   // deletion from an offline client's stale copy of the previous format.
   function needsUpgrade(profiles) {
-    return profiles.some(p => p.groups.some(g => ["dashboard","tradingview","portfolio","agenda"].includes(g.plugin?.view) ||
-      g.vault?.format === 3 || g.links?.some(l => l.folder === true || (l.url && !/^https?:/i.test(l.url)))));
+    return profiles.some(p => p.groups.some(g => ["dashboard","tradingview","portfolio","agenda","pad"].includes(g.plugin?.view) ||
+      g.vault?.format === 3 || g.links?.some(l => l.folder === true || l.aiPrompt !== undefined || (l.url && !/^https?:/i.test(l.url)))));
   }
   function compactState(state) {
     if (state.version !== 2 && state.version !== 3) return state;

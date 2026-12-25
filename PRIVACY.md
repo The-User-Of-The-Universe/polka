@@ -4,6 +4,14 @@ For the Chrome Web Store and Microsoft Edge Add-ons editions, see the [store pri
 
 Standalone Polka runs in the browser. The optional self-hosted Hub provides monitoring. Neither edition includes analytics.
 
+## Sessions, AI and link checks
+
+Saving a session requests temporary access to tabs in this window. Private tabs are skipped. Review titles and URLs and optionally strip parameters and fragments. Saved links, tags, notes and AI templates may enter exports, backups and optional WebDAV sync. Local positions and trades can also be synced to your server.
+
+When you submit an AI prompt, the selected service receives it in the URL or Polka copies it to the system clipboard for you to paste. History, logs or clipboard sync can retain text. Avoid secrets. Checking links sends HEAD requests to selected HTTPS sites without cookies or referrers. Sites see paths and parameters. Parameterized links start unchecked. Temporary grants are requested for missing access and released after the check. Existing grants remain.
+
+With your consent, Polka Helper also checks the items selected on the Windows desktop after a drop.
+
 ## Optional cover packs in the extension
 
 Opening the pack gallery requests the catalog and previews from GitHub Pages. Only Install downloads the selected archive. GitHub receives your IP address and request details, including the requested path. These requests omit cookies, referrer, bookmarks and profile data. Polka checks the SHA-256 digest before importing WebP images. The catalog and installed images stay in this browser. Backups and sync can include the selection, without the pack files. Remove a collection in the pack gallery. The standalone HTML page does not fetch this catalog.
@@ -28,7 +36,7 @@ The optional Polka password in the browser extension protects the local collecti
 
 Polka stores local paths with bookmarks. Paths may contain your username and can appear in exports, backups and optional sync. Delete the bookmark and remove existing copies separately.
 
-In compatible Windows builds, you can install [Polka Helper](https://github.com/The-User-Of-The-Universe/polka/releases/tag/helper-1.1.1) separately and enable local native messaging in Permissions. For a file icon it receives the extension. When you open a link it receives the path to open the folder or supported document in Windows.
+In compatible Windows builds, you can install [Polka Helper](https://the-user-of-the-universe.github.io/polka/helper/) separately and enable local native messaging in Permissions. For a file icon it receives the extension. When you open a link it receives the path to open the folder or supported document in Windows.
 
 With your consent, after a drop the helper compares names, types, file sizes and modification times with selected items in open File Explorer windows. It returns matching paths to Polka locally. It does not read file contents to create links or send data to the publisher. Disable integration in Permissions to stop these requests.
 

@@ -72,7 +72,7 @@ manifest = {
         }
     },
     "permissions": ["activeTab","storage","alarms"],
-    "optional_permissions": ["bookmarks", "scripting", "nativeMessaging"],
+    "optional_permissions": ["bookmarks", "scripting", "nativeMessaging", "tabs"],
     "optional_host_permissions": [
         "https://*/*",
         "https://suggestqueries.google.com/*",
@@ -131,7 +131,7 @@ for language in [1, 0, 2, 3, 4, 5, 6]:
     guide = ["ru", "en", "de", "fr", "it", "es", "zh"][language]
     version = manifest["version"]
     if (root / "docs" / version / (guide + ".md")).is_file():
-        notes.extend(["", f"[{names[language]}](https://github.com/The-User-Of-The-Universe/polka/blob/v{version}/docs/{version}/{guide}.md) · [Polka Helper 1.1.1](https://github.com/The-User-Of-The-Universe/polka/releases/tag/helper-1.1.1)"])
+        notes.extend(["", f"[{names[language]}](https://github.com/The-User-Of-The-Universe/polka/blob/v{version}/docs/{version}/{guide}.md) · [Polka Helper](https://the-user-of-the-universe.github.io/polka/helper/)"])
     for category, label in [("features", "releaseFeatures"), ("fixes", "releaseFixes")]:
         if entry.get(category):
             notes.extend(["", "### " + labels[label][language], ""])

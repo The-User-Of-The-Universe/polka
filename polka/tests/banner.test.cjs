@@ -290,6 +290,55 @@ async function run(engine) {
     await p.reload();
     await open();
     assert.equal(await p.inputValue("#lon"), "8.95");
+    await p.click("#close");
+    await p.click("#changeCover");
+    const amount = p.locator("#coverIntensity");
+    assert.equal(await p.inputValue("#coverEffect"), "none");
+    assert(await amount.isDisabled());
+    assert.equal(await amount.getAttribute("max"), "100");
+    assert.equal(await amount.getAttribute("step"), "1");
+    await p.selectOption("#coverEffect","blur");
+    await amount.fill("86");
+    assert.match(await p.locator("#scene").evaluate(el => el.style.filter), /blur\(4\.3px\)/);
+    await p.reload();
+    await p.click("#changeCover");
+    assert.equal(await amount.inputValue(), "86");
+    for (const mode of ["orton","dream"]) {
+      await p.selectOption("#coverEffect",mode);
+      assert.equal(await p.inputValue("#coverEffect"),mode);
+      assert.match(await p.locator("#scene").evaluate(el=>el.style.filter),/coverOrton/);
+      assert.equal(await p.locator("#coverOrton").count(),1);
+    }
+    await p.selectOption("#coverEffect","none");
+    assert.equal(await amount.inputValue(), "0");
+    assert.equal(await p.evaluate(() => state.coverEffect), undefined);
+    assert.equal(await p.evaluate(() => check({...state,coverBlur:4.3}).coverIntensity),86);
+    await p.click("#close");
+    await p.setViewportSize({ width: 2029, height: 900 });
+    await p.evaluate(() => {
+      document.querySelector("main").style.cssText = "width:1980px;max-width:none";
+      applyHeroHeight(350);
+      current().randomCover = false;
+      current().cover = "covers/blausee.webp";
+      updateCover();
+    });
+    await p.waitForSelector("#scene .panorama");
+    assert.equal(await p.locator("#scene .panorama").count(), 1);
+    await p.evaluate(() => document.querySelector("main").style.width = "800px");
+    await p.waitForSelector("#scene .panorama", {state:"detached"});
+    assert(await p.isVisible("#cover"));
+    await p.evaluate(() => document.querySelector("main").style.width = "1980px");
+    await p.waitForSelector("#scene .panorama");
+    await p.evaluate(() => {
+      current().cover = "covers/ca-banff.webp";
+      updateCover();
+    });
+    await p.waitForSelector('#scene .panorama + img[src$="ca-banff.webp"]', {state:"attached"});
+    await p.evaluate(() => {
+      current().cover = "";
+      updateCover();
+    });
+    assert.equal(await p.locator("#scene .panorama").count(), 0);
     assert.deepEqual(errors, []);
     console.log(engine.name(), "banner PASS");
   } finally {

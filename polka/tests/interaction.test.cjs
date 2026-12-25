@@ -79,7 +79,7 @@ async function run(engine) {
     }
     const choose = async (name) => {
       await p.locator(".coverGallery button[title='" + name + "']").click();
-      await p.waitForSelector("#cover:visible");
+      await p.waitForSelector("#scene .panorama:visible, #cover:visible");
     };
     await p.click(".coverCollections button:last-child");
     assert.equal(await p.locator(".coverGallery img").count(),20);
@@ -147,7 +147,7 @@ async function run(engine) {
     );
     assert.equal(await p.locator(".oldScene").count(), 0);
     await p.reload();
-    await p.waitForSelector("#cover:visible");
+    await p.waitForSelector("#scene .panorama:visible, #cover:visible");
     await p.getByRole("tab", { name: "Main", exact: true }).click();
     await p.fill("#query", "Proxmox");
     await p.waitForSelector("#suggestions [role=option]");

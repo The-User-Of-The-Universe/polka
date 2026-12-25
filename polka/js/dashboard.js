@@ -78,10 +78,10 @@ function explorerSetting(item) {
   const help=preferenceNode("div","","explorerHelp");
   help.id="helperInfo";
   box.setAttribute("aria-describedby",help.id);
-  const release="https://github.com/The-User-Of-The-Universe/polka/releases/tag/helper-1.1.1";
+  const release="https://the-user-of-the-universe.github.io/polka/helper/";
   const store=chrome.runtime.id==="ddehfnejjmnjlnkchaghichgfbjejbap";
   const note=document.createTextNode(tr("helperExplain")+" ");
-  const github=preferenceNode("a","Polka Helper 1.1.1 · GitHub · SHA-256 ↗");
+  const github=preferenceNode("a","Polka Helper · GitHub · SHA-256 ↗");
   github.href=release;
   github.title=release;
   github.target="_blank";
@@ -106,10 +106,10 @@ function explorerSetting(item) {
   });
   install.id = "installHelper";
   const retry = button(tr("retry"),()=>check());
-  if (helperPackage) actions.append(install);
+  if (helperPackage && !store) actions.append(install);
   else if(store){
     const download=preferenceNode("a",tr("helperDownload")+" ↗");
-    download.href="https://github.com/The-User-Of-The-Universe/polka/releases/download/helper-1.1.1/PolkaHelperSetup.exe";
+    download.href=release+"#download";
     download.title=download.href;
     download.target="_blank";
     download.rel="noopener noreferrer";
@@ -159,7 +159,7 @@ function explorerSetting(item) {
   }
   box.onchange = async () => {
     ++revision;
-    if (!box.checked) localStorage.removeItem(key+".explorerDrop");
+    if (!box.checked) localStorage.removeItem(key+".explorerDropDesktop");
     busy=box.disabled=true;
     requested=false;
     try {
@@ -189,11 +189,11 @@ function explorerSetting(item) {
     await check();
   };
   window.addEventListener("focus",check);
-  dialog.addEventListener("close",()=>{
+  paneCleanup=()=>{
     ++revision;
     stopPolling();
     window.removeEventListener("focus",check);
-  },{once:true});
+  };
   box.checked=localStorage.getItem(pref)==="on";
   actions.hidden=true;
   return check;
@@ -322,7 +322,7 @@ const localDrop = (() => {
   }
   async function receive(owner, group, selection) {
     if (!enabled()) return clarify(owner,group,selection);
-    const pref=key+".explorerDrop";
+    const pref=key+".explorerDropDesktop";
     if (!localStorage.getItem(pref)) {
       modal(tr("dropFiles"), "", () => {
         localStorage.setItem(pref,"on");
@@ -427,10 +427,13 @@ const dashboard = (() => {
     if (!result.textContent.trim()) fail();
     return {content:result};
   }
+  function validInterval(seconds) {
+    return Number.isInteger(seconds) && (seconds === 0 || (seconds >= 10 && seconds <= 86400));
+  }
   function validate(p) {
     const {source,height,seconds} = p;
     if (p.version !== (p.clip ? 2 : 1) || !Number.isInteger(height) || height<100 || height>1200 ||
-        !Number.isInteger(seconds) || (seconds!==0 && (seconds<10 || seconds>86400))) fail();
+        !validInterval(seconds)) fail();
     if (p.clip) {
       if (typeof source!=="string" || source.length>4096) fail();
       return {view:"dashboard",version:2,source:webClip.address(source),height,seconds,clip:webClip.validate(p.clip)};
@@ -455,6 +458,8 @@ const dashboard = (() => {
       (clip?'<div class="clipBar"><button type="button" id="clipTest">'+tr("clipTest")+'</button><button type="button" hidden id="clipSimilar">'+tr("clipSimilar")+'</button><span id="clipStatus" role="status"></span></div><div class="webClip" id="clipPreview"></div>':''),
       () => {
         const name = titleValue();
+        if (!$("#tileTimer").disabled && !validInterval($("#tileTimer").valueAsNumber))
+          throw Error(tr("refreshHint"));
         const plugin = validate({version:clip?2:1,clip:clip?webClip.options():undefined,source:$("#tileSource").value,height:$("#tileHeight").valueAsNumber,seconds:$("#tileTimer").disabled ? 0 : $("#tileTimer").valueAsNumber});
         if (g) {
           if (old.source !== plugin.source || old.seconds !== plugin.seconds || JSON.stringify(old.clip)!==JSON.stringify(plugin.clip)) {
@@ -474,6 +479,7 @@ const dashboard = (() => {
     $("#tileHeight").value = old?.height ?? 260;
     $("#tileTimer").value = old?.seconds ?? (clip?3600:0);
     if(clip){
+      $("#tileTimer").parentElement.append(preferenceNode("small",tr("refreshHint")));
       const left=preferenceNode("div","","clipControls");
       const preview=$("#clipPreview");
       for(const child of Array.from(fields.children)) if(child!==preview)left.append(child);
@@ -554,16 +560,19 @@ const dashboard = (() => {
       if (Date.now() >= Number(body.dataset.next)) load();
     };
   }
+  const scheduled = ".tileBody[data-next],.pContent[data-next],.tvCards[data-next]";
   function tick() {
-    if (!document.hidden) document.querySelectorAll(".tileBody[data-next]").forEach(el=>el.tick?.());
+    if (!document.hidden) document.querySelectorAll(scheduled).forEach(el => el.tick?.());
   }
   let timer;
   function schedule() {
-    clearInterval(timer);
-    if (!document.hidden && document.querySelector(".tileBody[data-next]")) timer = setInterval(tick,1000);
+    if (document.hidden || !document.querySelector(scheduled)) {
+      clearInterval(timer);
+      timer = undefined;
+    } else timer ??= setInterval(tick, 1000);
   }
   document.addEventListener("visibilitychange",()=>{ schedule(); tick(); });
-  return {editor,validate,mount,schedule,consent};
+  return {editor,validate,mount,schedule,consent,validInterval};
 })();
 // One explicit decision per step. Only the affirmative button may request access.
 function permissionGuide(panel,steps,start,manual) {

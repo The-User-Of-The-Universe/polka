@@ -44,6 +44,18 @@ const packCatalog = {
   }
 };
 const packImages = new Map();
+// Keep Blob handles in IndexedDB-backed records. Only materialize URLs in tabs that display them.
+function lazyPackImage({full,small}) {
+  let image,preview;
+  return {
+    get full(){return image ??= URL.createObjectURL(full)},
+    get small(){return preview ??= URL.createObjectURL(small)},
+    release(){
+      if(image) URL.revokeObjectURL(image);
+      if(preview) URL.revokeObjectURL(preview);
+    }
+  };
+}
 function knownPackPath(path) {
   const code = /^covers\/([a-z]{2})-(0[1-9]|1\d|20)\.webp$/.exec(path)?.[1];
   return !!code && !["ch","ca"].includes(code);
@@ -137,6 +149,7 @@ const coverPacks = (() => {
     // The pinned ZIPs contain ordered, uncompressed WebP pairs. Ignore all other entries.
     const data = new DataView(buffer);
     let offset = 0;
+    let pixels=0;
     function read(name) {
       const u16 = n => data.getUint16(offset+n,true);
       const size = data.getUint32(offset+18,true);
@@ -146,6 +159,22 @@ const coverPacks = (() => {
       const image = new Uint8Array(buffer,offset,size);
       if (size<12 || data.getUint32(offset)!==0x52494646 || data.getUint32(offset+8)!==0x57454250)
         throw Error("Invalid WebP");
+      // Read the WebP frame header before creating a Blob or decoding pixels.
+      const header=new DataView(image.buffer,image.byteOffset,image.length);
+      const kind=header.getUint32(12);
+      let w,h;
+      if(kind===0x56503858 && !(header.getUint8(20)&2)) {
+        w=1+(header.getUint32(24,true)&0xffffff);
+        h=1+header.getUint16(27,true)+(header.getUint8(29)<<16);
+      } else if(kind===0x5650384c && header.getUint8(20)===47) {
+        const bits=header.getUint32(21,true);
+        w=1+(bits&16383);h=1+((bits>>>14)&16383);
+      } else if(kind===0x56503820) {
+        w=header.getUint16(26,true)&16383;h=header.getUint16(28,true)&16383;
+      } else throw Error("Unsupported WebP");
+      pixels+=w*h;
+      if(!w || !h || w>8192 || h>4096 || w*h>(name.startsWith("previews/")?1048576:12582912) ||
+          pixels>180000000) throw Error("Pack dimensions");
       offset += size;
       return new Blob([image],{type:"image/webp"});
     }
@@ -178,42 +207,72 @@ const coverPacks = (() => {
         const path = "covers/"+code.toLowerCase()+"-"+num+".webp";
         if (record) {
           const {full,small} = record.images[i];
-          packImages.set(path,{full:URL.createObjectURL(full),small:URL.createObjectURL(small)});
+          packImages.set(path,lazyPackImage({full,small}));
           artwork.set(path,num);
         } else {
           const urls = packImages.get(path);
           // The outgoing hero is cloned during its 540 ms crossfade.
-          setTimeout(() => {
-            URL.revokeObjectURL(urls.full);
-            URL.revokeObjectURL(urls.small);
-          },1000);
+          setTimeout(()=>urls.release(),1000);
           packImages.delete(path);
           artwork.delete(path);
         }
       }
     }
+    refreshDisplay(changed);
+  }
+  function refreshDisplay(changed) {
     if (changed) {
       requestedPicture = undefined;
       coverPicks = new WeakMap();
       if (state && !guard?.expired && !document.querySelector(".masterGate:not([hidden])")) render();
     }
+    if (changed) fields.querySelector(".coverGallery")?.dispatchEvent(new Event("packchange"));
     if ($("#packList")) draw();
   }
-  async function change(code) {
-    if (busy.has(code)) return;
-    const remove = installed.has(code);
-    if (remove && !confirm(tr("packConfirm",collectionTitle(code)))) return;
+  const hiddenKey = code => "polka.cover.hidden."+code;
+  function syncBundled() {
+    let changed=false;
+    for (const code of bundledCollections) {
+      const hidden=localStorage.getItem(hiddenKey(code))==="1";
+      const visible=collections.includes(code);
+      if (visible === !hidden) continue;
+      changed=true;
+      if (hidden) collections.splice(collections.indexOf(code),1);
+      else {
+        const index=bundledCollections.indexOf(code);
+        const preceding=bundledCollections.slice(0,index).filter(id=>collections.includes(id));
+        collections.splice(preceding.length,0,code);
+      }
+      for (const [path,title] of bundledArt) {
+        if (collectionOf(path)!==code) continue;
+        if (hidden) artwork.delete(path);
+        else artwork.set(path,title);
+      }
+    }
+    return changed;
+  }
+  const canRemove = code => !!window.polkaLocale && collections.includes(code);
+  async function change(code, remove = canRemove(code)) {
+    if (busy.has(code) || remove !== canRemove(code)) return;
+    const bundled=bundledCollections.includes(code);
+    if (remove && !confirm(tr(bundled ? "hidePackConfirm" : "packConfirm",collectionTitle(code)))) return;
     $("#error").textContent = "";
     busy.add(code);
-    draw();
+    if ($("#packList")) draw();
     try {
+      if (bundled) {
+        if (remove) localStorage.setItem(hiddenKey(code),"1");
+        else localStorage.removeItem(hiddenKey(code));
+        refreshDisplay(syncBundled());
+        return;
+      }
       const record = remove ? null : await download(code);
       await store("readwrite",s=>remove ? s.delete(code) : s.put(record));
       channel?.postMessage(code);
       await refresh();
     } catch (error) {
       console.warn("Cover pack",error);
-      if ($("#packList")) $("#error").textContent = tr("packFailure");
+      if ($("#packList") || fields.querySelector(".coverGallery")) $("#error").textContent = tr("packFailure");
     } finally {
       busy.delete(code);
       if ($("#packList")) draw();
@@ -222,19 +281,21 @@ const coverPacks = (() => {
   function draw() {
     const list = $("#packList");
     list.replaceChildren();
-    for (const [code,pack] of Object.entries(packCatalog)) {
+    for (const code of [...bundledCollections,...Object.keys(packCatalog)]) {
+      const pack=packCatalog[code], available=canRemove(code);
       const row = preferenceNode("div","","packRow");
       row.dataset.pack = code;
       const img = new Image();
-      img.src = "data:image/webp;base64,"+pack.sample;
+      img.src = pack ? "data:image/webp;base64,"+pack.sample :
+        thumbnail([...bundledArt.keys()].find(path=>collectionOf(path)===code));
       img.alt = "";
       const info = preferenceNode("div",collectionTitle(code));
-      info.append(preferenceNode("small",tr("packSize",(pack.bytes/1e6).toFixed(1))));
+      info.append(preferenceNode("small",pack ? tr("packSize",(pack.bytes/1e6).toFixed(1)) : tr("packBuiltIn")));
       row.append(img,info);
-      if (installed.has(code) && !busy.has(code))
+      if (available && !busy.has(code))
         row.append(button(tr("packView"),()=>coverSettings(code),"","primary"));
-      const action = button(busy.has(code) ? "…" : tr(installed.has(code) ? "delete" : "packInstall"),
-        ()=>change(code),"",installed.has(code) ? "danger" : "primary");
+      const action = button(busy.has(code) ? "…" : tr(available ? "delete" : pack ? "packInstall" : "restore"),
+        ()=>change(code,available),"",available ? "danger" : "primary");
       action.disabled = busy.has(code);
       row.append(action);
       list.append(row);
@@ -251,11 +312,16 @@ const coverPacks = (() => {
     checking ??= discover().catch(()=>{}).finally(()=>{ checking = undefined; });
   }
   function init() {
+    window.addEventListener("storage",event=>{
+      if (event.key===null || bundledCollections.some(code=>hiddenKey(code)===event.key))
+        refreshDisplay(syncBundled());
+    });
+    if (syncBundled()) refreshDisplay(true);
     if (typeof BroadcastChannel === "function") {
       channel = new BroadcastChannel("polka-cover-packs");
       channel.onmessage = () => refresh().catch(console.warn);
     }
     refresh().catch(console.warn);
   }
-  return {open,init};
+  return {open,init, canRemove, remove:code=>change(code,true)};
 })();

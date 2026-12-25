@@ -18,7 +18,7 @@ const linkPreviews = (() => {
         : defaultDelay,
     };
   }
-  function settingsControl() {
+  function settingsControl(showDisabledDelay = false) {
     const panel = document.createElement("div");
     panel.className = "hintSettings";
     panel.innerHTML = '<label><input type="checkbox" id="enablePreviews">' +
@@ -29,6 +29,10 @@ const linkPreviews = (() => {
       delay = panel.querySelector("#previewDelay");
     const note = panel.querySelector("p");
     const opts = options();
+    function syncDelay() {
+      delay.disabled = !toggle.checked;
+      delay.parentElement.hidden = delay.disabled && !showDisabledDelay;
+    }
     toggle.checked = opts.enabled;
     if (toggle.checked && onlineHints.extension) {
       toggle.disabled = true;
@@ -40,11 +44,11 @@ const linkPreviews = (() => {
       }).finally(() => {
         toggle.disabled = false;
         toggle.dispatchEvent(new Event("accessDone"));
-        delay.parentElement.hidden = !toggle.checked;
+        syncDelay();
       });
     }
     delay.value = opts.delay;
-    delay.parentElement.hidden = !toggle.checked;
+    syncDelay();
     note.textContent = tr("hoverNote");
     toggle.onchange = async () => {
       toggle.disabled = true;
@@ -75,7 +79,7 @@ const linkPreviews = (() => {
       } finally {
         toggle.disabled = false;
         toggle.dispatchEvent(new Event("accessDone"));
-        delay.parentElement.hidden = !toggle.checked;
+        syncDelay();
       }
     };
     delay.onchange = () => {
