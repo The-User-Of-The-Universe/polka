@@ -27,7 +27,7 @@ privacy=json.loads((src/'privacy.json').read_text(encoding='utf8'))
 assert privacy.keys()==langs.keys()
 for i,lang in enumerate(langs):
     info=list(map(escape,privacy[lang]))
-    info[3]=info[3].replace("\n","</p><p>").replace("Polka Helper",'<a href="https://github.com/The-User-Of-The-Universe/polka/releases/tag/helper-1.1.1">Polka Helper</a>')
+    info[3]=info[3].replace("\n","</p><p>").replace("Polka Helper",'<a href="https://the-user-of-the-universe.github.io/polka/helper/">Polka Helper</a>')
     assert len(info)==13
     name='Полка' if lang=='ru' else 'Polka'
     t=[escape(row[[1,0,2,3,4,5,6][i]]) for row in copy]
@@ -56,7 +56,7 @@ for i,lang in enumerate(langs):
             html+=f"""</div><a class="shot" href="{b}{preview}"><img loading="lazy" width="1240" height="800" src="{b}{preview}" alt="Polka · {t[13]}"></a></section>
 <section id="guide"><h2>{t[1]}</h2><div>"""
             title,*steps=json.loads((src/'files.json').read_text(encoding='utf8'))[lang]
-            html+=f'<details id="files"><summary>{escape(title)}</summary>'+''.join('<p>'+escape(text)+'</p>' for text in steps)+f'<p><a href="{git}/releases/tag/helper-1.1.1">Polka Helper 1.1.1 ↗</a> · DOCX, XLSX, PPTX, PDF, TXT, ODT, ODS, ODP, PNG, JPG, JPEG, WebP</p></details>'
+            html+=f'<details id="files"><summary>{escape(title)}</summary>'+''.join('<p>'+escape(text)+'</p>' for text in steps)+f'<p><a href="https://the-user-of-the-universe.github.io/polka/helper/">Polka Helper ↗</a> · DOCX, XLSX, PPTX, PDF, TXT, ODT, ODS, ODP, PNG, JPG, JPEG, WebP</p></details>'
             for j in [19,23,21]:
                 label='Google Calendar · '+t[j] if j==21 else t[j]
                 html+=f'<details><summary>{label}</summary><p>{t[j+1]}</p></details>'

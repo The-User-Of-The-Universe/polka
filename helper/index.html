@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Polka Helper · Windows</title>
+<link rel="stylesheet" href="../site.css">
+<style>
+main{max-width:38rem;margin:10vh auto;padding:1.5rem}
+h1{font-size:clamp(2rem,6vw,3rem);line-height:1.1;margin-bottom:.5rem}
+.primary{display:inline-flex;margin:1rem 0}
+[hidden]{display:none}
+p a{text-decoration:underline;text-underline-offset:4px;color:var(--pine)}
+code{overflow-wrap:anywhere}
+</style>
+<main>
+<a class="brand" href="../"><img src="../polka.png" width="38" height="38" alt="">Polka</a>
+<h1>Polka Helper</h1>
+<strong>Windows · Chrome &amp; Firefox</strong>
+<p id="status" role="status">Checking GitHub for the latest stable version…</p>
+<a class="primary" id="download" hidden>PolkaHelperSetup.exe ↓</a>
+<p id="note">Run the installer to install or update the helper. Check the SHA-256 before running it.</p>
+<code id="digest"></code>
+<p><a id="release" href="https://github.com/The-User-Of-The-Universe/polka/releases?q=helper-">GitHub Releases</a> · <a id="checksum" hidden>SHA-256</a></p>
+</main>
+<script src="latest.js"></script>
+</html>
