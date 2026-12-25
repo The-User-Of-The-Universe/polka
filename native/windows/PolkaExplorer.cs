@@ -5,8 +5,8 @@ using System.Diagnostics;
 using System.Web.Script.Serialization;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
-[assembly: System.Reflection.AssemblyVersion("1.1.1.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.1.1.0")]
+[assembly: System.Reflection.AssemblyVersion("1.1.2.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.1.2.0")]
 [assembly: System.Reflection.AssemblyProduct("Polka Helper")]
 
 // One request per chrome.runtime.sendNativeMessage. No shell or user-supplied command.
@@ -99,16 +99,26 @@ internal static class PolkaExplorer
         public long modified { get; set; }
     }
 
+    // The desktop is a separate Shell view, not an enumerated Explorer window.
+    static object DesktopView(dynamic windows)
+    {
+        const int SWC_DESKTOP = 8, SWFO_NEEDDISPATCH = 1;
+        object location = 0, root = null;
+        int hwnd = 0;
+        return windows.FindWindowSW(ref location, ref root, SWC_DESKTOP, ref hwnd, SWFO_NEEDDISPATCH);
+    }
+
     static IEnumerable<string[]> Selections(int count)
     {
         dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("Shell.Application"));
         dynamic windows = shell.Windows();
         int length = windows.Count;
-        for (int i = 0; i < length; i++) {
+        for (int i = -1; i < length; i++) {
             string[] paths = new string[count];
             try {
-                dynamic win = windows.Item(i);
-                if (!String.Equals(Path.GetFileName((string)win.FullName),"explorer.exe",StringComparison.OrdinalIgnoreCase)) continue;
+                dynamic win = i < 0 ? DesktopView(windows) : windows.Item(i);
+                if (win == null) continue;
+                if (i >= 0 && !String.Equals(Path.GetFileName((string)win.FullName),"explorer.exe",StringComparison.OrdinalIgnoreCase)) continue;
                 dynamic selected = win.Document.SelectedItems();
                 if (selected.Count != count) continue;
                 for (int n = 0; n < count; n++) paths[n] = selected.Item(n).Path;
